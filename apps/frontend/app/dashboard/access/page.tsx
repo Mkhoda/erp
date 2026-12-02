@@ -358,7 +358,8 @@ export default function AccessPage() {
         <PersonAccess sections={allSections} pageMap={pageMap} authH={authH} />
       ) : (<>
       {/* Department selector */}
-      <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-theme bg-theme-card">
+      {/* relative z-30: own stacking layer so the dropdown opens above the cards below */}
+      <div className="relative z-30 flex items-center gap-3 px-4 py-3 rounded-xl border border-theme bg-theme-card">
         <Building2 className="w-4 h-4 text-blue-500 shrink-0" />
         <span className="text-sm font-medium text-theme-primary">بخش سازمانی:</span>
         <div className="relative" ref={deptRef}>
@@ -368,7 +369,7 @@ export default function AccessPage() {
             <ChevronDown className={`w-3.5 h-3.5 text-theme-muted transition-transform ${deptOpen ? "rotate-180" : ""}`} />
           </button>
           {deptOpen && (
-            <div className="absolute top-full right-0 mt-1 z-20 bg-theme-card border border-theme rounded-xl shadow-xl w-56 overflow-hidden">
+            <div className="absolute top-full right-0 mt-1 z-50 bg-theme-card border border-theme rounded-xl shadow-xl w-56 overflow-hidden">
               {depts.map(d => (
                 <button key={d.id} onClick={() => { setSelectedDept(d.id); setDeptOpen(false); }}
                   className={`w-full text-right px-3 py-2.5 text-sm transition-colors hover:bg-theme-hover ${d.id === selectedDept ? "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-medium" : "text-theme-secondary"}`}>
