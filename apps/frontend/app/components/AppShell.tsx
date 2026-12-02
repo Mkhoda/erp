@@ -6,7 +6,6 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PWAInstaller from "./PWAInstaller";
 import GlassyBackground from "@/components/GlassyBackground";
-import { ToastProvider } from "./ui/Toast";
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -20,7 +19,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2 }}
         >
-          <ToastProvider>{children}</ToastProvider>
+          {children}
         </motion.main>
         <Footer />
         <PWAInstaller />

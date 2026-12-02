@@ -1,7 +1,17 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { handleClientError, isChunkLoadError, reloadForNewBuild } from '../lib/clientErrors';
 
+const RETRY_KEY = 'render-error-retries';
+const MAX_AUTO_RETRIES = 2;
+const RETRY_WINDOW_MS = 15_000;
+
+/**
+ * Segment error boundary. A render crash is logged and shown as a toast, and the segment is
+ * retried automatically (up to MAX_AUTO_RETRIES within RETRY_WINDOW_MS). Only when retries are
+ * exhausted does it show a small inline notice instead of a full-page error.
+ */
 export default function Error({
   error,
   reset,
@@ -9,18 +19,32 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const [giveUp, setGiveUp] = useState(false);
+
   useEffect(() => {
-    console.error(error);
-  }, [error]);
+    if (isChunkLoadError(error) && reloadForNewBuild()) return;
+    handleClientError(error, 'render', error.digest);
+
+    let attempts: number[] = [];
+    try { attempts = JSON.parse(sessionStorage.getItem(RETRY_KEY) || '[]'); } catch { /* ignore */ }
+    const recent = attempts.filter(t => Date.now() - t < RETRY_WINDOW_MS);
+    if (recent.length < MAX_AUTO_RETRIES) {
+      try { sessionStorage.setItem(RETRY_KEY, JSON.stringify([...recent, Date.now()])); } catch { /* ignore */ }
+      reset();
+    } else {
+      setGiveUp(true);
+    }
+  }, [error, reset]);
+
+  if (!giveUp) return null;
 
   return (
-    <div className="flex justify-center items-center bg-theme-secondary min-h-screen">
-      <div className="text-center">
-        <h1 className="font-bold text-red-600 text-6xl">خطا!</h1>
-        <p className="mt-4 text-theme-secondary text-xl">مشکلی پیش آمده است</p>
+    <div className="flex justify-center p-6" dir="rtl">
+      <div className="flex items-center gap-4 bg-theme-card border border-theme rounded-xl px-5 py-4 text-sm text-theme-secondary">
+        <span>این بخش بارگذاری نشد.</span>
         <button
-          onClick={reset}
-          className="inline-block bg-blue-600 hover:bg-blue-700 mt-6 px-6 py-3 rounded-lg text-white"
+          onClick={() => { try { sessionStorage.removeItem(RETRY_KEY); } catch { /* ignore */ } reset(); }}
+          className="btn-theme-primary px-4 py-2 text-xs"
         >
           تلاش مجدد
         </button>

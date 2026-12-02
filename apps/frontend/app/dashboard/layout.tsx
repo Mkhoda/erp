@@ -12,7 +12,6 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import TwoLayerSidebar from "../components/TwoLayerSidebar";
 import CommandPalette from "../components/CommandPalette";
-import { ToastProvider } from "../components/ui/Toast";
 import { MessagingProvider, useMessagingOptional } from "../../lib/messaging";
 import ChatWidget from "../components/messaging/ChatWidget";
 import AnnouncementCenter from "../components/announcements/AnnouncementCenter";
@@ -468,7 +467,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* Page content */}
         <main className="flex-1 p-4 overflow-auto">
-          <ToastProvider>
+          <>
             <AnnouncementCenter />
             {allowedPages === null ? (
               // Permissions still loading — don't render page content yet
@@ -481,7 +480,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <div className="page-enter">{children}</div>
             )}
             <ChatWidget />
-          </ToastProvider>
+          </>
         </main>
       </div>
     </div>

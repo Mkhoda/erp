@@ -1,5 +1,9 @@
 'use client';
 
+import { useEffect } from 'react';
+import { handleClientError } from '../lib/clientErrors';
+
+/** Last-resort boundary (root layout itself crashed). Toasts cannot render here, so this only logs. */
 export default function GlobalError({
   error,
   reset,
@@ -7,6 +11,10 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    handleClientError(error, 'global', error.digest);
+  }, [error]);
+
   return (
     <html lang="fa" dir="rtl">
       <body style={{ margin: 0, fontFamily: 'sans-serif' }}>

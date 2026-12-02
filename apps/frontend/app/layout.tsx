@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "@/styles/global.css";
 import React from "react";
 import { DEFAULT_SYSTEM_NAME } from "../lib/branding";
+import { ToastProvider } from "./components/ui/Toast";
+import GlobalErrorReporter from "./components/GlobalErrorReporter";
 
 export const viewport: Viewport = {
   themeColor: '#0B5ED7',
@@ -62,7 +64,11 @@ export default function RootLayout({
         <link rel="stylesheet" href="/css/fontiran.css" />
       </head>
       <body className="bg-theme-secondary text-theme-primary antialiased">
-        {children}
+        {/* One toast host for the whole app: errors anywhere (incl. error boundaries) show here */}
+        <ToastProvider>
+          <GlobalErrorReporter />
+          {children}
+        </ToastProvider>
       </body>
     </html>
   );

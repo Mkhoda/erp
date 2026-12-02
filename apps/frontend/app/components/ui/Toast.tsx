@@ -35,18 +35,36 @@ const colors: Record<ToastType, { bg: string; border: string; icon: string; text
   info: { bg: "bg-blue-50 dark:bg-blue-950/40", border: "border-blue-200 dark:border-blue-800", icon: "text-blue-600 dark:text-blue-400", text: "text-blue-800 dark:text-blue-200" },
 };
 
+/** Window event used to show a toast from code that is not under ToastProvider (error handlers, lib helpers). */
+const TOAST_EVENT = "app:toast";
+
+/** Show a toast from anywhere in the browser. Works even before/outside the React tree. */
+export function emitToast(message: string, type: ToastType = "info") {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(TOAST_EVENT, { detail: { message, type } }));
+}
+
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = React.useState<Toast[]>([]);
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => { setMounted(true); }, []);
 
-  const remove = (id: string) => setToasts(p => p.filter(t => t.id !== id));
+  const remove = React.useCallback((id: string) => setToasts(p => p.filter(t => t.id !== id)), []);
 
   const show = React.useCallback((message: string, type: ToastType = "info") => {
-    const id = `${Date.now()}-${Math.random()}`;
-    setToasts(p => [...p, { id, type, message }]);
-    setTimeout(() => remove(id), 4000);
+    // Same message already on screen: don't stack duplicates (e.g. several failing requests at once)
+    setToasts(p => (p.some(t => t.message === message && t.type === type) ? p : [...p, { id: `${Date.now()}-${Math.random()}`, type, message }]));
+    setTimeout(() => setToasts(p => p.filter(t => t.message !== message || t.type !== type)), 4000);
   }, []);
+
+  React.useEffect(() => {
+    const onEvent = (e: Event) => {
+      const d = (e as CustomEvent<{ message?: string; type?: ToastType }>).detail;
+      if (d?.message) show(d.message, d.type || "info");
+    };
+    window.addEventListener(TOAST_EVENT, onEvent);
+    return () => window.removeEventListener(TOAST_EVENT, onEvent);
+  }, [show]);
 
   const ctx: ToastContextType = {
     show,
@@ -93,8 +111,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Fallback for callers rendered outside ToastProvider: they still reach the visible toast host via the window event.
+const fallbackToast: ToastContextType = {
+  show: (m, t) => emitToast(m, t),
+  success: (m) => emitToast(m, "success"),
+  error: (m) => emitToast(m, "error"),
+  warning: (m) => emitToast(m, "warning"),
+};
+
 export function useToast(): ToastContextType {
-  const ctx = React.useContext(ToastContext);
-  if (!ctx) throw new Error("useToast must be inside ToastProvider");
-  return ctx;
+  return React.useContext(ToastContext) ?? fallbackToast;
 }
