@@ -1052,6 +1052,16 @@ model AuditLog {
   @@index([timestamp])
 }
 
+// Admin overrides for sidebar navigation. A row exists only for items whose label or icon
+// differs from the built-in MENU (lib/menu.tsx); the item id is the MENU id.
+model NavigationOverride {
+  itemId    String   @id
+  label     String?
+  icon      String?
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+}
+
 // ════════════════════════════════════════════════════════════════════
 // Internal Real-Time Messaging
 // ════════════════════════════════════════════════════════════════════

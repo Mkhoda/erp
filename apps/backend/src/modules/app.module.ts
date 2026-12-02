@@ -10,6 +10,7 @@ import { PermissionsModule } from './permissions/permissions.module';
 import { AiSettingsModule } from './ai-settings/ai-settings.module';
 import { RequestLogsModule } from './request-logs/request-logs.module';
 import { ClientErrorsModule } from './client-errors/client-errors.module';
+import { NavigationModule } from './navigation/navigation.module';
 import { ChatHistoryModule } from './chat-history/chat-history.module';
 import { TodosModule } from './todos/todos.module';
 import { QuotaModule } from './quota/quota.module';
@@ -43,6 +44,7 @@ import { LoggingInterceptor } from '../common/logging.interceptor';
     AiSettingsModule,
     RequestLogsModule,
     ClientErrorsModule,
+    NavigationModule,
     ChatHistoryModule,
     TodosModule,
     QuotaModule,

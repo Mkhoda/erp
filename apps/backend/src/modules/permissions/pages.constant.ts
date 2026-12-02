@@ -12,6 +12,7 @@ export const ADMIN_PAGES: string[] = [
   '/dashboard/attendance/work-rules',
   '/dashboard/security/sessions',
   '/dashboard/performance/settings',
+  '/dashboard/navigation',
 ];
 
 export const KNOWN_PAGES: { page: string; label: string; adminOnly?: boolean }[] = [
@@ -53,6 +54,7 @@ export const KNOWN_PAGES: { page: string; label: string; adminOnly?: boolean }[]
   { page: '/dashboard/attendance/work-rules', label: 'قوانین کارکرد',     adminOnly: true },
   { page: '/dashboard/security/sessions',   label: 'مدیریت نشست‌ها',       adminOnly: true },
   { page: '/dashboard/settings',            label: 'تنظیمات سامانه',        adminOnly: true },
+  { page: '/dashboard/navigation',          label: 'مدیریت ناوبری',         adminOnly: true },
   { page: '/dashboard/messaging',           label: 'پیام‌رسانی' },
 
   // ── Admin metrics dashboard — ADMIN by default, grantable per department/role or per person ──

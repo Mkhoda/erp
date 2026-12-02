@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import MENU, { MenuItem, Role } from "../../lib/menu";
+import { applyNavOverrides, useNavOverrides } from "../../lib/navOverrides";
 
 type Props = {
   allowedPages: string[] | null;
@@ -252,16 +253,20 @@ function SidebarItem({
 }
 
 export default function TwoLayerSidebar({ allowedPages, role, collapsed, onNavigate, counts }: Props) {
+  // Admin-customised labels and icons (Navigation management page) on top of the built-in MENU
+  const overrides = useNavOverrides();
+  const menu = React.useMemo(() => applyNavOverrides(MENU, overrides), [overrides]);
+
   // An item belongs to the last section declared at or above it in MENU, so a section's
   // label appears above its first VISIBLE item even when the item declaring it is hidden.
   let current: string | undefined;
   const sectionOf = new Map<string, string | undefined>();
-  for (const item of MENU) { if (item.section) current = item.section; sectionOf.set(item.id, current); }
+  for (const item of menu) { if (item.section) current = item.section; sectionOf.set(item.id, current); }
   let lastShown: string | undefined;
 
   return (
     <nav className="space-y-0.5" aria-label="ناوبری">
-      {MENU.map(item => {
+      {menu.map(item => {
         // Skip items not allowed for the user's role
         if (!shouldShow(item, allowedPages, role)) return null;
 

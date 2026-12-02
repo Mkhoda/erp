@@ -41,6 +41,7 @@ import {
   Trophy,
   FolderTree,
   NotebookPen,
+  Compass,
 } from "lucide-react";
 
 export type Role = 'ADMIN' | 'MANAGER' | 'USER' | 'EXPERT';
@@ -158,6 +159,7 @@ export const MENU: MenuItem[] = [
     roles: ['ADMIN'],
     children: [
       { id: 'access',           title: 'دسترسی صفحات',     page: '/dashboard/access',            icon: FileText },
+      { id: 'admin.navigation', title: 'مدیریت ناوبری',    page: '/dashboard/navigation',        icon: Compass },
       { id: 'admin.scoring',    title: 'شاخص‌های امتیاز',  page: '/dashboard/performance/settings', icon: Trophy },
       { id: 'admin.settings',   title: 'تنظیمات سامانه',   page: '/dashboard/settings',          icon: SlidersHorizontal },
       { id: 'admin.sessions',   title: 'مدیریت نشست‌ها',   page: '/dashboard/security/sessions', icon: ShieldCheck },
