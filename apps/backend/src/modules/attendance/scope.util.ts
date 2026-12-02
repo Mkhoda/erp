@@ -11,7 +11,9 @@ export async function resolveDeptScope(
   user: { userId?: string; id?: string; role?: string },
   fullAccessPage?: string,
 ): Promise<string[] | undefined> {
-  if (user?.role === 'ADMIN') return undefined;
+  // MANAGEMENT sees data across departments like ADMIN; which pages it can open is still
+  // decided by its page grants.
+  if (user?.role === 'ADMIN' || user?.role === 'MANAGEMENT') return undefined;
   if (fullAccessPage) {
     const f = (await resolvePagePermissions(prisma, user, [fullAccessPage])).get(fullAccessPage);
     if (f && f.canRead && f.canCreate && f.canWrite) return undefined;

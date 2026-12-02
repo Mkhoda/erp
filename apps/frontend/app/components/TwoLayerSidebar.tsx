@@ -252,6 +252,9 @@ function SidebarItem({
   );
 }
 
+// Menu items the MANAGEMENT role never sees (its pages are still governed by the grants).
+const MANAGEMENT_HIDDEN = ["assets", "attendance.my", "worklog.my"];
+
 /** MANAGEMENT users get a single level: every group's children become top-level items. */
 function flattenMenu(items: MenuItem[]): MenuItem[] {
   return items.flatMap(item =>
@@ -266,7 +269,8 @@ export default function TwoLayerSidebar({ allowedPages, role, collapsed, onNavig
   const overrides = useNavOverrides();
   const menu = React.useMemo(() => {
     const withOverrides = applyNavOverrides(MENU, overrides);
-    return role === "MANAGEMENT" ? flattenMenu(withOverrides) : withOverrides;
+    if (role !== "MANAGEMENT") return withOverrides;
+    return flattenMenu(withOverrides.filter(item => !MANAGEMENT_HIDDEN.includes(item.id)));
   }, [overrides, role]);
 
   // An item belongs to the last section declared at or above it in MENU, so a section's
