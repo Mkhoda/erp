@@ -314,7 +314,7 @@ function ChatPageInner() {
   ];
 
   return (
-    <div className="flex h-[calc(100vh-88px)] overflow-hidden bg-theme-card border border-theme rounded-xl relative" dir="rtl">
+    <div className="flex h-[calc(100dvh-10rem)] md:h-[calc(100vh-88px)] overflow-hidden bg-theme-card border border-theme rounded-xl relative" dir="rtl">
       {/* ── Conversation sidebar ── */}
       <AnimatePresence initial={false}>
         {sidebarOpen && (

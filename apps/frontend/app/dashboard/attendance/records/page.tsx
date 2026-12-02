@@ -448,7 +448,17 @@ export default function AttendanceRecordsPage() {
         {loading ? (
           <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <MobileRecordList
+            rows={sortedRows.slice((page-1)*pageSize, page*pageSize)}
+            sortK={sortK}
+            sortDir={sortDir}
+            onSortKey={k => { setSortK(k); setSortDir("asc"); }}
+            onToggleDir={() => setSortDir(d => d === "asc" ? "desc" : "asc")}
+            onDetail={openDetail}
+            onFilter={r => { setUserId(r.userId); setJDay(0); setStatus(""); }}
+          />
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-sm text-center">
               <thead><tr className="text-theme-muted text-center border-b border-theme bg-theme-secondary/30">
                 <th className="py-2 px-2 font-medium">#</th>
@@ -515,6 +525,7 @@ export default function AttendanceRecordsPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
         {/* Pagination */}
         {!loading && displayRows.length > 0 && (
@@ -568,6 +579,105 @@ export default function AttendanceRecordsPage() {
           <RulesPanel rules={rules} />
         )}
       </Modal>
+    </div>
+  );
+}
+
+// Phone layout of the daily records: one card per row instead of a 16-column table.
+const MOBILE_SORTS: [string, string][] = [
+  ["", "پیش‌فرض"], ["date", "تاریخ"], ["name", "نام"], ["in", "ورود"], ["worked", "کارکرد"],
+  ["delay", "تاخیر"], ["deficit", "کسری"], ["status", "وضعیت"],
+];
+
+function MiniStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="bg-theme-secondary/40 rounded-lg px-1.5 py-1.5 min-w-0">
+      <div className="text-[10px] text-theme-muted">{label}</div>
+      <div className="text-xs font-medium text-theme-primary truncate" dir="ltr">{value}</div>
+    </div>
+  );
+}
+
+function MobileRecordList({ rows, sortK, sortDir, onSortKey, onToggleDir, onDetail, onFilter }: {
+  rows: any[];
+  sortK: string | null;
+  sortDir: "asc" | "desc";
+  onSortKey: (k: string | null) => void;
+  onToggleDir: () => void;
+  onDetail: (r: any) => void;
+  onFilter: (r: any) => void;
+}) {
+  return (
+    <div className="md:hidden">
+      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-theme bg-theme-secondary/30 text-xs">
+        <span className="text-theme-muted">مرتب‌سازی</span>
+        <div className="flex items-center gap-1.5">
+          <select value={sortK ?? ""} onChange={e => onSortKey(e.target.value || null)} className="input-theme text-xs w-auto py-1">
+            {MOBILE_SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+          <button
+            onClick={onToggleDir}
+            disabled={!sortK}
+            className="px-2.5 py-1 rounded-lg bg-theme-card border border-theme text-theme-primary disabled:opacity-40"
+          >
+            {sortDir === "asc" ? "صعودی ↑" : "نزولی ↓"}
+          </button>
+        </div>
+      </div>
+
+      {rows.length === 0 ? (
+        <div className="py-10 text-center text-sm text-theme-muted">رکوردی یافت نشد</div>
+      ) : rows.map(r => {
+        const status = liveStatus(r);
+        const chips: [string, string, string][] = [];
+        if (r.delayMinutes) chips.push(["تاخیر", fmtMin(r.delayMinutes), "text-amber-600"]);
+        if (r.earlyLeaveMinutes) chips.push(["تعجیل", fmtMin(r.earlyLeaveMinutes), "text-yellow-600"]);
+        if (r.deficitMinutes) chips.push(["کسری", fmtMin(r.deficitMinutes), "text-orange-600"]);
+        if (r.leaveMinutes) chips.push(["مرخصی", fmtMin(r.leaveMinutes), "text-blue-600"]);
+        if (r.overtimeMinutes) chips.push(["اضافه‌کار", fmtMin(r.overtimeMinutes), "text-violet-600"]);
+        if (r.holidayOvertimeMinutes) chips.push(["تعطیل‌کاری", fmtMin(r.holidayOvertimeMinutes), "text-rose-600"]);
+        return (
+          <div key={r.id} className="px-3 py-3 border-b border-theme/40 last:border-b-0">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="font-semibold text-theme-primary text-sm truncate">
+                  {r.user ? `${r.user.firstName} ${r.user.lastName}` : r.__unmappedCard ? <span className="text-red-600">کارت بدون کاربر</span> : "—"}
+                </div>
+                <div className="text-xs text-theme-muted truncate">
+                  {r.user?.department?.name || "بدون دپارتمان"}
+                  {r.user?.attendanceCardNo && <span dir="ltr"> · {r.user.attendanceCardNo}</span>}
+                </div>
+              </div>
+              <span className={`shrink-0 text-[11px] px-2 py-0.5 rounded-full ${STATUS_CLS[status] || "bg-theme-secondary"}`}>
+                {STATUS_FA[status] || r.status}
+              </span>
+            </div>
+            <div className="mt-1.5 text-xs text-theme-muted">{faDate(r.gregDate)} · {faDOW(r.gregDate)}</div>
+            <div className="gap-1.5 grid grid-cols-3 mt-2">
+              <MiniStat label="ورود" value={faTime(r.firstCheckIn)} />
+              <MiniStat label="خروج" value={faTime(r.lastCheckOut)} />
+              <MiniStat label="کارکرد" value={fmtMin(r.workedMinutes)} />
+            </div>
+            {chips.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {chips.map(([l, v, c]) => (
+                  <span key={l} className={`text-[11px] px-2 py-0.5 rounded-lg bg-theme-secondary ${c}`}>{l}: <span dir="ltr">{v}</span></span>
+                ))}
+              </div>
+            )}
+            {r.userId && (
+              <div className="flex justify-end gap-2 mt-2">
+                <button onClick={() => onFilter(r)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-theme-secondary text-xs text-theme-primary">
+                  <Filter className="w-3.5 h-3.5" /> فیلتر این فرد
+                </button>
+                <button onClick={() => onDetail(r)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 text-xs text-white">
+                  <Eye className="w-3.5 h-3.5" /> جزئیات
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

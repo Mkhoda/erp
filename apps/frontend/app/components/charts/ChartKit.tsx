@@ -110,7 +110,7 @@ export function HBars({ data, valueLabel, fmt, limit = 10 }: { data: { name: str
         <BarChart data={top} layout="vertical" margin={{ top: 4, right: 4, bottom: 4, left: 4 }} barCategoryGap={6}>
           <CartesianGrid horizontal={false} stroke={ink.grid} />
           <XAxis type="number" reversed tick={{ fill: ink.muted, fontSize: 11 }} tickFormatter={v => faNum(v)} axisLine={{ stroke: ink.axis }} tickLine={false} />
-          <YAxis type="category" dataKey="name" orientation="right" width={130} tick={{ fill: ink.text, fontSize: 11 }} axisLine={{ stroke: ink.axis }} tickLine={false} />
+          <YAxis type="category" dataKey="name" orientation="right" width={96} tick={{ fill: ink.text, fontSize: 10 }} axisLine={{ stroke: ink.axis }} tickLine={false} />
           <Tooltip cursor={{ fill: ink.grid, opacity: 0.4 }} content={<TooltipBox fmt={fmt} />} />
           <Bar dataKey="value" name={valueLabel} fill={series[0]} radius={[4, 0, 0, 4]} maxBarSize={18} />
         </BarChart>

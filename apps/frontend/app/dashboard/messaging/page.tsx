@@ -432,9 +432,9 @@ export default function MessagingPage() {
 
   return (
     <>
-    <div className="flex h-[calc(100vh-var(--header-h,64px)-2rem)] overflow-hidden rounded-2xl border border-theme shadow-sm" dir="rtl">
-      {/* ── Left panel: conversations + users ─────────────────────── */}
-      <div className="w-72 lg:w-80 flex flex-col border-l border-theme bg-theme-card shrink-0">
+    <div className="flex h-[calc(100dvh-10rem)] md:h-[calc(100vh-var(--header-h,64px)-2rem)] overflow-hidden rounded-2xl border border-theme shadow-sm" dir="rtl">
+      {/* ── Left panel: conversations + users (full width on phones until one is opened) ── */}
+      <div className={`${activeConv ? "hidden md:flex" : "flex"} w-full md:w-72 lg:w-80 flex-col border-l border-theme bg-theme-card shrink-0`}>
         {/* Header */}
         <div className="px-4 py-3 border-b border-theme flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -568,7 +568,7 @@ export default function MessagingPage() {
       </div>
 
       {/* ── Right panel: active conversation ─────────────────────── */}
-      <div className="flex-1 flex flex-col bg-theme-base min-w-0">
+      <div className={`${activeConv ? "flex" : "hidden md:flex"} flex-1 flex-col bg-theme-base min-w-0`}>
       <MsgErrorBoundary>
         {!activeConv ? (
           <div className="flex-1 flex flex-col items-center justify-center text-theme-muted gap-4">
@@ -582,6 +582,10 @@ export default function MessagingPage() {
           <>
             {/* Chat header */}
             <div className="px-4 py-3 border-b border-theme bg-theme-card flex items-center gap-3">
+              <button onClick={() => ctx.setActiveConv(null)} aria-label="بازگشت به لیست گفتگوها"
+                className="md:hidden -mr-1 p-1.5 rounded-lg text-theme-muted hover:bg-theme-hover shrink-0">
+                <ArrowRight className="w-5 h-5" />
+              </button>
               {(() => {
                 const other = activeConv.members?.find((m) => m.userId !== myId) ?? activeConv.members?.[0];
                 return (

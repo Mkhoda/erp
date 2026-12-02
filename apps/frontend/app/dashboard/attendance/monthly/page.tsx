@@ -265,7 +265,23 @@ export default function AttendanceMonthlyReportPage() {
                   </div>
                   <span className="text-theme-muted text-xs">{faNum(list.length)} ماه</span>
                 </div>
-                <div className="overflow-x-auto">
+                {/* Phone: one card per month, every metric as a small labelled tile */}
+                <div className="md:hidden divide-y divide-theme/40">
+                  {list.map((r: any) => (
+                    <div key={`m-${r.jYear}-${r.jMonth}`} className="px-3 py-2.5">
+                      <div className="mb-1.5 font-medium text-sm text-theme-primary">{J_MONTHS[r.jMonth - 1]} {faY(r.jYear)}</div>
+                      <div className="gap-1.5 grid grid-cols-2">
+                        {cols.map(c => (
+                          <div key={c.key} className="bg-theme-secondary/40 rounded-lg px-2 py-1.5 min-w-0">
+                            <div className="text-[10px] text-theme-muted">{c.label}</div>
+                            <div className={`text-xs font-medium break-words ${c.cls || "text-theme-primary"}`}>{c.render(r)}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-sm text-center">
                     <thead><tr className="text-theme-muted text-center border-b border-theme">
                       <th className="py-2 px-2 font-medium">ماه</th>

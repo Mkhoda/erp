@@ -13,7 +13,7 @@ export default function BiosecurityPage() {
   const reload = () => { setLoading(true); setKey(k => k + 1); };
 
   return (
-    <div dir="rtl" className="flex flex-col gap-3" style={{ height: "calc(100vh - 6rem)" }}>
+    <div dir="rtl" className="flex flex-col gap-3 h-[calc(100dvh-10rem)] md:h-[calc(100vh-6rem)]">
       <div className="flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center"><Biohazard className="w-5 h-5 text-white" /></div>
