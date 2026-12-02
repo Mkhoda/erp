@@ -205,7 +205,7 @@ export class UsersService {
   async bulk(actorId: string, dto: { ids: string[]; action: string; departmentId?: string; role?: string }) {
     const ids = Array.isArray(dto?.ids) ? [...new Set(dto.ids.filter(Boolean))] : [];
     if (!ids.length) throw new BadRequestException('هیچ کاربری انتخاب نشده است');
-    const ROLES = ['ADMIN', 'MANAGER', 'EXPERT', 'USER'];
+    const ROLES = ['ADMIN', 'MANAGER', 'EXPERT', 'USER', 'MANAGEMENT'];
     switch (dto.action) {
       case 'addDepartment':
       case 'moveDepartment': {

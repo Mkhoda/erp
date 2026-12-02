@@ -17,7 +17,7 @@ type User = {
   phone?: string | null;
   firstName: string;
   lastName: string;
-  role: "ADMIN" | "MANAGER" | "USER" | "EXPERT";
+  role: "ADMIN" | "MANAGER" | "USER" | "EXPERT" | "MANAGEMENT";
   disabled?: boolean;
   attendanceCardNo?: string | null;
   createdAt?: string;
@@ -26,7 +26,7 @@ type User = {
 
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
 
-const ROLE_LABELS: Record<string, string> = { ADMIN: "مدیر ارشد", MANAGER: "مدیر", EXPERT: "کارشناس", USER: "کاربر" };
+const ROLE_LABELS: Record<string, string> = { ADMIN: "مدیر ارشد", MANAGER: "مدیر", EXPERT: "کارشناس", USER: "کاربر", MANAGEMENT: "مدیریت" };
 const AVATAR_COLORS = ["from-blue-500 to-blue-600","from-purple-500 to-purple-600","from-green-500 to-green-600","from-amber-500 to-amber-600","from-pink-500 to-pink-600","from-teal-500 to-teal-600"];
 const avatarColor = (u: User) => AVATAR_COLORS[(u.firstName?.charCodeAt(0) || 0) % AVATAR_COLORS.length];
 
@@ -299,6 +299,7 @@ export default function UsersPage() {
           <option value="ALL">همه نقش‌ها</option>
           <option value="ADMIN">مدیر ارشد</option>
           <option value="MANAGER">مدیر</option>
+<option value="MANAGEMENT">مدیریت</option>
           <option value="EXPERT">کارشناس</option>
           <option value="USER">کاربر</option>
         </select>
@@ -597,6 +598,7 @@ export default function UsersPage() {
                   <option value="USER">کاربر</option>
                   <option value="EXPERT">کارشناس</option>
                   <option value="MANAGER">مدیر</option>
+<option value="MANAGEMENT">مدیریت</option>
                   <option value="ADMIN">مدیر ارشد</option>
                 </select>
               </div>

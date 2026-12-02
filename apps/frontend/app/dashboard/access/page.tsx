@@ -38,12 +38,13 @@ const UNIVERSAL_PAGES = [
 ];
 
 const ROLE_LABELS: Record<string, string> = {
-  ADMIN: "مدیر ارشد", MANAGER: "مدیر", EXPERT: "کارشناس", USER: "کاربر",
+  ADMIN: "مدیر ارشد", MANAGER: "مدیر", EXPERT: "کارشناس", USER: "کاربر", MANAGEMENT: "مدیریت",
 };
-const CONFIGURABLE_ROLES = ["MANAGER", "EXPERT", "USER"] as const;
+const CONFIGURABLE_ROLES = ["MANAGEMENT", "MANAGER", "EXPERT", "USER"] as const;
 type CRole = typeof CONFIGURABLE_ROLES[number];
 
 const ROLE_COLORS: Record<string, string> = {
+  MANAGEMENT: "bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-700",
   MANAGER: "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-700",
   EXPERT: "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-700",
   USER: "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700",
@@ -53,7 +54,7 @@ type Flags = { canRead: boolean; canCreate: boolean; canWrite: boolean; canDelet
 type Matrix = Record<string, Record<CRole, Flags>>;
 
 const NONE: Flags = { canRead: false, canCreate: false, canWrite: false, canDelete: false };
-const emptyRow = (): Record<CRole, Flags> => ({ MANAGER: { ...NONE }, EXPERT: { ...NONE }, USER: { ...NONE } });
+const emptyRow = (): Record<CRole, Flags> => ({ MANAGEMENT: { ...NONE }, MANAGER: { ...NONE }, EXPERT: { ...NONE }, USER: { ...NONE } });
 
 // Pages whose API enforces actions separately (PageAccessGuard on the backend), and which
 // actions each one distinguishes. Every other page is a single view on/off switch.

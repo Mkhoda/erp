@@ -44,7 +44,7 @@ import {
   Compass,
 } from "lucide-react";
 
-export type Role = 'ADMIN' | 'MANAGER' | 'USER' | 'EXPERT';
+export type Role = 'ADMIN' | 'MANAGER' | 'USER' | 'EXPERT' | 'MANAGEMENT';
 
 export type MenuItem = {
   id: string;

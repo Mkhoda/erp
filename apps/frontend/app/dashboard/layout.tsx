@@ -8,6 +8,7 @@ import {
   Handshake, UserCog, Building, MapPin, Home,
   CircleDollarSign, Users, Shield, FileText, Settings,
   Bell, Sparkles, Cpu, Calendar, ShieldOff, MessageSquare,
+  ClipboardList, CalendarRange, PieChart, TicketCheck,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import TwoLayerSidebar from "../components/TwoLayerSidebar";
@@ -53,7 +54,21 @@ const ROLE_LABELS: Record<string, string> = {
   MANAGER: "مدیر",
   USER: "کاربر",
   EXPERT: "کارشناس",
+  MANAGEMENT: "مدیریت",
 };
+
+// Phone bottom bar candidates, in order. Shown only when the user may open the page.
+const MOBILE_NAV: { page: string; label: string; Icon: React.ElementType }[] = [
+  { page: "/dashboard", label: "فضای کاری", Icon: LayoutDashboard },
+  { page: "/dashboard/attendance/records", label: "کارکرد روزانه", Icon: ClipboardList },
+  { page: "/dashboard/attendance/monthly", label: "کارکرد ماهانه", Icon: CalendarRange },
+  { page: "/dashboard/analytics", label: "تحلیل", Icon: PieChart },
+  { page: "/dashboard/tickets/my", label: "تیکت‌ها", Icon: TicketCheck },
+  { page: "/dashboard/chat", label: "گفتگو AI", Icon: Sparkles },
+  { page: "/dashboard/messaging", label: "پیام‌رسانی", Icon: MessageSquare },
+];
+// Always-open pages (same list as the access guard below); they need no grant.
+const BASE_MOBILE_PAGES = ["/dashboard", "/dashboard/chat", "/dashboard/messaging", "/dashboard/tickets/my"];
 
 type Theme = "light" | "dark" | "system";
 
@@ -466,7 +481,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         )}
 
         {/* Page content */}
-        <main className="flex-1 p-4 overflow-auto">
+        <main className="flex-1 p-4 pb-20 md:pb-4 overflow-auto">
           <>
             <AnnouncementCenter />
             {allowedPages === null ? (
@@ -482,6 +497,36 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <ChatWidget />
           </>
         </main>
+
+        {/* Phone bottom navigation: the most-used pages the user may open, plus the full menu */}
+        <nav
+          aria-label="ناوبری پایین"
+          className="md:hidden right-0 bottom-0 left-0 z-40 fixed flex justify-around items-stretch bg-theme-card border-t border-theme h-16"
+        >
+          {MOBILE_NAV.filter(item =>
+            BASE_MOBILE_PAGES.includes(item.page) || (allowedPages ?? []).includes(item.page),
+          ).slice(0, 4).map(item => {
+            const active = item.page === "/dashboard" ? pathname === "/dashboard" : pathname === item.page || pathname.startsWith(item.page + "/");
+            return (
+              <Link
+                key={item.page}
+                href={item.page}
+                className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] transition-colors
+                  ${active ? "text-blue-600 dark:text-blue-400 font-semibold" : "text-theme-muted"}`}
+              >
+                <item.Icon className="w-5 h-5" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] text-theme-muted"
+          >
+            <Menu className="w-5 h-5" />
+            <span>منو</span>
+          </button>
+        </nav>
       </div>
     </div>
     </MessagingProvider>

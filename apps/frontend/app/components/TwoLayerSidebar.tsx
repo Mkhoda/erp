@@ -252,10 +252,22 @@ function SidebarItem({
   );
 }
 
+/** MANAGEMENT users get a single level: every group's children become top-level items. */
+function flattenMenu(items: MenuItem[]): MenuItem[] {
+  return items.flatMap(item =>
+    item.children && item.children.length > 0
+      ? item.children.map((c, i) => ({ ...c, section: i === 0 ? item.section : undefined }))
+      : [item],
+  );
+}
+
 export default function TwoLayerSidebar({ allowedPages, role, collapsed, onNavigate, counts }: Props) {
   // Admin-customised labels and icons (Navigation management page) on top of the built-in MENU
   const overrides = useNavOverrides();
-  const menu = React.useMemo(() => applyNavOverrides(MENU, overrides), [overrides]);
+  const menu = React.useMemo(() => {
+    const withOverrides = applyNavOverrides(MENU, overrides);
+    return role === "MANAGEMENT" ? flattenMenu(withOverrides) : withOverrides;
+  }, [overrides, role]);
 
   // An item belongs to the last section declared at or above it in MENU, so a section's
   // label appears above its first VISIBLE item even when the item declaring it is hidden.
