@@ -127,6 +127,15 @@ export default function AttendanceRecordsPage() {
   const [deptId, setDeptId] = React.useState("");
   const [userId, setUserId] = React.useState("");
   const [status, setStatus] = React.useState("WORKING");
+  // MANAGEMENT users open the page on the full list for the day, not only "در حال کار".
+  React.useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    fetch(`${API}/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => (r.ok ? r.json() : null))
+      .then(me => { if (me?.role === "MANAGEMENT") setStatus(""); })
+      .catch(() => {});
+  }, []);
   React.useEffect(() => { setPage(1); }, [rows, pageSize, status]);
 
   // Advanced search (collapsed accordion) — currently just the unmapped-card toggle.
