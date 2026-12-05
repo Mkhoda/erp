@@ -312,39 +312,40 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         className={`
           fixed inset-y-0 right-0 z-50 flex flex-col
           md:relative md:translate-x-0 md:inset-auto
-          bg-theme-card border-l border-theme
+          bg-theme-card border-l border-theme shadow-sm
           transition-all duration-300 ease-in-out
           ${sidebarOpen ? "translate-x-0" : "translate-x-full md:translate-x-0"}
-          ${sidebarCollapsed ? "md:w-[64px]" : "w-60 md:w-60"}
+          ${sidebarCollapsed ? "md:w-[64px]" : "w-64 md:w-64"}
         `}
       >
           {/* Brand */}
-          <div className={`flex items-center border-b border-theme px-3 py-4 shrink-0 ${sidebarCollapsed ? "justify-center" : "justify-between"}`}>
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="flex justify-center items-center bg-ai-gradient rounded-lg w-7 h-7 shrink-0">
-                <Sparkles className="w-3.5 h-3.5 text-white" />
+          <div className="relative flex justify-center items-center px-3 pt-5 pb-3 shrink-0">
+            <div className="flex flex-col items-center gap-1 min-w-0 text-center">
+              <div className="flex justify-center items-center bg-ai-gradient shadow-sm rounded-xl w-10 h-10 shrink-0">
+                <Sparkles className="w-5 h-5 text-white" />
               </div>
               {!sidebarCollapsed && (
                 <div className="min-w-0">
-                  <div className="font-bold text-theme-primary text-sm leading-tight truncate">{orgName}</div>
+                  <div className="font-extrabold text-theme-primary text-sm leading-tight truncate">{orgName}</div>
                   <div className="text-[10px] text-theme-muted leading-tight">پلتفرم هوشمند سازمانی</div>
                 </div>
               )}
             </div>
             <button
-              className="hidden md:flex justify-center items-center hover:bg-theme-hover p-1 rounded-md transition-colors shrink-0"
-              onClick={() => setSidebarCollapsed(v => !v)}
-              title={sidebarCollapsed ? "باز کردن منو" : "بستن منو"}
-            >
-              <ChevronLeft className={`w-4 h-4 text-theme-muted transition-transform duration-300 ${sidebarCollapsed ? "rotate-180" : ""}`} />
-            </button>
-            <button
-              className="md:hidden hover:bg-theme-hover p-1.5 rounded-md transition-colors"
+              className="md:hidden top-3 left-3 absolute hover:bg-theme-hover p-1.5 rounded-md transition-colors"
               onClick={() => setSidebarOpen(false)}
             >
               <X className="w-4 h-4 text-theme-secondary" />
             </button>
           </div>
+          {/* Collapse tab on the edge facing the content */}
+          <button
+            className="hidden md:flex top-4 -left-3 z-10 absolute justify-center items-center bg-theme-card shadow-md border border-theme rounded-md w-6 h-8 hover:bg-theme-hover transition-colors"
+            onClick={() => setSidebarCollapsed(v => !v)}
+            title={sidebarCollapsed ? "باز کردن منو" : "بستن منو"}
+          >
+            <ChevronLeft className={`w-4 h-4 text-theme-muted transition-transform duration-300 ${sidebarCollapsed ? "" : "rotate-180"}`} />
+          </button>
 
           {/* User info */}
           {me && !sidebarCollapsed && (
@@ -372,13 +373,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <Link
                 href="/dashboard/profile"
                 onClick={() => setSidebarOpen(false)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium mb-1 transition-colors
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-bold mb-1 transition-colors
                   ${pathname === "/dashboard/profile"
-                    ? "bg-blue-600 text-white"
-                    : "text-theme-secondary hover:bg-theme-hover"
+                    ? "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300"
+                    : "text-theme-primary hover:bg-theme-hover"
                   }`}
               >
-                <UserCog className={`w-4 h-4 shrink-0 ${pathname === "/dashboard/profile" ? "text-white" : "text-theme-muted"}`} />
+                <UserCog className={`w-5 h-5 shrink-0 ${pathname === "/dashboard/profile" ? "text-blue-500" : "text-slate-400 dark:text-slate-500"}`} />
                 پروفایل
               </Link>
             )}

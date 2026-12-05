@@ -50,7 +50,7 @@ function shouldShow(item: MenuItem, allowedPages: string[] | null, userRole: Rol
 function CountBadge({ count }: { count?: number }) {
   if (!count) return null;
   return (
-    <span className="flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold leading-none">
+    <span className="flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-indigo-500 text-white text-[10px] font-bold leading-none">
       {count > 99 ? "۹۹+" : count.toLocaleString("fa-IR")}
     </span>
   );
@@ -143,23 +143,23 @@ function SidebarItem({
       <div>
         <button
           onClick={() => setOpen(v => !v)}
-          className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group
+          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-bold transition-colors duration-200 group
             ${hasActiveChild
-              ? "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300"
-              : "text-theme-secondary hover:bg-theme-hover hover:text-theme-primary"
+              ? "text-blue-700 dark:text-blue-300"
+              : "text-theme-primary hover:bg-theme-hover"
             }`}
         >
           {item.icon && (
-            <item.icon className={`w-4 h-4 flex-shrink-0 ${hasActiveChild ? "text-blue-600 dark:text-blue-400" : "text-theme-muted group-hover:text-theme-secondary"}`} />
+            <item.icon className={`w-5 h-5 flex-shrink-0 ${hasActiveChild ? "text-blue-500" : "text-slate-400 dark:text-slate-500"}`} />
           )}
           <span className="flex-1 text-right">{item.title}</span>
           {item.isNew && <span className="badge-new">جدید</span>}
           <motion.span
             animate={{ rotate: open ? 180 : 0 }}
             transition={{ duration: 0.2 }}
-            className={`flex-shrink-0 ${hasActiveChild ? "text-blue-500" : "text-theme-muted"}`}
+            className="flex-shrink-0 text-theme-primary"
           >
-            <ChevronDown className="w-3.5 h-3.5" />
+            <ChevronDown className="w-4 h-4" strokeWidth={2.5} />
           </motion.span>
         </button>
 
@@ -172,8 +172,7 @@ function SidebarItem({
               transition={{ duration: 0.2, ease: "easeInOut" }}
               className="overflow-hidden"
             >
-              <div className="relative space-y-0.5 mt-0.5 mb-1 pr-5">
-                <div className="top-1 right-[18px] bottom-1 absolute bg-theme-secondary/50 w-px" />
+              <div className="space-y-0.5 mt-0.5 mb-1 pr-6">
                 {visibleChildren.map(child => {
                   const active = isActive(child.page);
                   return (
@@ -181,13 +180,13 @@ function SidebarItem({
                       key={child.id}
                       href={child.page || "#"}
                       onClick={onNavigate}
-                      className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all duration-150
+                      className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] transition-colors duration-150
                         ${active
-                          ? "bg-blue-600 text-white shadow-sm shadow-blue-500/30"
+                          ? "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold"
                           : "text-theme-secondary hover:bg-theme-hover hover:text-theme-primary"
                         }`}
                     >
-                      {child.icon && <child.icon className={`w-3.5 h-3.5 flex-shrink-0 ${active ? "text-white" : "text-theme-muted"}`} />}
+                      {child.icon && <child.icon className={`w-4 h-4 flex-shrink-0 ${active ? "text-blue-500" : "text-slate-400 dark:text-slate-500"}`} />}
                       <span>{child.title}</span>
                     </Link>
                   );
@@ -236,14 +235,14 @@ function SidebarItem({
     <Link
       href={item.page || "#"}
       onClick={onNavigate}
-      className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group
+      className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-bold transition-colors duration-200 group
         ${active
-          ? "bg-blue-600 text-white shadow-md shadow-blue-500/30"
-          : "text-theme-secondary hover:bg-theme-hover hover:text-theme-primary"
+          ? "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300"
+          : "text-theme-primary hover:bg-theme-hover"
         }`}
     >
       {item.icon && (
-        <item.icon className={`w-4 h-4 flex-shrink-0 ${active ? "text-white" : "text-theme-muted group-hover:text-theme-secondary"}`} />
+        <item.icon className={`w-5 h-5 flex-shrink-0 ${active ? "text-blue-500" : "text-slate-400 dark:text-slate-500"}`} />
       )}
       <span className="flex-1">{item.title}</span>
       {item.isNew && <span className="badge-new">جدید</span>}
