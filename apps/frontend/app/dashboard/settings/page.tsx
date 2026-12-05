@@ -70,7 +70,8 @@ function BaleTab() {
       if (d.ok) {
         setTestResult({ ok: true, msg: `ارسال موفق — HTTP ${d.status}` });
       } else {
-        const errMsg = d.data?.error_data?.[0]?.description || JSON.stringify(d.data) || `HTTP ${d.status}`;
+        const raw = d.data?.error_data?.[0]?.description || (typeof d.data === "string" ? d.data : JSON.stringify(d.data ?? d.message ?? ""));
+        const errMsg = `${raw || "خطا"} (HTTP ${d.status ?? r.status})${d.status === 403 ? " — api-access-key نادرست است" : ""}`;
         setTestResult({ ok: false, msg: errMsg });
       }
     } catch { setTestResult({ ok: false, msg: "خطای شبکه" }); }

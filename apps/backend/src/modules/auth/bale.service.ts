@@ -131,11 +131,10 @@ export class BaleService {
         this.logger.error(`[BALE] code=${e.code}: ${e.description}`);
       }
       const hint =
-        status === 403 ? ' — api-access-key نادرست است. از پنل بیل → تنظیمات Safir دریافت کنید.' :
+        status === 403 ? ' — api-access-key نادرست است. آن را در داشبورد ← تنظیمات ← پیامک OTP وارد کنید.' :
         status === 401 ? ' — احراز هویت ناموفق بود.' : '';
-      throw new InternalServerErrorException(
-        `خطا در ارسال OTP از طریق بیل: ${data?.error_data?.[0]?.description || err?.message || 'خطای ناشناخته'}${hint}`,
-      );
+      const detail = data?.error_data?.[0]?.description || (typeof data === 'string' ? data : '') || err?.message || 'خطای ناشناخته';
+      throw new InternalServerErrorException(`خطا در ارسال OTP از طریق بیل: ${detail}${hint}`);
     }
   }
 }

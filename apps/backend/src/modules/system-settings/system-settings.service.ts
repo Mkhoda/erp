@@ -3,6 +3,7 @@ import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
+import { randomUUID } from 'crypto';
 
 const SAFIR_URL = 'https://safir.bale.ai/api/v3/send_message';
 
@@ -89,6 +90,7 @@ export class SystemSettingsService {
     try {
       const res = await firstValueFrom(
         this.http.post(SAFIR_URL, {
+          request_id: randomUUID(),
           bot_id: botId,
           phone_number: normalizedPhone,
           message_data: { otp_message: { otp } },
