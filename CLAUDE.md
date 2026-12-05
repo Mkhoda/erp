@@ -1,7 +1,7 @@
 # Arzesh ERP — Claude Context
 
 ## Project Overview
-Iranian ERP system (RTL/Persian) built as a monorepo. Deployed at **erp.arzesh.net** (server: 91.92.181.146).
+Iranian ERP system (RTL/Persian) built as a monorepo. Deployed at **sja.arzeshinstitute.ir** (internal server 172.17.100.13; TLS terminated by an upstream gateway).
 
 ## Stack
 | Layer | Tech |
@@ -47,7 +47,7 @@ docker-compose.prod.yml     ← production stack
 ## Frontend Pages (`apps/frontend/app/`)
 
 ### Public (`(application)/`)
-`landing`, `signin`, `signup`, `forgot-password`, `about`, `services`, `blog`, `contact`
+`/` (login + forgot-password, three.js illustration; `/signin` and `/forgot-password` redirect to it), `signup`, `about`, `services`, `blog`, `contact`
 
 ### Dashboard (`dashboard/`)
 | Path | Description | Access |

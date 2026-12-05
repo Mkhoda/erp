@@ -11,7 +11,7 @@ export function middleware(req: NextRequest) {
   if (pathname.startsWith('/dashboard')) {
     const token = req.cookies.get('token')?.value;
     if (!token) {
-      const loginUrl = new URL('/signin', req.url);
+      const loginUrl = new URL('/', req.url);
       loginUrl.searchParams.set('redirect', pathname);
       return NextResponse.redirect(loginUrl);
     }

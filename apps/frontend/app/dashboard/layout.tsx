@@ -118,7 +118,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     } else {
       localStorage.removeItem("token");
       document.cookie = "token=; path=/; max-age=0";
-      window.location.href = "/signin";
+      window.location.href = "/";
     }
   }, []);
 
@@ -127,7 +127,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const token = localStorage.getItem("token");
     if (!token) {
       document.cookie = "token=; path=/; max-age=0";
-      router.replace("/signin");
+      router.replace("/");
       return;
     }
     const API = process.env.NEXT_PUBLIC_API_URL || "/api";
@@ -145,7 +145,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         if (localStorage.getItem("impersonator")) { endImpersonation(); return; }
         localStorage.removeItem("token");
         document.cookie = "token=; path=/; max-age=0";
-        router.replace("/signin");
+        router.replace("/");
       });
   }, [router, endImpersonation]);
 
@@ -262,7 +262,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (impersonator) { endImpersonation(); return; }
     localStorage.removeItem("token");
     document.cookie = "token=; path=/; max-age=0";
-    router.replace("/signin");
+    router.replace("/");
   };
 
   const fullName = me
