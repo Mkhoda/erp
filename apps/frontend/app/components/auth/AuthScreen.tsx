@@ -224,7 +224,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
   return (
     <div className="flex lg:flex-row flex-col min-h-screen" dir="rtl">
       {/* ============ Right: forms ============ */}
-      <section className="relative z-10 flex flex-col justify-center items-center bg-gradient-theme-light px-5 py-10 lg:w-[480px] xl:w-[540px] lg:min-h-screen shrink-0">
+      <section className="relative z-10 flex flex-col justify-center items-center bg-gradient-theme-light px-5 py-8 sm:py-10 lg:w-[460px] xl:w-[520px] lg:min-h-screen shrink-0">
         <button
           onClick={toggleTheme}
           className="top-4 left-4 absolute bg-theme-card hover:bg-theme-hover p-2.5 border border-theme rounded-xl text-theme-secondary transition-all"
@@ -233,7 +233,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
           {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
 
-        <div className="space-y-6 w-full max-w-sm">
+        <div className="space-y-7 w-full max-w-sm">
           <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="text-center">
             <div className="inline-flex justify-center items-center bg-gradient-to-br from-blue-600 to-indigo-600 shadow-blue-500/30 shadow-lg mb-5 rounded-2xl w-16 h-16">
               {mode === "login" ? <LogIn className="w-7 h-7 text-white" /> : <KeyRound className="w-7 h-7 text-white" />}
@@ -244,7 +244,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
             </p>
           </motion.div>
 
-          <div className="bg-theme-card shadow-xl backdrop-blur-sm p-7 border border-theme rounded-2xl">
+          <div className="w-full">
             <AnimatePresence mode="wait" initial={false}>
               {mode === "login" ? (
                 <motion.form key="login" onSubmit={handleLogin} className="space-y-5" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22 }}>
@@ -350,7 +350,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
       </section>
 
       {/* ============ Left: three.js illustration ============ */}
-      <section className="relative flex-1 bg-[#050b1f] min-h-[300px] lg:min-h-screen overflow-hidden text-white">
+      <section className="relative flex-1 order-first lg:order-none bg-[#050b1f] min-h-[260px] sm:min-h-[340px] lg:min-h-screen overflow-hidden text-white">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(37,99,235,0.28),transparent_60%),radial-gradient(ellipse_at_80%_10%,rgba(124,58,237,0.22),transparent_45%)]" />
         <ThreeScene className="absolute inset-0" activeKey={active} onLabels={setLabels} />
 
@@ -375,8 +375,8 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
         {/* headline */}
         <div className="top-6 right-6 left-6 lg:top-10 lg:right-10 absolute pointer-events-none">
           <p className="text-blue-200/70 text-xs tracking-widest">ARZESH · ERP</p>
-          <h2 className="mt-2 font-bold text-2xl lg:text-4xl leading-tight">سامانه یکپارچه مدیریت سازمان</h2>
-          <p className="mt-2 max-w-md text-white/60 text-xs lg:text-sm leading-6">همه فرایندهای سازمان — از حضور و غیاب تا حسابداری و هوش مصنوعی — در یک مرکز فرمان.</p>
+          <h2 className="mt-1 lg:mt-2 font-bold text-lg sm:text-2xl lg:text-4xl leading-tight">سامانه یکپارچه مدیریت سازمان</h2>
+          <p className="hidden sm:block mt-2 max-w-md text-white/60 text-xs lg:text-sm leading-6">همه فرایندهای سازمان — از حضور و غیاب تا حسابداری و هوش مصنوعی — در یک مرکز فرمان.</p>
         </div>
 
         {/* capability chips */}
