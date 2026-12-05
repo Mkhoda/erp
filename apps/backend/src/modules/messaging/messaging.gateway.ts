@@ -15,10 +15,11 @@ import { PresenceService } from './presence.service';
 import { ConversationsService } from './conversations.service';
 import { MessagesService } from './messages.service';
 import { SessionsService } from '../sessions/sessions.service';
+import { corsOriginCallback } from '../../common/cors.util';
 import { AuthSettingsService } from '../auth-settings/auth-settings.service';
 
 @WebSocketGateway({
-  cors: { origin: (_: string, cb: Function) => cb(null, true), credentials: true },
+  cors: { origin: corsOriginCallback, credentials: true },
   transports: ['websocket', 'polling'],
 })
 @Injectable()

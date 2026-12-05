@@ -5,33 +5,21 @@ import { ValidationPipe } from '@nestjs/common';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import { join } from 'path';
 import * as express from 'express';
+import { corsOriginCallback } from './common/cors.util';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   
-  // Read CORS origin from environment variable
-  // If CORS_ONLY_HTTP is set to "1", filter out any https origins
-  const rawOrigins = process.env.CORS_ORIGIN
-    ? process.env.CORS_ORIGIN.split(',').map(o => o.trim())
-    : [
-        'http://localhost:3000',
-        'http://127.0.0.1:3000',
-        'http://localhost:3001',
-        'http://127.0.0.1:3001',
-      ];
-
-  const corsOrigin = process.env.CORS_ONLY_HTTP === '1'
-    ? rawOrigins.filter(o => !o.startsWith('https://'))
-    : rawOrigins;
-
-  if (process.env.CORS_ONLY_HTTP === '1') {
-    console.log('CORS_ONLY_HTTP set: https origins will be ignored');
-  }
-
+  // CORS allow-list comes from CORS_ORIGIN (see common/cors.util.ts)
   app.enableCors({
-    origin: corsOrigin,
+    origin: corsOriginCallback,
     credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    maxAge: 600,
   });
+  // Behind nginx / a TLS-terminating gateway: trust the proxy for client IP & protocol
+  (app.getHttpAdapter().getInstance() as any).set('trust proxy', 1);
+  (app.getHttpAdapter().getInstance() as any).disable('x-powered-by');
   // static for uploaded files
   // Also mounted under /api/uploads so files resolve through the frontend's
   // /api proxy when the site is reached without nginx in front.

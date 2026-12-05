@@ -1,5 +1,32 @@
+const isProd = process.env.NODE_ENV === 'production';
+
+// Content-Security-Policy.
+// X-Frame-Options / nosniff / Referrer-Policy are already added by the TLS gateway
+// in front of nginx, so they are intentionally NOT repeated here (a duplicated
+// X-Frame-Options value is invalid and browsers drop it). frame-ancestors below
+// is the modern equivalent for who may embed *us*; frame-src lists the external
+// dashboards we embed via <iframe> (biosecurity monitor, world monitor).
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://images.unsplash.com",
+  "font-src 'self' data:",
+  "media-src 'self' blob: data:",
+  "connect-src 'self' https://sja.arzeshinstitute.ir wss://sja.arzeshinstitute.ir" + (isProd ? '' : ' ws: http://localhost:*'),
+  "frame-src 'self' https://f.arzeshinstitute.ir https://www.worldmonitor.app",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join('; ');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
+
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'images.unsplash.com' },
@@ -11,10 +38,23 @@ const nextConfig = {
     ignoreBuildErrors: true,
   },
 
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'Content-Security-Policy', value: csp },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=(self), payment=(), usb=(), fullscreen=(self)' },
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
+        ],
+      },
+    ];
+  },
+
   // Proxy /api/* to the backend server-side. This lets the browser always call
   // a relative /api path (same-origin), so it works no matter which host served
-  // the page — erp.arzesh.net (via nginx) or 37.235.18.227:5530 (direct), with
-  // no CORS. BACKEND_INTERNAL_URL is a server-side env (NOT NEXT_PUBLIC) pointing
+  // the page — sja.arzeshinstitute.ir (via nginx) — with no CORS.
+  // BACKEND_INTERNAL_URL is a server-side env (NOT NEXT_PUBLIC) pointing
   // at the backend as reachable from the frontend server.
   async rewrites() {
     const backend = process.env.BACKEND_INTERNAL_URL || 'http://127.0.0.1:3001';
@@ -35,13 +75,13 @@ const nextConfig = {
         'localhost:3000',
         '127.0.0.1',
         '127.0.0.1:3000',
-        '91.92.181.146',
-        '91.92.181.146:3000',
-        '91.92.181.146:80',
+        'sja.arzeshinstitute.ir',
+        'sja.arzeshinstitute.ir:443',
+        // legacy hosts kept so old bookmarks keep working during the move
         'erp.arzesh.net',
         'erp.arzesh.net:443',
-        '37.235.18.227',
-        '37.235.18.227:5530',
+        '91.92.181.146',
+        '172.17.100.13',
       ],
     },
   },

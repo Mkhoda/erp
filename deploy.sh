@@ -54,7 +54,7 @@ configure_env_files() {
 
     # Hardcoded deployment values
     server_ip="91.92.181.146"
-    domain_name="erp.arzesh.net"
+    domain_name="sja.arzeshinstitute.ir"
     db_host="172.17.100.12"
     db_port="5432"
     db_name="arzesh_erp"
@@ -74,7 +74,7 @@ configure_env_files() {
 
     # by default only http origins are listed; https schemes can be added by
     # setting CORS_INCLUDE_HTTPS=1 in the environment before running deploy.
-    cors_origin="http://${server_ip}:3000,http://${server_ip},http://localhost:3000,http://${domain_name}"
+    cors_origin="https://${domain_name},http://${domain_name},http://localhost:3000"
     if [ "${CORS_INCLUDE_HTTPS}" = "1" ]; then
         cors_origin+=",https://${domain_name}"
     fi
@@ -351,7 +351,7 @@ if [ "$DEPLOY_METHOD" == "1" ]; then
     print_status "📦 Installing Nginx and Certbot..."
     sudo apt install -y nginx certbot python3-certbot-nginx
 
-    DOMAIN="erp.arzesh.net"
+    DOMAIN="sja.arzeshinstitute.ir"
     CERT_PATH="/etc/letsencrypt/live/$DOMAIN/fullchain.pem"
     CERT_KEY="/etc/letsencrypt/live/$DOMAIN/privkey.pem"
 
@@ -364,7 +364,7 @@ if [ "$DEPLOY_METHOD" == "1" ]; then
     sudo tee /etc/nginx/sites-available/arzesh-erp > /dev/null <<'NGINXEOF'
 server {
     listen 80;
-    server_name erp.arzesh.net 91.92.181.146 172.17.100.13;
+    server_name sja.arzeshinstitute.ir erp.arzesh.net 91.92.181.146 172.17.100.13;
     location /.well-known/acme-challenge/ { root /var/www/certbot; }
     location / { proxy_pass http://localhost:3000; }
 }
@@ -411,7 +411,7 @@ NGINXEOF
 # HTTP access for domain (redirect disabled)
 server {
     listen 80;
-    server_name erp.arzesh.net;
+    server_name sja.arzeshinstitute.ir erp.arzesh.net;
     client_max_body_size 100M;
 
     location /api {
@@ -449,7 +449,7 @@ NGINXEOF
 # Redirect HTTP → HTTPS for the domain name
 server {
     listen 80;
-    server_name erp.arzesh.net;
+    server_name sja.arzeshinstitute.ir erp.arzesh.net;
     location /.well-known/acme-challenge/ { root /var/www/certbot; }
     location / { return 301 https://$host$request_uri; }
 }
@@ -501,7 +501,7 @@ NGINXIP
 # HTTPS — main secure server for the domain
 server {
     listen 443 ssl;
-    server_name erp.arzesh.net;
+    server_name sja.arzeshinstitute.ir erp.arzesh.net;
     client_max_body_size 100M;
 
     ssl_certificate     ${CERT_PATH};
@@ -575,8 +575,8 @@ NGINXHTTPS
 
     print_success "🎉 Native deployment completed!"
     print_success "🌐 Your application is available at:"
-    print_success "   - https://erp.arzesh.net (HTTPS — if SSL cert was issued)"
-    print_success "   - http://erp.arzesh.net  (redirects to HTTPS)"
+    print_success "   - https://sja.arzeshinstitute.ir (HTTPS — if SSL cert was issued)"
+    print_success "   - http://sja.arzeshinstitute.ir  (redirects to HTTPS)"
     print_success "   - http://172.17.100.13   (direct IP — HTTP only)"
     echo ""
     print_status "📊 Direct access (for debugging):"
