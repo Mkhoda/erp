@@ -9,7 +9,7 @@ const API = process.env.NEXT_PUBLIC_API_URL || "/api";
 const PROVIDER_COLORS: Record<string, string> = {
   agnes: "#6366f1", openai: "#10a37f", anthropic: "#d97757",
   gemini: "#4285f4", deepseek: "#4d6bfe", groq: "#f55036",
-  openrouter: "#7c3aed", custom: "#6b7280",
+  openrouter: "#7c3aed", omni: "#0891b2", custom: "#6b7280",
 };
 
 type Provider = { id: string; name: string; type: string; model: string | null; isActive?: boolean };
@@ -57,8 +57,11 @@ export default function QuotaTab() {
   const [providers, setProviders] = React.useState<Provider[]>([]);
   const [defaults, setDefaults] = React.useState<any[]>([]);
   const [stats, setStats] = React.useState<any>(null);
+  const [daily, setDaily] = React.useState<any>(null); // { defaultDailyTokens, overrides, today }
+  const [dailyDefault, setDailyDefault] = React.useState("");
+  const [dailyUser, setDailyUser] = React.useState({ userId: "", tokens: "" });
   const [loading, setLoading] = React.useState(true);
-  const [tab, setTab] = React.useState<"users" | "defaults" | "stats">("users");
+  const [tab, setTab] = React.useState<"daily" | "users" | "defaults" | "stats">("daily");
   // userModal: per-user override. isNew toggles the user/model pickers.
   const [userModal, setUserModal] = React.useState<{ userId: string; providerId: string; isNew: boolean } | null>(null);
   const [defModal, setDefModal] = React.useState<{ providerId: string; isNew: boolean } | null>(null);
@@ -71,13 +74,15 @@ export default function QuotaTab() {
   const load = React.useCallback(async () => {
     setLoading(true);
     try {
-      const [qRes, uRes, pRes, dRes, sRes] = await Promise.all([
+      const [qRes, uRes, pRes, dRes, sRes, dayRes] = await Promise.all([
         fetch(`${API}/quota?limit=200`, { headers: auth() }),
         fetch(`${API}/users`, { headers: auth() }),
         fetch(`${API}/ai-settings/providers/active`, { headers: auth() }),
         fetch(`${API}/quota/defaults`, { headers: auth() }),
         fetch(`${API}/quota/stats`, { headers: auth() }),
+        fetch(`${API}/quota/daily/overview`, { headers: auth() }),
       ]);
+      if (dayRes.ok) { const d = await dayRes.json(); setDaily(d); setDailyDefault(String(d.defaultDailyTokens)); }
       if (qRes.ok) { const d = await qRes.json(); setQuotas(d.data || []); }
       if (uRes.ok) setUsers(await uRes.json());
       if (pRes.ok) setProviders(await pRes.json());
@@ -126,6 +131,24 @@ export default function QuotaTab() {
     load();
   };
 
+  const jsonH = () => ({ ...auth(), "Content-Type": "application/json" });
+  const saveDailyDefault = async () => {
+    setSaving(true);
+    await fetch(`${API}/quota/daily/default`, { method: "PUT", headers: jsonH(), body: JSON.stringify({ dailyTokens: +dailyDefault || 0 }) });
+    setSaving(false); load();
+  };
+  const saveDailyUser = async () => {
+    if (!dailyUser.userId) return;
+    setSaving(true);
+    await fetch(`${API}/quota/daily/user/${dailyUser.userId}`, { method: "PUT", headers: jsonH(), body: JSON.stringify({ dailyTokens: +dailyUser.tokens || 0 }) });
+    setSaving(false); setDailyUser({ userId: "", tokens: "" }); load();
+  };
+  const clearDailyUser = async (userId: string) => {
+    await fetch(`${API}/quota/daily/user/${userId}`, { method: "DELETE", headers: auth() });
+    load();
+  };
+  const nm = (u?: any) => (u ? `${u.firstName || ""} ${u.lastName || ""}`.trim() || u.phone : "—");
+
   const userMap = new Map(users.map((u: any) => [u.id, u]));
   // Models without a default yet — offered first when adding a new default
   const modelsWithoutDefault = providers.filter(p => !defaults.some(d => d.providerId === p.id));
@@ -163,13 +186,72 @@ export default function QuotaTab() {
 
       {/* Tabs */}
       <div className="flex gap-1 bg-theme-hover p-1 rounded-xl w-fit">
-        {[["users", "کاربران"], ["defaults", "پیش‌فرض مدل‌ها"], ["stats", "برترین مصرف‌کنندگان"]].map(([k, l]) => (
+        {[["daily", "سقف روزانه"], ["users", "کاربران"], ["defaults", "پیش‌فرض مدل‌ها"], ["stats", "برترین مصرف‌کنندگان"]].map(([k, l]) => (
           <button key={k} onClick={() => setTab(k as any)}
             className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${tab === k ? "bg-theme-card text-theme-primary shadow-sm" : "text-theme-muted hover:text-theme-secondary"}`}>
             {l}
           </button>
         ))}
       </div>
+
+      {/* Daily cap tab */}
+      {tab === "daily" && daily && (
+        <div className="space-y-5">
+          <div className="bg-theme-card border border-theme rounded-xl p-4 space-y-3">
+            <div>
+              <div className="font-semibold text-theme-primary text-sm">سقف پیش‌فرض روزانه برای همه کاربران</div>
+              <p className="text-theme-muted text-xs mt-1">مجموع توکن مصرفی هر کاربر در همه مدل‌ها؛ هر شب (نیمه‌شب به وقت تهران) صفر می‌شود. صفر = نامحدود.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input type="number" min={0} value={dailyDefault} onChange={e => setDailyDefault(e.target.value)} className="input-theme w-44 text-sm py-2 px-3" dir="ltr" />
+              <span className="text-xs text-theme-muted">توکن در روز</span>
+              <button onClick={saveDailyDefault} disabled={saving} className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 px-4 py-2 rounded-xl text-white text-sm">ذخیره</button>
+            </div>
+          </div>
+
+          <div className="bg-theme-card border border-theme rounded-xl p-4 space-y-3">
+            <div className="font-semibold text-theme-primary text-sm">سقف اختصاصی کاربر</div>
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-[220px] flex-1 max-w-sm">
+                <SearchSelect value={dailyUser.userId} onChange={(v: string) => setDailyUser(s => ({ ...s, userId: v }))} placeholder="انتخاب کاربر…"
+                  options={users.map((u: any) => ({ id: u.id, name: nm(u), phone: u.phone || "" }))} searchKey="phone" />
+              </div>
+              <input type="number" min={0} value={dailyUser.tokens} onChange={e => setDailyUser(s => ({ ...s, tokens: e.target.value }))} placeholder="توکن در روز" className="input-theme w-40 text-sm py-2 px-3" dir="ltr" />
+              <button onClick={saveDailyUser} disabled={saving || !dailyUser.userId || dailyUser.tokens === ""} className="bg-blue-600 hover:bg-blue-700 disabled:opacity-40 px-4 py-2 rounded-xl text-white text-sm">ثبت سقف</button>
+            </div>
+            {daily.overrides.length > 0 && (
+              <div className="overflow-x-auto"><table className="w-full text-sm">
+                <thead className="bg-theme-hover"><tr>{["کاربر", "سقف روزانه", ""].map(h => <th key={h} className="px-3 py-2 text-right text-xs font-medium text-theme-muted">{h}</th>)}</tr></thead>
+                <tbody>{daily.overrides.map((o: any) => (
+                  <tr key={o.userId} className="border-t border-theme">
+                    <td className="px-3 py-2 text-theme-primary">{nm(o.user)}</td>
+                    <td className="px-3 py-2">{o.dailyTokens === 0 ? "نامحدود" : o.dailyTokens.toLocaleString("fa-IR")}</td>
+                    <td className="px-3 py-2 text-left"><button onClick={() => clearDailyUser(o.userId)} className="text-xs text-red-500 hover:underline">بازگشت به پیش‌فرض</button></td>
+                  </tr>))}</tbody>
+              </table></div>
+            )}
+          </div>
+
+          <div className="bg-theme-card border border-theme rounded-xl overflow-hidden">
+            <div className="p-4 border-b border-theme font-medium text-theme-primary text-sm">مصرف امروز</div>
+            {daily.today.length === 0 ? <div className="p-6 text-center text-theme-muted text-sm">امروز هنوز مصرفی ثبت نشده</div> : (
+              <div className="overflow-x-auto"><table className="w-full text-sm">
+                <thead className="bg-theme-hover"><tr>{["کاربر", "مصرف", "سقف", "وضعیت"].map(h => <th key={h} className="px-3 py-2 text-right text-xs font-medium text-theme-muted">{h}</th>)}</tr></thead>
+                <tbody>{daily.today.map((t: any) => {
+                  const pct = t.limit > 0 ? Math.min(100, Math.round((t.used / t.limit) * 100)) : 0;
+                  return (
+                    <tr key={t.userId} className="border-t border-theme">
+                      <td className="px-3 py-2 text-theme-primary">{nm(t.user)}</td>
+                      <td className="px-3 py-2">{t.used.toLocaleString("fa-IR")}</td>
+                      <td className="px-3 py-2">{t.limit === 0 ? "نامحدود" : t.limit.toLocaleString("fa-IR")}{t.custom && <span className="ms-1 text-[10px] text-blue-500">اختصاصی</span>}</td>
+                      <td className="px-3 py-2 w-40">{t.limit > 0 ? <div className="bg-theme-hover rounded-full h-1.5 overflow-hidden"><div className={`h-full rounded-full ${pct >= 90 ? "bg-red-500" : pct >= 70 ? "bg-yellow-500" : "bg-green-500"}`} style={{ width: `${pct}%` }} /></div> : "—"}</td>
+                    </tr>);
+                })}</tbody>
+              </table></div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* User quotas tab */}
       {tab === "users" && (

@@ -59,6 +59,7 @@ export class QuotaService {
   // ── Check if user can proceed ─────────────────────────────────
 
   async check(userId: string, providerId: string): Promise<void> {
+    await this.checkDaily(userId);
     const quota = await this.getOrCreate(userId, providerId);
     if (quota.monthlyLimit === 0) return; // unlimited
     if (quota.usedTokens >= quota.monthlyLimit) {
@@ -67,6 +68,80 @@ export class QuotaService {
         `سقف ماهانه توکن برای «${label}» (${quota.monthlyLimit.toLocaleString()} توکن) تمام شده است.`,
       );
     }
+  }
+
+  // ── Daily cap (per user, across every model) ───────────────────
+
+  /** Start of the current Asia/Tehran day (no DST since 2022: UTC+3:30). */
+  private tehranDayStart(now = new Date()): Date {
+    const off = 3.5 * 3600_000;
+    return new Date(Math.floor((now.getTime() + off) / 86_400_000) * 86_400_000 - off);
+  }
+
+  async getDefaultDaily(): Promise<number> {
+    const row = await this.prisma.aiLimitSettings.upsert({ where: { id: 'singleton' }, create: { id: 'singleton' }, update: {} });
+    return row.defaultDailyTokens;
+  }
+
+  async setDefaultDaily(tokens: number) {
+    const v = Math.max(0, Math.floor(Number(tokens) || 0));
+    await this.prisma.aiLimitSettings.upsert({ where: { id: 'singleton' }, create: { id: 'singleton', defaultDailyTokens: v }, update: { defaultDailyTokens: v } });
+    return { defaultDailyTokens: v };
+  }
+
+  /** limit 0 = unlimited. */
+  async dailyStatus(userId: string) {
+    const start = this.tehranDayStart();
+    const [def, override, used] = await Promise.all([
+      this.getDefaultDaily(),
+      this.prisma.userAiLimit.findUnique({ where: { userId } }),
+      this.prisma.aiUsage.aggregate({ where: { userId, createdAt: { gte: start } }, _sum: { totalTokens: true } }),
+    ]);
+    const limit = override ? override.dailyTokens : def;
+    const usedTokens = used._sum.totalTokens || 0;
+    return {
+      limit, used: usedTokens, custom: !!override, defaultLimit: def,
+      remaining: limit === 0 ? null : Math.max(0, limit - usedTokens),
+      resetsAt: new Date(start.getTime() + 86_400_000).toISOString(),
+    };
+  }
+
+  async checkDaily(userId: string): Promise<void> {
+    const st = await this.dailyStatus(userId);
+    if (st.limit > 0 && st.used >= st.limit) {
+      throw new BadRequestException(`سقف روزانه توکن شما (${st.limit.toLocaleString('fa-IR')} توکن) تمام شده است. از نیمه‌شب (به وقت تهران) دوباره فعال می‌شود یا از مدیر سامانه سقف بیشتری بخواهید.`);
+    }
+  }
+
+  /** Every user with an override, plus today's usage of the top consumers. */
+  async dailyOverview() {
+    const start = this.tehranDayStart();
+    const [def, overrides, usage] = await Promise.all([
+      this.getDefaultDaily(),
+      this.prisma.userAiLimit.findMany({ include: { user: { select: { id: true, firstName: true, lastName: true, phone: true } } }, orderBy: { updatedAt: 'desc' } }),
+      this.prisma.aiUsage.groupBy({ by: ['userId'], where: { createdAt: { gte: start } }, _sum: { totalTokens: true }, orderBy: { _sum: { totalTokens: 'desc' } }, take: 50 }),
+    ]);
+    const ids = Array.from(new Set([...usage.map(u => u.userId)]));
+    const users = await this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, firstName: true, lastName: true, phone: true } });
+    const um = new Map(users.map(u => [u.id, u]));
+    const ov = new Map(overrides.map(o => [o.userId, o.dailyTokens]));
+    return {
+      defaultDailyTokens: def,
+      overrides: overrides.map(o => ({ userId: o.userId, user: o.user, dailyTokens: o.dailyTokens })),
+      today: usage.map(u => ({ userId: u.userId, user: um.get(u.userId), used: u._sum.totalTokens || 0, limit: ov.get(u.userId) ?? def, custom: ov.has(u.userId) })),
+    };
+  }
+
+  async setUserDaily(userId: string, tokens: number) {
+    const v = Math.max(0, Math.floor(Number(tokens) || 0));
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
+    if (!user) throw new BadRequestException('کاربر یافت نشد');
+    return this.prisma.userAiLimit.upsert({ where: { userId }, create: { userId, dailyTokens: v }, update: { dailyTokens: v } });
+  }
+
+  async clearUserDaily(userId: string) {
+    await this.prisma.userAiLimit.deleteMany({ where: { userId } });
+    return { ok: true };
   }
 
   // ── Increment usage after a request ──────────────────────────

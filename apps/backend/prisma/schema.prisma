@@ -83,6 +83,7 @@ model User {
   dailyWorkReports         DailyWorkReport[]        @relation("DailyWorkReportUser")
   workLogLateWaivers       WorkLogLateWaiver[]      @relation("WorkLogLateWaiverUser")
   chatAttachments          ConversationAttachment[] @relation("ChatAttachmentUser")
+  aiLimit                  UserAiLimit?
   pagePermissions          UserPagePermission[]     @relation("UserPagePermissionUser")
   pagePermissionsGranted   UserPagePermission[]     @relation("UserPagePermissionGrantor")
   shiftDays                AttendanceShiftDay[]     @relation("ShiftDayUser")
@@ -369,7 +370,11 @@ model Conversation {
   provider       String
   model          String?
   summary        String? // compact summary replacing older messages
+  summaryUpToId  String? // last message folded into `summary`; the summary only applies while it is on the shown branch
   rollingContext String? // auto-updated context after each exchange
+  systemPrompt   String?               @db.Text // optional per-chat instructions (Open WebUI style)
+  currentId      String? // leaf of the branch being shown; the thread is the path root → currentId
+  pinned         Boolean               @default(false)
   isArchived     Boolean               @default(false)
   createdAt      DateTime              @default(now())
   updatedAt      DateTime              @updatedAt
@@ -382,8 +387,10 @@ model ConversationMessage {
   id               String                   @id @default(cuid())
   conversationId   String
   conversation     Conversation             @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  parentId         String? // previous message in this branch (null = first message); siblings = alternative branches
   role             String // "user" | "assistant"
   content          String
+  model            String? // the model that actually served this reply (the router may switch)
   latencyMs        Int?
   reasoning        String?                  @db.Text // the model's visible thinking (when it streams one)
   promptTokens     Int?
@@ -393,6 +400,7 @@ model ConversationMessage {
   createdAt        DateTime                 @default(now())
 
   @@index([conversationId, createdAt])
+  @@index([parentId])
 }
 
 // A file sent in the AI chat. Stored outside the public uploads dir (private-uploads/ai-chat) and only
@@ -505,6 +513,22 @@ model DefaultQuota {
   monthlyLimit Int // 0 = unlimited
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
+}
+
+// Singleton: platform-wide daily token cap per user (0 = unlimited); individual users can override it
+model AiLimitSettings {
+  id                 String   @id @default("singleton")
+  defaultDailyTokens Int      @default(100000)
+  updatedAt          DateTime @updatedAt
+}
+
+// Per-user override of the daily token cap (0 = unlimited)
+model UserAiLimit {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dailyTokens Int
+  updatedAt   DateTime @updatedAt
 }
 
 // Personal to-do items per user

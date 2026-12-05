@@ -21,6 +21,41 @@ export class QuotaController {
     return this.service.getOrCreate(req.user.userId ?? req.user.id, providerId);
   }
 
+  // ── Daily token cap (all models together) ─────────────────────
+
+  @Get('daily/me')
+  myDaily(@Req() req: any) {
+    return this.service.dailyStatus(req.user.userId ?? req.user.id);
+  }
+
+  @Get('daily/overview')
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  dailyOverview() {
+    return this.service.dailyOverview();
+  }
+
+  @Put('daily/default')
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  setDefaultDaily(@Body() body: { dailyTokens: number }) {
+    return this.service.setDefaultDaily(body.dailyTokens);
+  }
+
+  @Put('daily/user/:userId')
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  setUserDaily(@Param('userId') userId: string, @Body() body: { dailyTokens: number }) {
+    return this.service.setUserDaily(userId, body.dailyTokens);
+  }
+
+  @Delete('daily/user/:userId')
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  clearUserDaily(@Param('userId') userId: string) {
+    return this.service.clearUserDaily(userId);
+  }
+
   // ── Admin: all quotas ─────────────────────────────────────────
 
   @Get()
