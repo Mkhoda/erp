@@ -15,12 +15,13 @@ const DEFAULT_URLS: Record<string, string> = {
   openrouter: 'https://openrouter.ai/api/v1',
   ollama:     'http://192.168.30.13:11434/v1',
   whisper:    'http://192.168.30.13:8001',
+  omni:       'https://omni.arzeshinstitute.ir/v1',
   custom:     '',
 };
 
 const SAFE_MODE_PROMPT = 'You are a helpful, safe, and professional assistant. Respond in the same language as the user. Avoid harmful content.';
 
-export const VALID_PROVIDER_TYPES = ['agnes', 'openai', 'anthropic', 'gemini', 'deepseek', 'groq', 'openrouter', 'ollama', 'whisper', 'custom'] as const;
+export const VALID_PROVIDER_TYPES = ['agnes', 'openai', 'anthropic', 'gemini', 'deepseek', 'groq', 'openrouter', 'ollama', 'whisper', 'omni', 'custom'] as const;
 export type ProviderType = typeof VALID_PROVIDER_TYPES[number];
 
 export interface AiProviderDto {
@@ -134,7 +135,23 @@ export class AiSettingsService {
       select: { id: true, name: true, type: true, model: true, isActive: true, config: true },
       orderBy: { createdAt: 'asc' },
     });
-    return Promise.all(rows.map(async ({ config, ...p }) => ({ ...p, capabilities: await this.streamSvc.capabilities({ type: p.type, model: p.model, config }) })));
+    return Promise.all(rows.map(async ({ config, ...p }) => ({ ...p, capabilities: await this.streamSvc.capabilities({ id: p.id, type: p.type, model: p.model, config }) })));
+  }
+
+  /** Models a router provider (OmniRoute) offers, for the chat page's model picker. Never exposes the key. */
+  async listModels(id: string) {
+    const provider = await this.prisma.aiProvider.findUnique({ where: { id } });
+    if (!provider || !provider.isActive) throw new NotFoundException('Provider not found');
+    if (provider.type !== 'omni') return [];
+    const map = await this.streamSvc.routerModels(provider);
+    const rank = (m: any) => (m.id === 'auto' ? 0 : String(m.id).startsWith('auto/') ? 1 : 2);
+    return Array.from(map.values())
+      .map((m: any) => ({
+        id: m.id as string, group: rank(m) < 2 ? 'auto' : 'models',
+        contextLength: m.context_length ?? null,
+        image: (m.input_modalities || []).includes('image'), reasoning: !!m.capabilities?.reasoning,
+      }))
+      .sort((a, b) => (rank(a) - rank(b)) || a.id.localeCompare(b.id));
   }
 
   /** Send a chat message — providerId selects the exact configured provider. */
@@ -325,7 +342,8 @@ export class AiSettingsService {
     const baseUrl = provider.apiUrl || DEFAULT_URLS[provider.type] || '';
     switch (provider.type) {
       case 'agnes':     return this.testAgnes(baseUrl, provider.apiKey, provider.model);
-      case 'openai':    return this.testOpenAI(baseUrl, provider.apiKey, provider.model);
+      case 'openai':
+      case 'omni':      return this.testOpenAI(baseUrl, provider.apiKey, provider.model);
       case 'anthropic': return this.testAnthropic(baseUrl, provider.apiKey, provider.model);
       case 'gemini':    return this.testGemini(baseUrl, provider.apiKey, provider.model);
       case 'deepseek':  return this.testDeepSeek(baseUrl, provider.apiKey, provider.model);

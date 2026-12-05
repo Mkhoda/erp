@@ -13,7 +13,7 @@ export class ChatHistoryController {
 
   // ── Conversations ──────────────────────────────────────────────
   @Get('conversations')
-  list(@Req() req: any) { return this.svc.listConversations(this.uid(req)); }
+  list(@Req() req: any, @Query("q") q?: string) { return this.svc.listConversations(this.uid(req), q); }
 
   @Get('conversations/recent')
   recent(@Req() req: any, @Query('limit') limit?: string) {
@@ -45,6 +45,27 @@ export class ChatHistoryController {
     return this.svc.renameConversation(this.uid(req), id, body.title);
   }
 
+  @Patch('conversations/:id/settings')
+  settings(@Req() req: any, @Param('id') id: string, @Body() body: { systemPrompt?: string | null; pinned?: boolean; model?: string }) {
+    return this.svc.updateSettings(this.uid(req), id, body);
+  }
+
+  /** Show another branch: the one containing `messageId`. */
+  @Patch('conversations/:id/current')
+  current(@Req() req: any, @Param('id') id: string, @Body() body: { messageId: string }) {
+    return this.svc.selectBranch(this.uid(req), id, body.messageId);
+  }
+
+  @Post('conversations/:id/fork')
+  fork(@Req() req: any, @Param('id') id: string, @Body() body: { messageId?: string }) {
+    return this.svc.forkConversation(this.uid(req), id, body?.messageId);
+  }
+
+  @Delete('conversations/:id/messages/:messageId')
+  deleteBranch(@Req() req: any, @Param('id') id: string, @Param('messageId') messageId: string) {
+    return this.svc.deleteBranch(this.uid(req), id, messageId);
+  }
+
   // ── Messaging ────────────────────────────────────────────────
   @Post('conversations/:id/send')
   send(
@@ -64,7 +85,7 @@ export class ChatHistoryController {
     @Req() req: any,
     @Res() res: any,
     @Param('id') id: string,
-    @Body() body: { content?: string; attachmentIds?: string[]; safeMode?: boolean; providerId?: string; regenerate?: boolean; reasoning?: boolean },
+    @Body() body: { content?: string; attachmentIds?: string[]; safeMode?: boolean; providerId?: string; regenerate?: boolean; regenerateOf?: string; editOf?: string; model?: string; reasoning?: boolean },
   ) {
     const userId = this.uid(req);
     const ctx = await this.svc.beginStream(userId, id, body); // validation errors are ordinary HTTP errors
@@ -75,7 +96,7 @@ export class ChatHistoryController {
     const emit = (event: string, data: any) => { if (!res.writableEnded && !res.destroyed) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
     const beat = setInterval(() => { if (!res.writableEnded && !res.destroyed) res.write(': ping\n\n'); }, 15000);
     try {
-      emit('start', { userMessage: ctx.userMsg, model: ctx.provider.model, provider: ctx.provider.name });
+      emit('start', { userMessage: ctx.userMsg, parentId: ctx.replyParentId, model: ctx.provider.model, provider: ctx.provider.name });
       await this.svc.runStream(ctx, userId, emit, ctl.signal);
     } catch (e: any) {
       emit('error', { message: e?.message || 'خطای ناشناخته' });

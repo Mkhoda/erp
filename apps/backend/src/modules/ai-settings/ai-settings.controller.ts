@@ -16,6 +16,12 @@ export class AiSettingsController {
     return this.service.getActiveProviders();
   }
 
+  /** Models behind a router provider (OmniRoute) — any authenticated user, no keys. */
+  @Get('providers/:id/models')
+  providerModels(@Param('id') id: string) {
+    return this.service.listModels(id);
+  }
+
   /** Transcribe audio file to text via Whisper (any authenticated user). */
   @Post('transcribe')
   @UseInterceptors(FileInterceptor('audio_file', { limits: { fileSize: 50 * 1024 * 1024 } }))

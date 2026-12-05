@@ -11,8 +11,35 @@ export type Message = {
   id: string; role: "user" | "assistant"; content: string; reasoning?: string | null;
   latencyMs?: number | null; createdAt?: string; error?: boolean; stopped?: boolean;
   completionTokens?: number | null; attachments?: Att[];
+  /** previous message of this branch (null = first); siblings with the same parent are alternative branches */ parentId?: string | null;
+  /** the model that actually answered (the router may switch) */ model?: string | null;
   /** live-only */ streaming?: boolean; thinkingMs?: number;
 };
+export type RouterModel = { id: string; group: "auto" | "models"; contextLength: number | null; image: boolean; reasoning: boolean };
+export type DailyQuota = { limit: number; used: number; remaining: number | null; custom: boolean; defaultLimit: number; resetsAt: string };
+
+/** The thread shown: root → leaf, following parent links. */
+export function pathOf(all: Message[], leaf: string | null): Message[] {
+  const by = new Map(all.map(m => [m.id, m]));
+  const out: Message[] = []; const seen = new Set<string>();
+  let cur = leaf ? by.get(leaf) : undefined;
+  while (cur && !seen.has(cur.id)) { seen.add(cur.id); out.push(cur); cur = cur.parentId ? by.get(cur.parentId) : undefined; }
+  return out.reverse();
+}
+/** Newest continuation below `id` (what the thread shows after switching to that branch). */
+export function leafOf(all: Message[], id: string): string {
+  let cur = id;
+  for (let i = 0; i < 10000; i++) {
+    const kids = all.filter(m => m.parentId === cur);
+    if (!kids.length) return cur;
+    cur = kids.reduce((a, b) => (new Date(b.createdAt || 0) >= new Date(a.createdAt || 0) ? b : a)).id;
+  }
+  return cur;
+}
+export function siblingsOf(all: Message[], m: Message): Message[] {
+  return all.filter(x => x.role === m.role && (x.parentId ?? null) === (m.parentId ?? null)).sort((a, b) => +new Date(a.createdAt || 0) - +new Date(b.createdAt || 0));
+}
+
 export type CategoryPolicy = { enabled: boolean; maxMb: number; exts: string[] };
 export type FilePolicy = { enabled: boolean; maxFilesPerMessage: number; dailyUploadMb: number; categories: Record<Category, CategoryPolicy> };
 

@@ -4,17 +4,18 @@ import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Sparkles, Plus, Trash2, Edit2, Check, X, ChevronLeft, ChevronRight, Brain, MessageSquare,
-  AlertCircle, Pin, Copy, RefreshCw, ChevronDown, Image as ImageIcon, FileText, Film, Music, UploadCloud, ArrowDown, Square,
+  AlertCircle, Pin, PinOff, Copy, RefreshCw, ChevronDown, Image as ImageIcon, FileText, Film, Music, UploadCloud, ArrowDown, Square,
+  Search, SlidersHorizontal, Download, GitBranch, Minimize2, Pencil, Layers,
 } from "lucide-react";
 import { getSystemName, pageTitle } from "../../../lib/branding";
 import { readError } from "../../../lib/http";
-import { API, Att, Caps, FilePolicy, Message, Provider, authHeaders, readSSE } from "./lib";
+import { API, Att, Caps, DailyQuota, FilePolicy, Message, Provider, RouterModel, authHeaders, leafOf, pathOf, readSSE, siblingsOf } from "./lib";
 import { Markdown } from "./components/Markdown";
 import { AttachmentGrid } from "./components/Media";
 import { Thinking, TypingDots } from "./components/Thinking";
 import { Composer, useUploads } from "./components/Composer";
 
-type Convo  = { id: string; title: string | null; provider: string; model: string | null; updatedAt: string; messages: Array<{ content: string; role: string }> };
+type Convo  = { id: string; title: string | null; provider: string; model: string | null; pinned?: boolean; updatedAt: string; messages: Array<{ content: string; role: string }> };
 type Memory = { id: string; content: string; isPinned: boolean; updatedAt: string };
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
@@ -26,6 +27,12 @@ function formatTs(iso?: string, latencyMs?: number | null) {
 }
 
 function groupByDate(convos: Convo[]): Array<{ label: string; items: Convo[] }> {
+  const pinned = convos.filter(c => c.pinned);
+  const groups = groupByDateRaw(convos.filter(c => !c.pinned));
+  return pinned.length ? [{ label: "سنجاق‌شده", items: pinned }, ...groups] : groups;
+}
+
+function groupByDateRaw(convos: Convo[]): Array<{ label: string; items: Convo[] }> {
   const now = new Date();
   const today = now.toDateString();
   const yesterday = new Date(now.getTime() - 86400000).toDateString();
@@ -99,6 +106,57 @@ function ModelPicker({ providers, value, onChange }: { providers: Provider[]; va
   );
 }
 
+/** Pick the model behind a router provider (OmniRoute): "auto" lets the router choose, or pin a specific one. */
+function RouterModelPicker({ models, value, onChange }: { models: RouterModel[]; value: string; onChange: (id: string) => void }) {
+  const [open, setOpen] = React.useState(false);
+  const [q, setQ] = React.useState("");
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const f = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", f); return () => document.removeEventListener("mousedown", f);
+  }, []);
+  const term = q.trim().toLowerCase();
+  const list = models.filter(m => !term || m.id.toLowerCase().includes(term)).slice(0, 80);
+  return (
+    <div className="relative" ref={ref}>
+      <button onClick={() => setOpen(o => !o)} title="انتخاب مدل پشت مسیریاب" className="flex items-center gap-1.5 px-2 py-1.5 rounded-xl border border-theme hover:bg-theme-hover transition-colors max-w-[200px]">
+        <Layers className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+        <span className="text-xs text-theme-primary truncate" dir="ltr">{value || "auto"}</span>
+        <ChevronDown className={`w-3 h-3 text-theme-muted transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="absolute z-30 top-full mt-1 start-0 w-[min(320px,86vw)] max-h-[60vh] flex flex-col bg-theme-card border border-theme rounded-xl shadow-xl">
+          <div className="p-2 border-b border-theme"><input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="جستجوی مدل…" dir="ltr" className="input-theme w-full text-xs py-1.5 px-2" /></div>
+          <div className="overflow-y-auto p-1">
+            {list.map(m => (
+              <button key={m.id} onClick={() => { onChange(m.id); setOpen(false); setQ(""); }}
+                className={`w-full text-start px-3 py-1.5 rounded-lg hover:bg-theme-hover text-xs flex items-center gap-2 ${m.id === value ? "bg-theme-hover" : ""}`}>
+                <span className="flex-1 truncate text-theme-primary" dir="ltr">{m.id}</span>
+                {m.id === "auto" && <span className="text-[10px] text-blue-500">خودکار</span>}
+                {m.image && <ImageIcon className="w-3 h-3 text-theme-muted" />}
+                {m.reasoning && <Brain className="w-3 h-3 text-theme-muted" />}
+                {m.id === value && <Check className="w-3 h-3 text-blue-500" />}
+              </button>
+            ))}
+            {list.length === 0 && <div className="p-3 text-center text-xs text-theme-muted">مدلی پیدا نشد</div>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** ‹ 2/3 › — flip between the alternative versions (branches) of a message. */
+function BranchSwitch({ index, total, onPrev, onNext }: { index: number; total: number; onPrev: () => void; onNext: () => void }) {
+  return (
+    <span className="inline-flex items-center gap-0.5 text-[11px] text-theme-muted" dir="ltr">
+      <button onClick={onPrev} disabled={index <= 0} className="p-0.5 rounded hover:bg-theme-hover disabled:opacity-30" aria-label="نسخه قبلی"><ChevronLeft className="w-3.5 h-3.5" /></button>
+      <span className="tabular-nums">{index + 1}/{total}</span>
+      <button onClick={onNext} disabled={index >= total - 1} className="p-0.5 rounded hover:bg-theme-hover disabled:opacity-30" aria-label="نسخه بعدی"><ChevronRight className="w-3.5 h-3.5" /></button>
+    </span>
+  );
+}
+
 function ChatPageInner() {
   const searchParams = useSearchParams();
 
@@ -106,7 +164,21 @@ function ChatPageInner() {
   const [selectedProvider, setSelectedProvider] = React.useState<Provider | null>(null);
   const [convos, setConvos] = React.useState<Convo[]>([]);
   const [activeId, setActiveId] = React.useState<string | null>(null);
-  const [messages, setMessages] = React.useState<Message[]>([]);
+  const [all, setAll] = React.useState<Message[]>([]); // every message of the conversation (all branches)
+  const [leafId, setLeafId] = React.useState<string | null>(null); // last message of the branch being shown
+  const messages = React.useMemo(() => pathOf(all, leafId), [all, leafId]);
+  const [routerModels, setRouterModels] = React.useState<RouterModel[]>([]);
+  const [routerModel, setRouterModel] = React.useState("auto");
+  const [daily, setDaily] = React.useState<DailyQuota | null>(null);
+  const [search, setSearch] = React.useState("");
+  const [panelOpen, setPanelOpen] = React.useState(false);
+  const [sysPrompt, setSysPrompt] = React.useState("");
+  const [hasSummary, setHasSummary] = React.useState(false);
+  const [panelNote, setPanelNote] = React.useState("");
+  const [compacting, setCompacting] = React.useState(false);
+  const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [editText, setEditText] = React.useState("");
+  const searchFirst = React.useRef(true);
   const [input, setInput] = React.useState("");
   const [streaming, setStreaming] = React.useState(false);
   const [safeMode, setSafeMode] = React.useState(true);
@@ -134,7 +206,11 @@ function ChatPageInner() {
   const inputRef = React.useRef<HTMLTextAreaElement | null>(null);
   const dragDepth = React.useRef(0);
 
-  const caps = selectedProvider?.capabilities;
+  const isRouter = selectedProvider?.type === "omni";
+  const routerInfo = isRouter ? routerModels.find(m => m.id === routerModel) : undefined;
+  const caps = routerInfo && selectedProvider?.capabilities
+    ? { ...selectedProvider.capabilities, image: routerInfo.image, reasoning: routerInfo.reasoning }
+    : selectedProvider?.capabilities;
   const uploads = useUploads(policy, caps);
 
   React.useEffect(() => { document.title = pageTitle("گفتگو با AI"); if (window.innerWidth < 768) setSidebarOpen(false); }, []);
@@ -144,7 +220,9 @@ function ChatPageInner() {
   const h  = () => authHeaders();
   const hj = () => ({ "Content-Type": "application/json", ...authHeaders() });
 
+  const refreshDaily = () => { fetch(`${API}/quota/daily/me`, { headers: h() }).then(r => (r.ok ? r.json() : null)).then(d => setDaily(d)).catch(() => {}); };
   const refreshQuota = (pid?: string) => {
+    refreshDaily();
     if (!pid) return;
     fetch(`${API}/quota/me/${pid}`, { headers: h() }).then(r => (r.ok ? r.json() : null)).then(d => setQuota(d)).catch(() => {});
   };
@@ -157,8 +235,9 @@ function ChatPageInner() {
       fetch(`${API}/chat-history/memory`, { headers: h() }).then(r => (r.ok ? r.json() : [])),
       fetch(`${API}/chat-history/files/policy`, { headers: h() }).then(r => (r.ok ? r.json() : null)),
     ]).then(([provs, convList, mems, pol]) => {
-      setProviders(provs); providersRef.current = provs;
-      if (provs.length > 0) setSelectedProvider(provs[0]);
+      const sorted = [...provs].sort((a: Provider, b: Provider) => Number(b.type === "omni") - Number(a.type === "omni")); // the router (omni) is the default
+      setProviders(sorted); providersRef.current = sorted;
+      if (sorted.length > 0) setSelectedProvider(sorted[0]);
       setConvos(convList); setMemories(mems); if (pol?.policy) setPolicy(pol.policy);
       if (startId) loadConvo(startId);
     }).finally(() => setLoading(false));
@@ -166,6 +245,23 @@ function ChatPageInner() {
   }, []);
 
   React.useEffect(() => { refreshQuota(selectedProvider?.id); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [selectedProvider?.id]);
+
+  // models behind a router provider (OmniRoute)
+  React.useEffect(() => {
+    if (!selectedProvider || selectedProvider.type !== "omni") { setRouterModels([]); return; }
+    fetch(`${API}/ai-settings/providers/${selectedProvider.id}/models`, { headers: h() }).then(r => (r.ok ? r.json() : [])).then(setRouterModels).catch(() => setRouterModels([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedProvider?.id]);
+
+  // search the conversation list (titles and message text)
+  React.useEffect(() => {
+    if (searchFirst.current) { searchFirst.current = false; return; }
+    const t = setTimeout(() => {
+      fetch(`${API}/chat-history/conversations${search.trim() ? `?q=${encodeURIComponent(search.trim())}` : ""}`, { headers: h() }).then(r => (r.ok ? r.json() : null)).then(l => { if (l) setConvos(l); }).catch(() => {});
+    }, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
 
   // ── scrolling: follow the stream only while the reader is at the bottom ──
   const onScroll = () => {
@@ -184,76 +280,89 @@ function ChatPageInner() {
     if (!res.ok) return;
     const data = await res.json();
     const msgs: Message[] = data.messages.map((m: any) => ({
-      id: m.id, role: m.role, content: m.content, reasoning: m.reasoning, latencyMs: m.latencyMs, createdAt: m.createdAt,
+      id: m.id, parentId: m.parentId ?? null, model: m.model, role: m.role, content: m.content, reasoning: m.reasoning, latencyMs: m.latencyMs, createdAt: m.createdAt,
       stopped: m.stopped, completionTokens: m.completionTokens, attachments: m.attachments || [],
       error: m.role === "assistant" && String(m.content).startsWith("⚠️"),
     }));
     const convProvider = providersRef.current.find(p => p.id === data.provider);
     if (convProvider) setSelectedProvider(convProvider);
-    setMessages(msgs);
+    setAll(msgs); setLeafId(data.currentId ?? msgs[msgs.length - 1]?.id ?? null);
+    setRouterModel(convProvider?.type === "omni" ? (data.model || convProvider.model || "auto") : "auto");
+    setSysPrompt(data.systemPrompt || ""); setHasSummary(!!data.summary); setPanelNote(""); setEditingId(null);
     requestAnimationFrame(() => scrollDown(false));
   };
 
   const newConvo = async (): Promise<string | null> => {
     if (!selectedProvider || streaming) return null;
-    const res = await fetch(`${API}/chat-history/conversations`, { method: "POST", headers: hj(), body: JSON.stringify({ provider: selectedProvider.id, model: selectedProvider.model }) });
+    const res = await fetch(`${API}/chat-history/conversations`, { method: "POST", headers: hj(), body: JSON.stringify({ provider: selectedProvider.id, model: isRouter ? routerModel : selectedProvider.model }) });
     if (!res.ok) return null;
     const c = await res.json();
     setConvos(prev => [{ ...c, messages: [] }, ...prev]);
-    setActiveId(c.id); setMessages([]); uploads.clear();
+    setActiveId(c.id); setAll([]); setLeafId(null); setSysPrompt(""); setHasSummary(false); setPanelNote(""); uploads.clear();
     inputRef.current?.focus();
     return c.id;
   };
 
   // ── sending / streaming ──
-  const run = async (opts: { regenerate?: boolean } = {}) => {
-    const content = input.trim();
-    const atts: Att[] = opts.regenerate ? [] : uploads.ready;
+  // regenerateOf: a new reply next to that assistant message · editOf: a new version of that user message
+  const run = async (opts: { regenerateOf?: Message; editOf?: Message; text?: string } = {}) => {
+    const regenerate = !!opts.regenerateOf;
+    const content = (opts.editOf ? opts.text ?? "" : input).trim();
+    const atts: Att[] = regenerate || opts.editOf ? [] : uploads.ready;
     if (streaming || !selectedProvider) return;
-    if (!opts.regenerate && !content && !atts.length) return;
+    if (!regenerate && !content && !atts.length) return;
     const convId = activeId || await newConvo();
     if (!convId) return;
 
     const nowIso = new Date().toISOString();
     const tmpUser = `tmp-u-${Date.now()}`, live = `live-${Date.now()}`;
-    if (!opts.regenerate) {
-      setMessages(prev => [...prev, { id: tmpUser, role: "user", content, createdAt: nowIso, attachments: atts }]);
-      setInput(""); if (inputRef.current) inputRef.current.style.height = "auto";
-      uploads.clear();
+    let liveParent: string | null;
+    if (regenerate) {
+      liveParent = opts.regenerateOf!.parentId ?? null;
     } else {
-      setMessages(prev => { const i = [...prev].reverse().findIndex(m => m.role === "assistant"); return i < 0 ? prev : prev.filter((_, k) => k !== prev.length - 1 - i); });
+      const parent = opts.editOf ? (opts.editOf.parentId ?? null) : (messages[messages.length - 1]?.id ?? null);
+      setAll(prev => [...prev, { id: tmpUser, parentId: parent, role: "user", content, createdAt: nowIso, attachments: atts }]);
+      liveParent = tmpUser;
+      if (!opts.editOf) { setInput(""); if (inputRef.current) inputRef.current.style.height = "auto"; uploads.clear(); }
     }
-    setMessages(prev => [...prev, { id: live, role: "assistant", content: "", reasoning: "", streaming: true, createdAt: nowIso }]);
+    setAll(prev => [...prev, { id: live, parentId: liveParent, role: "assistant", content: "", reasoning: "", streaming: true, createdAt: nowIso }]);
+    setLeafId(live); setEditingId(null);
     stickRef.current = true; setStreaming(true);
 
     const ctl = new AbortController(); abortRef.current = ctl;
-    const patchLive = (fn: (m: Message) => Message) => setMessages(prev => prev.map(m => (m.id === live ? fn(m) : m)));
+    const patchLive = (fn: (m: Message) => Message) => setAll(prev => prev.map(m => (m.id === live ? fn(m) : m)));
     const t0 = Date.now(); let thinkStart = 0;
     let finished = false;
     try {
       const res = await fetch(`${API}/chat-history/conversations/${convId}/stream`, {
         method: "POST", headers: hj(), signal: ctl.signal,
-        body: JSON.stringify({ content, attachmentIds: atts.map(a => a.id), safeMode, providerId: selectedProvider.id, regenerate: !!opts.regenerate, reasoning: reasoning && !!caps?.reasoning }),
+        body: JSON.stringify({
+          content, attachmentIds: atts.map(a => a.id), safeMode, providerId: selectedProvider.id, model: isRouter ? routerModel : undefined,
+          regenerate, regenerateOf: opts.regenerateOf?.id, editOf: opts.editOf?.id, reasoning: reasoning && !!caps?.reasoning,
+        }),
       });
       if (!res.ok) {
         const msg = await readError(res, "خطا در ارسال پیام");
-        setMessages(prev => prev.filter(m => m.id !== live).concat({ id: `err-${Date.now()}`, role: "assistant", content: `⚠️ ${msg}`, error: true, createdAt: nowIso }));
+        const errId = `err-${Date.now()}`;
+        setAll(prev => prev.filter(m => m.id !== live).concat({ id: errId, parentId: liveParent, role: "assistant", content: `⚠️ ${msg}`, error: true, createdAt: nowIso }));
+        setLeafId(errId);
         return;
       }
       await readSSE(res, (ev, d) => {
-        if (ev === "start" && d.userMessage) setMessages(prev => prev.map(m => (m.id === tmpUser ? { ...d.userMessage, attachments: d.userMessage.attachments || [] } : m)));
+        if (ev === "start" && d.userMessage) setAll(prev => prev.map(m => (m.id === tmpUser ? { ...d.userMessage, attachments: d.userMessage.attachments || [] } : m.id === live ? { ...m, parentId: d.userMessage.id } : m)));
         else if (ev === "reasoning") { if (!thinkStart) thinkStart = Date.now(); patchLive(m => ({ ...m, reasoning: (m.reasoning || "") + d.t, thinkingMs: Date.now() - thinkStart })); }
         else if (ev === "delta") patchLive(m => ({ ...m, content: m.content + d.t, thinkingMs: thinkStart && !m.content ? Date.now() - thinkStart : m.thinkingMs }));
         else if (ev === "done" || ev === "error") {
           finished = true;
           patchLive(m => ({
-            ...m, id: d.messageId || m.id, streaming: false, stopped: !!d.stopped, error: ev === "error",
+            ...m, id: d.messageId || m.id, model: d.model ?? null, streaming: false, stopped: !!d.stopped, error: ev === "error",
             content: ev === "error" ? (d.content || `⚠️ ${d.message || "خطا"}`) : (m.content || d.content || ""),
             latencyMs: d.latencyMs ?? Date.now() - t0, completionTokens: d.usage?.completionTokens ?? null,
           }));
+          setLeafId(d.messageId || live);
           setConvos(prev => prev.map(c => (c.id === convId
             ? { ...c, updatedAt: new Date().toISOString(), title: d.title || c.title || content.slice(0, 50) || atts[0]?.name || null, messages: [{ content: d.content || "", role: "assistant" }] }
-            : c)).sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt)));
+            : c)).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || +new Date(b.updatedAt) - +new Date(a.updatedAt)));
         }
       });
       if (!finished) patchLive(m => ({ ...m, streaming: false, stopped: true }));
@@ -276,7 +385,7 @@ function ChatPageInner() {
     if (!confirm("این مکالمه (به همراه فایل‌های آن) حذف شود؟")) return;
     await fetch(`${API}/chat-history/conversations/${id}`, { method: "DELETE", headers: h() });
     setConvos(prev => prev.filter(c => c.id !== id));
-    if (activeId === id) { setActiveId(null); setMessages([]); }
+    if (activeId === id) { setActiveId(null); setAll([]); setLeafId(null); }
   };
 
   const addMemory = async () => {
@@ -306,6 +415,55 @@ function ChatPageInner() {
     onDrop: (e: React.DragEvent) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth.current = 0; setDragging(false); uploads.addFiles(Array.from(e.dataTransfer.files)); },
   };
 
+  // ── branches, settings, compaction, export ──
+  const pickSibling = (sib: Message) => {
+    if (streaming || !activeId) return;
+    setLeafId(leafOf(all, sib.id)); setEditingId(null);
+    fetch(`${API}/chat-history/conversations/${activeId}/current`, { method: "PATCH", headers: hj(), body: JSON.stringify({ messageId: sib.id }) }).catch(() => {});
+  };
+  const deleteBranch = async (m: Message) => {
+    if (streaming || !activeId) return;
+    if (!confirm("این نسخه (به همراه همه پیام‌های بعد از آن) حذف شود؟")) return;
+    const res = await fetch(`${API}/chat-history/conversations/${activeId}/messages/${m.id}`, { method: "DELETE", headers: h() });
+    if (res.ok) loadConvo(activeId);
+  };
+  const forkFrom = async (m: Message) => {
+    if (streaming || !activeId) return;
+    const res = await fetch(`${API}/chat-history/conversations/${activeId}/fork`, { method: "POST", headers: hj(), body: JSON.stringify({ messageId: m.id }) });
+    if (!res.ok) return;
+    const { id } = await res.json();
+    const list = await fetch(`${API}/chat-history/conversations`, { headers: h() }).then(r => (r.ok ? r.json() : null));
+    if (list) setConvos(list);
+    loadConvo(id);
+  };
+  const togglePin = async (c: Convo) => {
+    const pinned = !c.pinned;
+    const res = await fetch(`${API}/chat-history/conversations/${c.id}/settings`, { method: "PATCH", headers: hj(), body: JSON.stringify({ pinned }) });
+    if (res.ok) setConvos(prev => prev.map(x => (x.id === c.id ? { ...x, pinned } : x)).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || +new Date(b.updatedAt) - +new Date(a.updatedAt)));
+  };
+  const saveSysPrompt = async () => {
+    if (!activeId) return;
+    const res = await fetch(`${API}/chat-history/conversations/${activeId}/settings`, { method: "PATCH", headers: hj(), body: JSON.stringify({ systemPrompt: sysPrompt.trim() || null }) });
+    setPanelNote(res.ok ? "دستورالعمل ذخیره شد" : "ذخیره نشد");
+  };
+  const compactNow = async () => {
+    if (!activeId || compacting || streaming) return;
+    setCompacting(true); setPanelNote("");
+    try {
+      const res = await fetch(`${API}/chat-history/conversations/${activeId}/compact`, { method: "POST", headers: hj() });
+      const d = res.ok ? await res.json() : null;
+      if (!d) setPanelNote("فشرده‌سازی انجام نشد");
+      else if (!d.ok) setPanelNote("فشرده‌سازی ناموفق بود؛ بعداً دوباره تلاش کنید");
+      else { setHasSummary(!!d.summary); setPanelNote(d.compacted ? `${fa(d.compacted)} پیام قدیمی در خلاصه ثبت شد` : "فعلاً چیزی برای فشرده‌سازی نیست؛ همه پیام‌ها در حافظه کاری جا می‌شوند"); }
+    } finally { setCompacting(false); }
+  };
+  const exportMd = () => {
+    const title = convos.find(c => c.id === activeId)?.title || "گفتگو";
+    const body = messages.filter(m => !m.error).map(m => `**${m.role === "user" ? "کاربر" : "دستیار"}:**\n\n${m.content}`).join("\n\n---\n\n");
+    const url = URL.createObjectURL(new Blob([`# ${title}\n\n${body}\n`], { type: "text/markdown;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = url; a.download = `${title.slice(0, 40).replace(/[\\/:*?"<>|]/g, "_")}.md`; a.click(); URL.revokeObjectURL(url);
+  };
+
   const activeConvo = convos.find(c => c.id === activeId);
   const grouped = groupByDate(convos);
   const lastAssistantId = [...messages].reverse().find(m => m.role === "assistant")?.id;
@@ -331,6 +489,12 @@ function ChatPageInner() {
               </button>
             </div>
 
+            <div className="px-3 pt-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-theme-muted absolute top-1/2 -translate-y-1/2 start-2.5" />
+                <input value={search} onChange={e => setSearch(e.target.value)} placeholder="جستجو در گفتگوها…" className="input-theme w-full text-xs py-1.5 ps-8 pe-2" />
+              </div>
+            </div>
             <div className="flex items-center gap-2 px-3 py-2 border-b border-theme">
               <button onClick={() => setSafeMode(!safeMode)} className="cursor-pointer" aria-label="حالت ایمن">
                 <div className={`relative w-8 h-4 rounded-full transition-colors ${safeMode ? "bg-green-500" : "bg-theme-muted/30"}`}>
@@ -367,6 +531,7 @@ function ChatPageInner() {
                         <div className="text-theme-muted text-[10px] truncate mt-0.5">{c.messages[0]?.content?.substring(0, 45) || "..."}</div>
                       </div>
                       <div className="hidden group-hover:flex items-center gap-0.5 shrink-0" onClick={e => e.stopPropagation()}>
+                        <button onClick={() => togglePin(c)} title={c.pinned ? "برداشتن سنجاق" : "سنجاق"} className="p-1 rounded text-theme-muted hover:text-theme-primary">{c.pinned ? <PinOff className="w-3 h-3" /> : <Pin className="w-3 h-3" />}</button>
                         <button onClick={() => { setRenameId(c.id); setRenameVal(c.title || ""); }} className="p-1 rounded text-theme-muted hover:text-theme-primary"><Edit2 className="w-3 h-3" /></button>
                         <button onClick={e => deleteConvo(c.id, e)} className="p-1 rounded text-theme-muted hover:text-red-500"><Trash2 className="w-3 h-3" /></button>
                       </div>
@@ -386,9 +551,22 @@ function ChatPageInner() {
             {sidebarOpen ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
           </button>
           <ModelPicker providers={providers} value={selectedProvider} onChange={p => { if (!streaming) setSelectedProvider(p); }} />
+          {isRouter && routerModels.length > 0 && <RouterModelPicker models={routerModels} value={routerModel} onChange={id => { if (!streaming) setRouterModel(id); }} />}
           <CapBadges caps={caps} compact />
           <div className="flex-1 min-w-0 text-center text-xs text-theme-muted truncate px-2 hidden md:block">{activeConvo?.title || ""}</div>
           <div className="flex items-center gap-2 text-xs text-theme-muted shrink-0 ms-auto">
+            {daily && daily.limit > 0 && (() => {
+              const pct = Math.min(100, Math.round((daily.used / daily.limit) * 100));
+              return (
+                <div className="flex items-center gap-2 bg-theme-hover px-2.5 py-1.5 rounded-lg" title={`سقف روزانه توکن (${fa(daily.limit)})؛ از نیمه‌شب تهران بازنشانی می‌شود`}>
+                  <div>
+                    <div className="text-[10px] text-theme-muted leading-tight">امروز: {fa(daily.used)} / {fa(daily.limit)}</div>
+                    <div className="bg-theme-card rounded-full w-20 h-1 mt-0.5 overflow-hidden"><div className={`h-full rounded-full transition-all ${pct >= 90 ? "bg-red-500" : pct >= 70 ? "bg-yellow-500" : "bg-green-500"}`} style={{ width: `${pct}%` }} /></div>
+                  </div>
+                  <span className={`font-bold text-xs ${pct >= 90 ? "text-red-500" : pct >= 70 ? "text-yellow-500" : "text-green-600"}`}>{fa(pct)}٪</span>
+                </div>
+              );
+            })()}
             {quota && quota.monthlyLimit > 0 && (
               <div className="hidden md:flex items-center gap-2 bg-theme-hover px-2.5 py-1.5 rounded-lg">
                 <div>
@@ -399,6 +577,11 @@ function ChatPageInner() {
                 </div>
                 <span className={`font-bold text-xs ${quota.usagePercent >= 90 ? "text-red-500" : quota.usagePercent >= 70 ? "text-yellow-500" : "text-green-600"}`}>{fa(quota.usagePercent)}٪</span>
               </div>
+            )}
+            {activeId && (
+              <button onClick={() => setPanelOpen(v => !v)} title="تنظیمات و حافظه این گفتگو" className={`p-1.5 rounded-lg transition-colors ${panelOpen ? "text-blue-500 bg-blue-50 dark:bg-blue-900/20" : "hover:bg-theme-hover"}`}>
+                <SlidersHorizontal className="w-4 h-4" />
+              </button>
             )}
             {memories.length > 0 && (
               <button onClick={() => setMemoryOpen(!memoryOpen)} className={`flex items-center gap-1 px-2 py-1 rounded-lg transition-colors ${memoryOpen ? "text-blue-500 bg-blue-50 dark:bg-blue-900/20" : "hover:bg-theme-hover"}`}>
@@ -452,6 +635,32 @@ function ChatPageInner() {
           )}
         </AnimatePresence>
 
+        <AnimatePresence>
+          {panelOpen && activeId && (
+            <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} className="overflow-hidden border-b border-theme bg-theme-secondary/40 shrink-0">
+              <div className="p-4 space-y-3 max-w-3xl">
+                <div>
+                  <label className="block text-xs font-semibold text-theme-primary mb-1">دستورالعمل اختصاصی این گفتگو</label>
+                  <textarea value={sysPrompt} onChange={e => setSysPrompt(e.target.value)} rows={3} maxLength={4000} placeholder="مثلاً: همیشه پاسخ‌ها را رسمی و کوتاه بنویس" className="input-theme w-full text-sm py-2 px-3 resize-y" />
+                  <div className="flex items-center gap-2 mt-1.5">
+                    <button onClick={saveSysPrompt} className="btn-primary text-xs px-3 py-1.5">ذخیره</button>
+                    <button onClick={() => { setSysPrompt(""); }} className="text-xs text-theme-muted hover:text-theme-primary">پاک‌کردن</button>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <button onClick={compactNow} disabled={compacting || streaming} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-theme hover:bg-theme-hover disabled:opacity-50">
+                    <Minimize2 className="w-3.5 h-3.5" />{compacting ? "در حال فشرده‌سازی…" : "فشرده‌سازی حافظه گفتگو"}
+                  </button>
+                  <button onClick={exportMd} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-theme hover:bg-theme-hover"><Download className="w-3.5 h-3.5" />خروجی Markdown</button>
+                  <span className="text-theme-muted">{hasSummary ? "خلاصه فعال است؛ پیام‌های قدیمی با خلاصه در حافظه کاری می‌مانند" : "هنوز نیازی به خلاصه نبوده است"}</span>
+                </div>
+                {panelNote && <div className="text-xs text-blue-600 dark:text-blue-300">{panelNote}</div>}
+                <p className="text-[11px] text-theme-muted">پیام‌های قدیمی هرگز حذف نمی‌شوند؛ فقط برای مدل خلاصه می‌شوند تا حافظه کاری نترکد. با تغییر خودکار مدل توسط مسیریاب، کل تاریخچه همراه هر درخواست ارسال می‌شود.</p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Messages */}
         <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-y-auto">
           {(!activeId || messages.length === 0) && !streaming ? (
@@ -475,14 +684,36 @@ function ChatPageInner() {
             <div className="max-w-3xl mx-auto px-3 sm:px-4 py-6 space-y-6">
               {messages.map(msg => {
                 const isUser = msg.role === "user";
+                const sibs = siblingsOf(all, msg);
+                const sibIdx = sibs.findIndex(x => x.id === msg.id);
+                const switcher = sibs.length > 1 && !streaming ? (
+                  <>
+                    <BranchSwitch index={sibIdx} total={sibs.length} onPrev={() => pickSibling(sibs[sibIdx - 1])} onNext={() => pickSibling(sibs[sibIdx + 1])} />
+                    <button onClick={() => deleteBranch(msg)} className="p-1 rounded-md hover:bg-theme-hover hover:text-red-500 transition-colors" title="حذف این نسخه"><Trash2 className="w-3 h-3" /></button>
+                  </>
+                ) : null;
                 if (isUser) return (
-                  <motion.div key={msg.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex justify-start">
-                    <div className="max-w-[88%] sm:max-w-[75%]">
+                  <motion.div key={msg.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex justify-start group/msg">
+                    <div className="max-w-[88%] sm:max-w-[75%] min-w-0">
                       {!!msg.attachments?.length && <div className="flex justify-start"><AttachmentGrid atts={msg.attachments} /></div>}
-                      {msg.content && (
+                      {editingId === msg.id ? (
+                        <div className="rounded-2xl border border-blue-500/40 bg-theme-card p-2 w-[min(560px,80vw)]">
+                          <textarea autoFocus value={editText} onChange={e => setEditText(e.target.value)} rows={4} dir="auto" className="w-full bg-transparent outline-none text-[15px] leading-7 text-theme-primary resize-y" />
+                          <div className="flex gap-2 justify-end mt-1">
+                            <button onClick={() => setEditingId(null)} className="text-xs px-3 py-1.5 rounded-lg border border-theme hover:bg-theme-hover">انصراف</button>
+                            <button onClick={() => run({ editOf: msg, text: editText })} disabled={!editText.trim() || streaming} className="btn-primary text-xs px-3 py-1.5 disabled:opacity-50">ذخیره و ارسال</button>
+                          </div>
+                        </div>
+                      ) : msg.content && (
                         <div className="bg-gradient-to-br from-blue-500/15 to-purple-500/10 border border-blue-500/20 rounded-3xl rounded-tr-lg px-5 py-3 text-[15px] leading-7 text-theme-primary shadow-sm whitespace-pre-wrap break-words" dir="auto">{msg.content}</div>
                       )}
-                      <div className="text-[10px] text-theme-muted/70 mt-1 px-1">{formatTs(msg.createdAt)}</div>
+                      <div className="flex items-center gap-1 mt-1 px-1 text-theme-muted">
+                        <span className="text-[10px] text-theme-muted/70 me-2">{formatTs(msg.createdAt)}</span>
+                        {switcher}
+                        {!streaming && !msg.attachments?.length && msg.content && editingId !== msg.id && !String(msg.id).startsWith("tmp-") && (
+                          <button onClick={() => { setEditingId(msg.id); setEditText(msg.content); }} className="p-1 rounded-md hover:bg-theme-hover hover:text-theme-primary transition-colors" title="ویرایش و ارسال دوباره"><Pencil className="w-3.5 h-3.5" /></button>
+                        )}
+                      </div>
                     </div>
                   </motion.div>
                 );
@@ -504,14 +735,18 @@ function ChatPageInner() {
                       {msg.stopped && <div className="mt-1 text-[11px] text-amber-600 dark:text-amber-400 flex items-center gap-1"><Square className="w-2.5 h-2.5 fill-current" /> پاسخ متوقف شد</div>}
                       {!msg.streaming && (
                         <div className="flex items-center gap-1 mt-1.5 text-theme-muted">
-                          <span className="text-[10px] me-2">{formatTs(msg.createdAt, msg.latencyMs)}{msg.completionTokens ? ` · ${fa(msg.completionTokens)} توکن` : ""}</span>
+                          <span className="text-[10px] me-2">{formatTs(msg.createdAt, msg.latencyMs)}{msg.completionTokens ? ` · ${fa(msg.completionTokens)} توکن` : ""}{msg.model ? <span dir="ltr"> · {msg.model}</span> : null}</span>
+                          {switcher}
                           {!msg.error && msg.content && (
                             <button onClick={() => copyMsg(msg)} className="p-1 rounded-md hover:bg-theme-hover hover:text-theme-primary transition-colors" title="کپی">
                               {copiedId === msg.id ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
                             </button>
                           )}
-                          {msg.id === lastAssistantId && !streaming && (
-                            <button onClick={() => run({ regenerate: true })} className="p-1 rounded-md hover:bg-theme-hover hover:text-theme-primary transition-colors" title="تولید دوباره"><RefreshCw className="w-3.5 h-3.5" /></button>
+                          {!streaming && !String(msg.id).startsWith("err-") && !String(msg.id).startsWith("live-") && (
+                            <button onClick={() => run({ regenerateOf: msg })} className="p-1 rounded-md hover:bg-theme-hover hover:text-theme-primary transition-colors" title="تولید دوباره (نسخه جدید کنار نسخه قبلی می‌ماند)"><RefreshCw className="w-3.5 h-3.5" /></button>
+                          )}
+                          {!streaming && !msg.error && msg.content && !String(msg.id).startsWith("live-") && (
+                            <button onClick={() => forkFrom(msg)} className="p-1 rounded-md hover:bg-theme-hover hover:text-theme-primary transition-colors" title="انشعاب: ادامه تا اینجا در گفتگوی جدید"><GitBranch className="w-3.5 h-3.5" /></button>
                           )}
                         </div>
                       )}

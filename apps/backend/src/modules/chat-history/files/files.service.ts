@@ -123,6 +123,13 @@ export class ChatFilesService {
     await this.unlink(rows);
   }
 
+  /** Delete the files attached to specific messages (a deleted branch). */
+  async unlinkForMessages(messageIds: string[]) {
+    if (!messageIds.length) return;
+    const rows = await this.prisma.conversationAttachment.findMany({ where: { messageId: { in: messageIds } }, select: { storageKey: true } });
+    await this.unlink(rows);
+  }
+
   // Files uploaded but never sent
   @Cron(CronExpression.EVERY_HOUR)
   async cleanupOrphans() {

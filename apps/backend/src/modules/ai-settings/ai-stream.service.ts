@@ -7,11 +7,11 @@ import { QuotaService } from '../quota/quota.service';
 export const DEFAULT_URLS: Record<string, string> = {
   agnes: 'https://apihub.agnes-ai.com/v1', openai: 'https://api.openai.com/v1', anthropic: 'https://api.anthropic.com/v1',
   gemini: 'https://generativelanguage.googleapis.com/v1beta', deepseek: 'https://api.deepseek.com/v1', groq: 'https://api.groq.com/openai/v1',
-  openrouter: 'https://openrouter.ai/api/v1', ollama: 'http://192.168.30.13:11434/v1', whisper: 'http://192.168.30.13:8001', custom: '',
+  openrouter: 'https://openrouter.ai/api/v1', omni: 'https://omni.arzeshinstitute.ir/v1', ollama: 'http://192.168.30.13:11434/v1', whisper: 'http://192.168.30.13:8001', custom: '',
 };
 const SAFE_MODE_PROMPT = 'You are a helpful, safe, and professional assistant. Respond in the same language as the user. Avoid harmful content.';
 // Providers whose chat endpoint speaks the OpenAI streaming (SSE) dialect
-const STREAMING_TYPES = new Set(['openrouter', 'openai', 'groq', 'deepseek', 'custom', 'ollama']);
+const STREAMING_TYPES = new Set(['openrouter', 'openai', 'groq', 'deepseek', 'omni', 'custom', 'ollama']);
 const MODELS_TTL_MS = 6 * 3600_000;
 const FIRST_TOKEN_TIMEOUT_MS = 90_000;
 const IDLE_TIMEOUT_MS = 120_000;
@@ -19,12 +19,13 @@ const IDLE_TIMEOUT_MS = 120_000;
 export type Part = { type: string; [k: string]: any };
 export type ChatMsg = { role: 'system' | 'user' | 'assistant'; content: string | Part[] };
 export type Caps = { image: boolean; file: boolean; audio: boolean; video: boolean; reasoning: boolean; stream: boolean; contextLength: number | null; source: 'openrouter' | 'config' | 'heuristic' };
-export type StreamResult = { content: string; reasoning: string; promptTokens: number; completionTokens: number; totalTokens: number; finishReason: string | null; aborted: boolean };
+export type StreamResult = { servedModel: string | null; content: string; reasoning: string; promptTokens: number; completionTokens: number; totalTokens: number; finishReason: string | null; aborted: boolean };
 
 @Injectable()
 export class AiStreamService {
   private readonly log = new Logger('AiStream');
   private models: { at: number; map: Map<string, any> } | null = null;
+  private routerCache = new Map<string, { at: number; map: Map<string, any> }>();
 
   constructor(private readonly prisma: PrismaService, private readonly http: HttpService, private readonly quota: QuotaService) {}
 
@@ -42,7 +43,21 @@ export class AiStreamService {
     return this.models.map;
   }
 
-  async capabilities(p: { type: string; model: string | null; config?: any }): Promise<Caps> {
+  /** The model list of an OmniRoute-style gateway (id, modalities, context) — cached for a few minutes. */
+  async routerModels(provider: { id: string; apiUrl?: string | null; apiKey: string; type: string }): Promise<Map<string, any>> {
+    const hit = this.routerCache.get(provider.id);
+    if (hit && Date.now() - hit.at < 10 * 60_000) return hit.map;
+    const map = new Map<string, any>();
+    try {
+      const base = provider.apiUrl || DEFAULT_URLS[provider.type] || '';
+      const res = await this.http.axiosRef.get(`${base}/models`, { timeout: 15000, headers: { Authorization: `Bearer ${provider.apiKey}` } });
+      for (const m of res.data?.data || []) map.set(m.id, m);
+    } catch (e: any) { this.log.warn(`Router model list unavailable: ${e?.message}`); }
+    this.routerCache.set(provider.id, { at: map.size ? Date.now() : Date.now() - 9 * 60_000, map });
+    return map;
+  }
+
+  async capabilities(p: { id?: string; type: string; model: string | null; config?: any }): Promise<Caps> {
     const stream = STREAMING_TYPES.has(p.type);
     const heur = /(gpt-4o|gpt-4\.1|gpt-4-turbo|gpt-5|\bo[134]\b|claude|gemini|llava|vision|[-_]vl\b|pixtral|llama-?3\.2|grok|mistral-(small|medium|large)-3)/i.test(p.model || '');
     let caps: Caps = { image: heur, file: false, audio: false, video: false, reasoning: false, stream, contextLength: null, source: 'heuristic' };
@@ -56,6 +71,15 @@ export class AiStreamService {
           reasoning: (m.supported_parameters || []).includes('reasoning'), stream, contextLength: m.context_length ?? null, source: 'openrouter',
         };
       } else caps.file = true;
+    }
+    if (p.type === 'omni' && p.id) {
+      const prov = await this.prisma.aiProvider.findUnique({ where: { id: p.id } });
+      const m = prov ? (await this.routerModels(prov)).get(p.model || 'auto') : null;
+      if (m) {
+        const inp: string[] = m.input_modalities || [];
+        caps = { image: inp.includes('image'), file: inp.includes('file') || inp.includes('pdf'), audio: inp.includes('audio'), video: inp.includes('video'),
+          reasoning: !!m.capabilities?.reasoning, stream, contextLength: m.context_length ?? null, source: 'config' };
+      } else caps.image = false;
     }
     const o = p.config?.capabilities;
     if (o && typeof o === 'object') {
@@ -116,7 +140,7 @@ export class AiStreamService {
     let timer: NodeJS.Timeout | undefined;
     let timedOut = false;
     const arm = (ms: number) => { clearTimeout(timer); timer = setTimeout(() => { timedOut = true; ctl.abort(); }, ms); };
-    const result: StreamResult = { content: '', reasoning: '', promptTokens: 0, completionTokens: 0, totalTokens: 0, finishReason: null, aborted: false };
+    const result: StreamResult = { servedModel: null, content: '', reasoning: '', promptTokens: 0, completionTokens: 0, totalTokens: 0, finishReason: null, aborted: false };
 
     try {
       arm(FIRST_TOKEN_TIMEOUT_MS);
@@ -130,6 +154,7 @@ export class AiStreamService {
         if (!payload || payload === '[DONE]') return;
         let j: any;
         try { j = JSON.parse(payload); } catch { return; }
+        if (typeof j.model === 'string' && j.model && j.model !== 'keepalive') result.servedModel = j.model;
         if (j.error) throw new Error(j.error.message || JSON.stringify(j.error).slice(0, 300));
         if (j.usage) { result.promptTokens = j.usage.prompt_tokens || 0; result.completionTokens = j.usage.completion_tokens || 0; result.totalTokens = j.usage.total_tokens || 0; }
         const ch = j.choices?.[0];
