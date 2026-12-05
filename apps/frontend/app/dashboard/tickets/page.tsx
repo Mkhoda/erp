@@ -1,9 +1,10 @@
 "use client";
 import React from "react";
 import Link from "next/link";
-import { Loader2, Plus, Filter, Download, AlertTriangle, Clock, CheckCircle2, RotateCcw, Search, Ticket } from "lucide-react";
+import { Loader2, Plus, Filter, Download, AlertTriangle, Clock, CheckCircle2, RotateCcw, Search, Ticket, Trash2, X } from "lucide-react";
 import SearchSelect from "../../components/ui/SearchSelect";
 import { useToast } from "../../components/ui/Toast";
+import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import { pageTitle } from "../../../lib/branding";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
@@ -62,6 +63,12 @@ export default function TicketsPage() {
   const [page, setPage] = React.useState(1);
   const pageSize = 50;
 
+  // Admin-only bulk delete (selection persists across pages)
+  const [isAdmin, setIsAdmin] = React.useState(false);
+  const [selected, setSelected] = React.useState<Set<string>>(new Set());
+  const [confirmDel, setConfirmDel] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
+
   // Filters
   const [search, setSearch] = React.useState("");
   const [deptId, setDeptId] = React.useState("");
@@ -115,6 +122,29 @@ export default function TicketsPage() {
     }).catch(() => {});
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  React.useEffect(() => {
+    fetch(`${API}/auth/me`, { headers: h }).then(r => r.ok ? r.json() : null).then(d => setIsAdmin(d?.role === "ADMIN")).catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const pageIds = rows.map(r => r.id);
+  const allOnPage = pageIds.length > 0 && pageIds.every(id => selected.has(id));
+  const toggleOne = (id: string) => setSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleAllOnPage = () => setSelected(prev => { const n = new Set(prev); if (allOnPage) pageIds.forEach(id => n.delete(id)); else pageIds.forEach(id => n.add(id)); return n; });
+
+  async function bulkDelete() {
+    setDeleting(true);
+    try {
+      const res = await fetch(`${API}/tickets/bulk-delete`, { method: "POST", headers: h, body: JSON.stringify({ ids: Array.from(selected) }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { toast.error(data.message || "حذف تیکت‌ها ناموفق بود"); return; }
+      toast.success(`${faNum(data.deleted ?? selected.size)} تیکت برای همیشه حذف شد`);
+      setSelected(new Set());
+      setConfirmDel(false);
+      if (rows.length === (data.deleted ?? 0) && page > 1) setPage(p => p - 1); else load();
+    } finally { setDeleting(false); }
+  }
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -172,6 +202,17 @@ export default function TicketsPage() {
         </select>
       </div>
 
+      {/* Bulk action bar */}
+      {isAdmin && selected.size > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-red-500/10 border border-red-500/30 rounded-xl px-3 py-2">
+          <span className="text-sm text-theme-primary">{faNum(selected.size)} تیکت انتخاب شده</span>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setSelected(new Set())} className="btn-theme-secondary text-xs flex items-center gap-1"><X className="w-3.5 h-3.5" /> لغو انتخاب</button>
+            <button onClick={() => setConfirmDel(true)} className="btn-theme-danger text-xs flex items-center gap-1"><Trash2 className="w-3.5 h-3.5" /> حذف دائمی</button>
+          </div>
+        </div>
+      )}
+
       {/* Table */}
       <div className="bg-theme-card border border-theme rounded-xl overflow-hidden">
         {loading ? (
@@ -183,6 +224,7 @@ export default function TicketsPage() {
             <table className="w-full text-sm text-center">
               <thead>
                 <tr className="text-theme-muted border-b border-theme bg-theme-secondary/30">
+                  {isAdmin && <th className="py-2 px-3 w-10"><input type="checkbox" aria-label="انتخاب همه" checked={allOnPage} onChange={toggleAllOnPage} className="w-4 h-4 accent-blue-600" /></th>}
                   <th className="py-2 px-3 font-medium text-right">شماره / موضوع</th>
                   <th className="px-3 font-medium">دپارتمان</th>
                   <th className="px-3 font-medium">وضعیت</th>
@@ -196,9 +238,10 @@ export default function TicketsPage() {
               </thead>
               <tbody>
                 {rows.length === 0 ? (
-                  <tr><td colSpan={9} className="py-12 text-theme-muted">تیکتی یافت نشد</td></tr>
+                  <tr><td colSpan={isAdmin ? 10 : 9} className="py-12 text-theme-muted">تیکتی یافت نشد</td></tr>
                 ) : rows.map(r => (
-                  <tr key={r.id} className={`border-b border-theme/40 hover:bg-theme-hover transition-colors ${r.isOverSla ? "bg-red-500/5" : ""}`}>
+                  <tr key={r.id} className={`border-b border-theme/40 hover:bg-theme-hover transition-colors ${selected.has(r.id) ? "bg-blue-500/10" : r.isOverSla ? "bg-red-500/5" : ""}`}>
+                    {isAdmin && <td className="py-2 px-3"><input type="checkbox" aria-label="انتخاب تیکت" checked={selected.has(r.id)} onChange={() => toggleOne(r.id)} className="w-4 h-4 accent-blue-600" /></td>}
                     <td className="py-2 px-3 text-right">
                       <Link href={`/dashboard/tickets/${r.id}`} className="group">
                         <div className="flex items-center gap-2">
@@ -261,6 +304,9 @@ export default function TicketsPage() {
           </div>
         )}
       </div>
+      <ConfirmDialog open={confirmDel} onClose={() => !deleting && setConfirmDel(false)} onConfirm={bulkDelete} loading={deleting}
+        title="حذف دائمی تیکت‌ها" confirmLabel="حذف دائمی"
+        message={`${faNum(selected.size)} تیکت همراه با پیام‌ها و پیوست‌هایشان برای همیشه از پایگاه داده حذف می‌شود و قابل بازگشت نیست. ادامه می‌دهید؟`} />
     </div>
   );
 }

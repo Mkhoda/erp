@@ -4,6 +4,8 @@ import { TicketStatus, TicketPriority, Role } from '@prisma/client';
 import { SlaService } from './sla.service';
 import { CreateTicketDto, UpdateTicketDto, AssignTicketDto, TransferTicketDto, TicketFilterDto } from './dto/ticket.dto';
 import { OTHER_CATEGORY_NAME } from './categories.service';
+import { promises as fsp } from 'fs';
+import { basename, join } from 'path';
 
 const TICKET_INCLUDE = {
   department: { select: { id: true, name: true } },
@@ -405,5 +407,29 @@ export class TicketsService {
       select: { userId: true },
     });
     await this.notifyUsers(managers.map(m => m.userId), ticketId, type, body);
+  }
+
+  /** Permanently delete tickets by id (admin only, enforced in the controller). */
+  async bulkDelete(ids?: string[]) {
+    if (!Array.isArray(ids) || ids.length === 0) throw new BadRequestException('هیچ تیکتی انتخاب نشده است');
+    const unique = Array.from(new Set(ids.filter((x) => typeof x === 'string' && x)));
+    if (unique.length === 0) throw new BadRequestException('شناسه تیکت‌ها نامعتبر است');
+    if (unique.length > 1000) throw new BadRequestException('حداکثر ۱۰۰۰ تیکت در هر بار قابل حذف است');
+
+    const attachments = await this.prisma.ticketAttachment.findMany({
+      where: { ticketId: { in: unique } },
+      select: { url: true },
+    });
+    // Child rows (comments, attachments, events, notifications, SLA) cascade in the DB
+    const res = await this.prisma.ticket.deleteMany({ where: { id: { in: unique } } });
+
+    // Best-effort cleanup of the files on disk (basename only — no path traversal)
+    const dir = join(process.cwd(), 'uploads', 'tickets');
+    await Promise.all(
+      attachments
+        .filter((a) => a.url?.startsWith('/uploads/tickets/'))
+        .map((a) => fsp.unlink(join(dir, basename(a.url))).catch(() => {})),
+    );
+    return { deleted: res.count };
   }
 }

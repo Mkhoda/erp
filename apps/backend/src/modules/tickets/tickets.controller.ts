@@ -84,6 +84,15 @@ export class TicketsController {
     return this.tickets.markNotificationRead(id, req.user.id);
   }
 
+  // Permanent bulk delete (admin only) — used to purge test tickets. Cascades to
+  // comments, attachments, events, notifications and SLA metrics.
+  @Post('bulk-delete')
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  bulkDelete(@Body() body: { ids?: string[] }) {
+    return this.tickets.bulkDelete(body?.ids);
+  }
+
   @Post()
   create(@Body() dto: CreateTicketDto, @Request() req: any) {
     return this.tickets.create(dto, req.user.id);
