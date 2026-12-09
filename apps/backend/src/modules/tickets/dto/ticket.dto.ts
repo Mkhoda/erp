@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsEnum, IsArray, IsInt, IsBoolean, Min, Max, IsNotEmpty } from 'class-validator';
+import { IsString, IsOptional, IsEnum, IsArray, IsInt, IsBoolean, Min, Max, IsNotEmpty, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { TicketStatus, TicketPriority } from '@prisma/client';
 
@@ -10,6 +10,8 @@ export class CreateTicketDto {
   @IsOptional() @IsString() title?: string;
   @IsOptional() @IsEnum(TicketPriority) priority?: TicketPriority;
   @IsOptional() @IsString() relatedUserId?: string;
+  // Optional: assign directly to a member of the chosen department (overrides round-robin).
+  @IsOptional() @IsString() assigneeId?: string;
   @IsOptional() @IsArray() @IsString({ each: true }) tags?: string[];
   @IsOptional() @IsArray() @IsString({ each: true }) ccUserIds?: string[];
 }
@@ -60,6 +62,12 @@ export class UpdateCategoryDto {
   @IsOptional() @IsInt() @Min(0) slaResolutionHours?: number;
 }
 
+export class DeptMemberAccessDto {
+  @IsString() @IsNotEmpty() userId: string;
+  @IsBoolean() canView: boolean;
+  @IsBoolean() canReply: boolean;
+}
+
 export class UpsertDeptConfigDto {
   @IsString() @IsNotEmpty() departmentId: string;
   @IsOptional() @IsBoolean() isEnabled?: boolean;
@@ -74,6 +82,8 @@ export class UpsertDeptConfigDto {
   @IsOptional() @IsBoolean() notifyOnClose?: boolean;
   @IsOptional() @IsArray() @IsString({ each: true }) managerIds?: string[];
   @IsOptional() @IsArray() @IsString({ each: true }) defaultAssigneeIds?: string[];
+  // Users who may see / reply to every ticket of this department (replaces the whole list when sent)
+  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => DeptMemberAccessDto) members?: DeptMemberAccessDto[];
 }
 
 export class TicketFilterDto {

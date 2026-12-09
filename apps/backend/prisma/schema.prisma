@@ -67,6 +67,7 @@ model User {
   ticketNotifications      TicketNotification[]     @relation("TicketNotifUser")
   managedDeptConfigs       TicketDeptManager[]
   defaultAssigneeConfigs   TicketDeptAssignee[]
+  ticketDeptMemberships    TicketDeptMember[]       @relation("TicketDeptMemberUser")
   // ── Notifications ──
   notifications            Notification[]           @relation("UserNotifications")
   announcementAcks         AnnouncementAck[]        @relation("UserAnnouncementAcks")
@@ -1301,6 +1302,21 @@ model TicketDepartmentConfig {
   categories       TicketCategory[]
   managers         TicketDeptManager[]
   defaultAssignees TicketDeptAssignee[]
+  members          TicketDeptMember[]
+}
+
+// Junction: users allowed to see (canView) and/or reply to (canReply) ALL tickets of a department,
+// independent of their global role. canReply implies staff-level handling (internal notes included).
+model TicketDeptMember {
+  configId String
+  userId   String
+  canView  Boolean                @default(true)
+  canReply Boolean                @default(false)
+  config   TicketDepartmentConfig @relation(fields: [configId], references: [id], onDelete: Cascade)
+  user     User                   @relation("TicketDeptMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([configId, userId])
+  @@index([userId])
 }
 
 // Junction: managers of a ticket department config

@@ -58,6 +58,23 @@ export class CategoriesService {
     });
   }
 
+  /** Active members (primary dept + membership rows) of a ticket-enabled department, for the optional assignee picker. */
+  async getAssignableMembers(departmentId: string) {
+    const config = await this.prisma.ticketDepartmentConfig.findFirst({
+      where: { departmentId, isEnabled: true },
+      select: { id: true },
+    });
+    if (!config) return [];
+    return this.prisma.user.findMany({
+      where: {
+        disabled: false,
+        OR: [{ departmentId }, { userDepartments: { some: { departmentId } } }],
+      },
+      select: { id: true, firstName: true, lastName: true },
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+    });
+  }
+
   async getConfig(departmentId: string) {
     return this.prisma.ticketDepartmentConfig.findUnique({
       where: { departmentId },
@@ -65,6 +82,7 @@ export class CategoriesService {
         department: { select: { id: true, name: true } },
         managers: { include: { user: { select: { id: true, firstName: true, lastName: true, role: true } } } },
         defaultAssignees: { include: { user: { select: { id: true, firstName: true, lastName: true } } } },
+        members: { select: { userId: true, canView: true, canReply: true } },
         categories: { orderBy: { order: 'asc' } },
       },
     });
@@ -74,7 +92,7 @@ export class CategoriesService {
     const dept = await this.prisma.department.findUnique({ where: { id: dto.departmentId } });
     if (!dept) throw new NotFoundException('دپارتمان پیدا نشد');
 
-    const { managerIds, defaultAssigneeIds, departmentId, ...rest } = dto;
+    const { managerIds, defaultAssigneeIds, members, departmentId, ...rest } = dto;
 
     const config = await this.prisma.ticketDepartmentConfig.upsert({
       where: { departmentId },
@@ -97,6 +115,19 @@ export class CategoriesService {
       if (defaultAssigneeIds.length) {
         await this.prisma.ticketDeptAssignee.createMany({
           data: defaultAssigneeIds.map(uid => ({ configId: config.id, userId: uid })),
+          skipDuplicates: true,
+        });
+      }
+    }
+
+    if (members !== undefined) {
+      const byUser = new Map(members.filter(m => m.canView || m.canReply).map(m => [m.userId, m]));
+      await this.prisma.ticketDeptMember.deleteMany({ where: { configId: config.id } });
+      if (byUser.size) {
+        await this.prisma.ticketDeptMember.createMany({
+          data: [...byUser.values()].map(m => ({
+            configId: config.id, userId: m.userId, canReply: m.canReply, canView: m.canView || m.canReply,
+          })),
           skipDuplicates: true,
         });
       }

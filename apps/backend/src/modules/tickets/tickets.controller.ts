@@ -191,6 +191,11 @@ export class TicketsController {
     return this.categories.getEnabledConfigs();
   }
 
+  @Get('config/:departmentId/members')
+  getAssignableMembers(@Param('departmentId') departmentId: string) {
+    return this.categories.getAssignableMembers(departmentId);
+  }
+
   @Get('config/:departmentId')
   @UseGuards(RolesGuard)
   @Roles('ADMIN', 'MANAGER')

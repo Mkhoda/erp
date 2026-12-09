@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, ForbiddenException, BadRequestException 
 import { PrismaService } from '../../prisma/prisma.service';
 import { TicketStatus, TicketPriority, Role } from '@prisma/client';
 import { SlaService } from './sla.service';
+import { TicketAccessService } from './ticket-access.service';
 import { CreateTicketDto, UpdateTicketDto, AssignTicketDto, TransferTicketDto, TicketFilterDto } from './dto/ticket.dto';
 import { OTHER_CATEGORY_NAME } from './categories.service';
 import { promises as fsp } from 'fs';
@@ -37,19 +38,28 @@ export class TicketsService {
   constructor(
     private prisma: PrismaService,
     private sla: SlaService,
+    private access: TicketAccessService,
   ) {}
 
   async findAll(filter: TicketFilterDto, requestUser: { id: string; role: Role; departmentId?: string | null }) {
     const where: any = {};
 
-    // MANAGER can only see their department's tickets
+    // Departments whose tickets this user may see through the per-department access list
+    const grantedDeptIds = await this.access.viewableDeptIds(requestUser.id);
+
+    // MANAGER can only see their department's tickets (plus departments that granted them access)
     if (requestUser.role === Role.MANAGER) {
       const deptIds = await this.userDeptIds(requestUser.id);
-      where.departmentId = { in: deptIds };
+      where.departmentId = { in: [...new Set([...deptIds, ...grantedDeptIds])] };
     }
-    // USER/EXPERT sees only their own tickets
+    // USER/EXPERT sees their own tickets, plus every ticket of departments that granted them access
     if (requestUser.role === Role.USER || requestUser.role === Role.EXPERT) {
-      where.requesterId = requestUser.id;
+      where.AND = [{
+        OR: [
+          { requesterId: requestUser.id },
+          ...(grantedDeptIds.length ? [{ departmentId: { in: grantedDeptIds } }] : []),
+        ],
+      }];
     }
 
     if (filter.departmentId) where.departmentId = filter.departmentId;
@@ -125,9 +135,7 @@ export class TicketsService {
       include: {
         ...TICKET_INCLUDE,
         comments: {
-          where: requestUser.role === Role.USER || requestUser.role === Role.EXPERT
-            ? { isInternal: false, isDeleted: false }
-            : { isDeleted: false },
+          where: { isDeleted: false },
           include: {
             author: { select: { id: true, firstName: true, lastName: true, role: true } },
             attachments: true,
@@ -143,8 +151,49 @@ export class TicketsService {
       },
     });
     if (!ticket) throw new NotFoundException('تیکت پیدا نشد');
-    this.assertAccess(ticket, requestUser);
-    return ticket;
+    const access = await this.access.forTicket(ticket, requestUser);
+    if (!access.canView) throw new ForbiddenException('دسترسی ندارید');
+
+    const comments = access.seesInternal ? ticket.comments : ticket.comments.filter(c => !c.isInternal);
+    const events = access.seesInternal ? ticket.events : ticket.events.filter(e => e.type !== 'INTERNAL_NOTE');
+    return {
+      ...ticket,
+      comments,
+      events: await this.enrichEvents(events),
+      myAccess: access,
+    };
+  }
+
+  /** Adds resolved user/department names to event meta so the timeline can be rendered without extra lookups. */
+  private async enrichEvents<T extends { meta: any }>(events: T[]): Promise<(T & { names: Record<string, string> })[]> {
+    const userIds = new Set<string>();
+    const deptIds = new Set<string>();
+    // from/to hold user ids only on (RE)ASSIGNED events; on status/priority events they are enum strings
+    const isAssignEvent = (e: { type?: string }) => e.type === 'ASSIGNED' || e.type === 'REASSIGNED';
+    for (const e of events) {
+      const m = (e.meta ?? {}) as Record<string, any>;
+      if (isAssignEvent(e as any)) {
+        for (const k of ['assigneeId', 'from', 'to']) if (typeof m[k] === 'string') userIds.add(m[k]);
+      }
+      for (const k of ['fromDept', 'toDept']) if (typeof m[k] === 'string') deptIds.add(m[k]);
+    }
+    const [users, depts] = await Promise.all([
+      userIds.size ? this.prisma.user.findMany({ where: { id: { in: [...userIds] } }, select: { id: true, firstName: true, lastName: true } }) : [],
+      deptIds.size ? this.prisma.department.findMany({ where: { id: { in: [...deptIds] } }, select: { id: true, name: true } }) : [],
+    ]);
+    const nameOf = new Map<string, string>([
+      ...users.map(u => [u.id, `${u.firstName} ${u.lastName}`.trim()] as [string, string]),
+      ...depts.map(d => [d.id, d.name] as [string, string]),
+    ]);
+    return events.map(e => {
+      const m = (e.meta ?? {}) as Record<string, any>;
+      const names: Record<string, string> = {};
+      const keys = isAssignEvent(e as any) ? ['assigneeId', 'from', 'to'] : ['fromDept', 'toDept'];
+      for (const k of keys) {
+        if (typeof m[k] === 'string' && nameOf.has(m[k])) names[k] = nameOf.get(m[k])!;
+      }
+      return { ...e, names };
+    });
   }
 
   async create(dto: CreateTicketDto, requesterId: string) {
@@ -166,7 +215,20 @@ export class TicketsService {
 
     // Auto-assign via round-robin if configured
     let assigneeId: string | null = null;
-    if (config.autoAssignRoundRobin && config.defaultAssignees.length > 0) {
+    let manualAssign = false;
+    if (dto.assigneeId) {
+      const member = await this.prisma.user.findFirst({
+        where: {
+          id: dto.assigneeId,
+          disabled: false,
+          OR: [{ departmentId: dto.departmentId }, { userDepartments: { some: { departmentId: dto.departmentId } } }],
+        },
+        select: { id: true },
+      });
+      if (!member) throw new BadRequestException('کاربر انتخاب‌شده عضو این دپارتمان نیست');
+      assigneeId = member.id;
+      manualAssign = true;
+    } else if (config.autoAssignRoundRobin && config.defaultAssignees.length > 0) {
       const lastTicket = await this.prisma.ticket.findFirst({
         where: { departmentId: dto.departmentId, assigneeId: { not: null } },
         orderBy: { createdAt: 'desc' },
@@ -195,7 +257,7 @@ export class TicketsService {
         events: {
           create: [
             { type: 'CREATED', actorId: requesterId },
-            ...(assigneeId ? [{ type: 'ASSIGNED', actorId: requesterId, meta: { assigneeId, auto: true } }] : []),
+            ...(assigneeId ? [{ type: 'ASSIGNED', actorId: requesterId, meta: { assigneeId, auto: !manualAssign } }] : []),
           ],
         },
       },
@@ -368,15 +430,6 @@ export class TicketsService {
     const ids = user.userDepartments.map(d => d.departmentId);
     if (user.departmentId) ids.push(user.departmentId);
     return [...new Set(ids)];
-  }
-
-  private assertAccess(ticket: any, user: { id: string; role: Role }) {
-    if (user.role === Role.ADMIN) return;
-    if (user.role === Role.MANAGER) return; // dept scope already filtered in findAll
-    if (ticket.requesterId === user.id) return;
-    if (ticket.assigneeId === user.id) return;
-    if (ticket.ccUserIds?.includes(user.id)) return;
-    throw new ForbiddenException('دسترسی ندارید');
   }
 
   private assertCanManage(ticket: any, user: { id: string; role: Role }) {

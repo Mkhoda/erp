@@ -25,6 +25,8 @@ export default function NewTicketPage() {
 
   const [deptId, setDeptId] = React.useState("");
   const [categoryId, setCategoryId] = React.useState("");
+  const [members, setMembers] = React.useState<any[]>([]);
+  const [assigneeId, setAssigneeId] = React.useState("");
   const [customTitle, setCustomTitle] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [priority, setPriority] = React.useState("MEDIUM");
@@ -52,7 +54,22 @@ export default function NewTicketPage() {
     setCustomTitle("");
   }, [deptId, deptConfigs]);
 
-  const deptOptions = deptConfigs.map((c: any) => ({ id: c.department.id, name: c.department.name }));
+  // Optional assignee: members of the chosen department
+  React.useEffect(() => {
+    setAssigneeId("");
+    if (!deptId) { setMembers([]); return; }
+    let cancelled = false;
+    fetch(`${API}/tickets/config/${deptId}/members`, { headers: h as any })
+      .then(r => r.ok ? r.json() : [])
+      .then(list => { if (!cancelled) setMembers(list); })
+      .catch(() => { if (!cancelled) setMembers([]); });
+    return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deptId]);
+
+  const memberOptions = members.map((u: any) => ({ id: u.id, name: `${u.firstName} ${u.lastName}`.trim() }));
+
+  const deptOptions =deptConfigs.map((c: any) => ({ id: c.department.id, name: c.department.name }));
   const isOtherCategory = categories.find((c: any) => c.id === categoryId)?.name === OTHER_CATEGORY_NAME;
 
   const addFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -81,6 +98,7 @@ export default function NewTicketPage() {
       const body: any = {
         departmentId: deptId, categoryId, description: description.trim(), priority,
         title: isOtherCategory ? customTitle.trim() : undefined,
+        assigneeId: assigneeId || undefined,
         tags: tags ? tags.split(",").map(t => t.trim()).filter(Boolean) : [],
       };
 
@@ -134,6 +152,17 @@ export default function NewTicketPage() {
           <SearchSelect options={deptOptions} value={deptId} onChange={setDeptId}
             emptyLabel="انتخاب دپارتمان" placeholder="دپارتمان را انتخاب کنید" />
         </div>
+
+        {/* Optional assignee */}
+        {deptId && memberOptions.length > 0 && (
+          <div>
+            <label className="block text-sm font-medium text-theme-secondary mb-1.5">
+              ارجاع به <span className="text-theme-muted text-xs">(اختیاری)</span>
+            </label>
+            <SearchSelect options={memberOptions} value={assigneeId} onChange={setAssigneeId}
+              emptyLabel="بدون ارجاع مستقیم (تعیین خودکار / توسط مدیر)" placeholder="یکی از اعضای دپارتمان را انتخاب کنید" />
+          </div>
+        )}
 
         {/* Category */}
         <div>

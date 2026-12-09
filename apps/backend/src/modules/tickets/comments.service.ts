@@ -2,10 +2,11 @@ import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/commo
 import { PrismaService } from '../../prisma/prisma.service';
 import { TicketStatus, Role } from '@prisma/client';
 import { CreateCommentDto, UpdateCommentDto } from './dto/ticket.dto';
+import { TicketAccessService } from './ticket-access.service';
 
 @Injectable()
 export class CommentsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService, private access: TicketAccessService) {}
 
   async create(ticketId: string, dto: CreateCommentDto, authorId: string, authorRole: Role) {
     const ticket = await this.prisma.ticket.findUnique({
@@ -14,13 +15,18 @@ export class CommentsService {
     });
     if (!ticket) throw new NotFoundException('تیکت پیدا نشد');
 
-    // Only ADMIN/MANAGER can post internal notes
-    if (dto.isInternal && authorRole === Role.USER) throw new ForbiddenException('امکان ثبت یادداشت داخلی ندارید');
-
-    const isStaff = authorRole === Role.ADMIN || authorRole === Role.MANAGER || authorRole === Role.EXPERT;
+    const isRoleStaff = authorRole === Role.ADMIN || authorRole === Role.MANAGER || authorRole === Role.EXPERT;
     const isRequester = ticket.requesterId === authorId;
 
+    // Members of the department's ticket access list with "reply" permission act as staff on its tickets
+    const grant = (await this.access.deptGrants(authorId)).get(ticket.departmentId);
+    const isMemberReplier = !!grant?.canReply;
+    const isStaff = isRoleStaff || isMemberReplier;
+
     if (!isStaff && !isRequester && ticket.assigneeId !== authorId) throw new ForbiddenException('دسترسی ندارید');
+
+    // Only staff can post internal notes
+    if (dto.isInternal && !isStaff) throw new ForbiddenException('امکان ثبت یادداشت داخلی ندارید');
 
     const comment = await this.prisma.ticketComment.create({
       data: {

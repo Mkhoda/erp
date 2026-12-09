@@ -39,6 +39,7 @@ type DeptCfgState = {
   workDays: number[];
   managerIds: string[];
   defaultAssigneeIds: string[];
+  members: { userId: string; canView: boolean; canReply: boolean }[];
   categories: any[];
 };
 
@@ -51,6 +52,7 @@ const DEFAULT_DEPT_CFG: Omit<DeptCfgState, "id"> = {
   workDays: [6, 0, 1, 2, 3],
   managerIds: [],
   defaultAssigneeIds: [],
+  members: [],
   categories: [],
 };
 
@@ -112,6 +114,7 @@ export default function TicketSettingsPage() {
             workDays: cfg.workDays ?? [6, 0, 1, 2, 3],
             managerIds: (cfg.managers ?? []).map((m: any) => m.userId),
             defaultAssigneeIds: (cfg.defaultAssignees ?? []).map((a: any) => a.userId),
+            members: (cfg.members ?? []).map((m: any) => ({ userId: m.userId, canView: !!m.canView, canReply: !!m.canReply })),
             categories: cfg.categories ?? [],
           },
         }));
@@ -152,6 +155,7 @@ export default function TicketSettingsPage() {
           workDays: cfg.workDays,
           managerIds: cfg.managerIds,
           defaultAssigneeIds: cfg.defaultAssigneeIds,
+          members: cfg.members,
         }),
       });
       if (!res.ok) { toast.error("خطا در ذخیره پیکربندی"); return; }
@@ -380,6 +384,44 @@ export default function TicketSettingsPage() {
                         options={users.filter((u: any) => !cfg.defaultAssigneeIds.includes(u.id))}
                         value="" onChange={uid => { if (uid) patchDeptCfg(dept.id, { defaultAssigneeIds: [...cfg.defaultAssigneeIds, uid] }); }}
                         emptyLabel="افزودن مسئول" placeholder="جستجوی کاربر"
+                        displayKey="fullName" searchKey="fullName" />
+                    </div>
+
+                    {/* Ticket access list: who can see / reply to this department's tickets */}
+                    <div>
+                      <div className="text-sm font-medium text-theme-primary mb-1">دسترسی کاربران به تیکت‌های این دپارتمان</div>
+                      <p className="text-xs text-theme-muted mb-2">
+                        «مشاهده»: دیدن همه‌ی تیکت‌ها و گفتگوی عمومی. «پاسخ»: پاسخ و یادداشت داخلی (شامل مشاهده هم می‌شود).
+                        مدیران و ادمین‌ها همیشه دسترسی کامل دارند.
+                      </p>
+                      <div className="space-y-1.5 mb-2">
+                        {cfg.members.map(m => {
+                          const u = users.find((x: any) => x.id === m.userId);
+                          const patchMember = (patch: Partial<typeof m>) =>
+                            patchDeptCfg(dept.id, { members: cfg.members.map(x => x.userId === m.userId ? { ...x, ...patch } : x) });
+                          return (
+                            <div key={m.userId} className="flex items-center gap-3 text-xs px-2 py-1.5 rounded-lg bg-theme-secondary border border-theme">
+                              <span className="flex-1 text-theme-primary">{u ? `${u.firstName} ${u.lastName}` : m.userId}</span>
+                              <label className="flex items-center gap-1 cursor-pointer">
+                                <input type="checkbox" checked={m.canView || m.canReply} disabled={m.canReply}
+                                  onChange={e => patchMember({ canView: e.target.checked })} />
+                                مشاهده
+                              </label>
+                              <label className="flex items-center gap-1 cursor-pointer">
+                                <input type="checkbox" checked={m.canReply}
+                                  onChange={e => patchMember({ canReply: e.target.checked, canView: e.target.checked ? true : m.canView })} />
+                                پاسخ
+                              </label>
+                              <button onClick={() => patchDeptCfg(dept.id, { members: cfg.members.filter(x => x.userId !== m.userId) })}
+                                className="text-theme-muted hover:text-red-500"><X className="w-3 h-3" /></button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <SearchSelect
+                        options={users.filter((u: any) => !cfg.members.some(m => m.userId === u.id))}
+                        value="" onChange={uid => { if (uid) patchDeptCfg(dept.id, { members: [...cfg.members, { userId: uid, canView: true, canReply: false }] }); }}
+                        emptyLabel="افزودن کاربر" placeholder="جستجوی کاربر"
                         displayKey="fullName" searchKey="fullName" />
                     </div>
 

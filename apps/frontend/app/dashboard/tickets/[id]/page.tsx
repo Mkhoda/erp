@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import {
   Loader2, Send, Paperclip, X, AlertTriangle, CheckCircle2,
   Clock, User, MessageSquare, Lock, History, ChevronLeft,
-  UserCog, ArrowRightLeft, XCircle, RotateCcw, RefreshCw,
+  UserCog, ArrowRightLeft, XCircle, RotateCcw, RefreshCw, PlusCircle,
 } from "lucide-react";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import { useToast } from "../../../components/ui/Toast";
@@ -47,6 +47,37 @@ const EVENT_FA: Record<string, string> = {
   REOPENED: "تیکت بازگشایی شد",
   SLA_BREACHED: "تأخیر SLA",
 };
+const EVENT_STYLE: Record<string, { icon: any; cls: string }> = {
+  CREATED: { icon: PlusCircle, cls: "bg-blue-500/15 text-blue-600" },
+  ASSIGNED: { icon: UserCog, cls: "bg-indigo-500/15 text-indigo-600" },
+  REASSIGNED: { icon: UserCog, cls: "bg-indigo-500/15 text-indigo-600" },
+  TRANSFERRED: { icon: ArrowRightLeft, cls: "bg-orange-500/15 text-orange-600" },
+  STATUS_CHANGED: { icon: RefreshCw, cls: "bg-violet-500/15 text-violet-600" },
+  PRIORITY_CHANGED: { icon: AlertTriangle, cls: "bg-amber-500/15 text-amber-600" },
+  COMMENT_ADDED: { icon: MessageSquare, cls: "bg-green-500/15 text-green-600" },
+  INTERNAL_NOTE: { icon: Lock, cls: "bg-amber-500/15 text-amber-600" },
+  ATTACHMENT_ADDED: { icon: Paperclip, cls: "bg-slate-500/15 text-slate-500" },
+  CLOSED: { icon: XCircle, cls: "bg-slate-400/15 text-slate-500" },
+  REOPENED: { icon: RotateCcw, cls: "bg-orange-500/15 text-orange-600" },
+  SLA_BREACHED: { icon: AlertTriangle, cls: "bg-red-500/15 text-red-600" },
+  DEFAULT: { icon: Clock, cls: "bg-theme-secondary text-theme-muted" },
+};
+
+// Human-readable one-line detail for an event, using names resolved by the backend (ev.names)
+function describeEvent(ev: any): string | null {
+  const m = ev.meta ?? {};
+  const n = ev.names ?? {};
+  switch (ev.type) {
+    case "ASSIGNED": return n.assigneeId || n.to ? `مسئول: ${n.assigneeId ?? n.to}${m.auto ? " (تخصیص خودکار)" : ""}` : null;
+    case "REASSIGNED": return `از ${n.from ?? "—"} به ${n.to ?? "—"}`;
+    case "TRANSFERRED": return `از «${n.fromDept ?? "—"}» به «${n.toDept ?? "—"}»${m.note ? ` — ${m.note}` : ""}`;
+    case "STATUS_CHANGED": return `${STATUS_FA[m.from] ?? m.from ?? "—"} ← ${STATUS_FA[m.to] ?? m.to ?? "—"}`;
+    case "PRIORITY_CHANGED": return `${PRIORITY_FA[m.from] ?? m.from ?? "—"} ← ${PRIORITY_FA[m.to] ?? m.to ?? "—"}`;
+    case "ATTACHMENT_ADDED": return m.name ?? null;
+    default: return null;
+  }
+}
+
 const faNum = (n: number) => (n ?? 0).toLocaleString("fa-IR");
 const faDate = (s: string | null | undefined) => s ? new Date(s).toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" }) : "—";
 const faDateTime = (s: string | null | undefined) => s ? new Date(s).toLocaleString("fa-IR", { timeZone: "Asia/Tehran" }) : "—";
@@ -115,6 +146,9 @@ export default function TicketDetailPage() {
   const isStaff = ["ADMIN", "MANAGER", "EXPERT"].includes(myRole);
   const canManage = ["ADMIN", "MANAGER"].includes(myRole);
   const isActive = ticket && !["CLOSED", "CANCELLED", "REJECTED"].includes(ticket.status);
+  // Server-computed access (role + per-department access list); fall back to role for older responses
+  const canReply: boolean = ticket?.myAccess?.canReply ?? true;
+  const seesInternal: boolean = ticket?.myAccess?.seesInternal ?? isStaff;
 
   const sendReply = async () => {
     if (!replyText.trim()) return;
@@ -310,7 +344,7 @@ export default function TicketDetailPage() {
         <button onClick={() => setTab("timeline")}
           className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-lg text-sm transition-colors
             ${tab === "timeline" ? "bg-blue-600 text-white" : "text-theme-secondary hover:bg-theme-hover"}`}>
-          <History className="w-4 h-4" /> تاریخچه
+          <History className="w-4 h-4" /> گردش کار
         </button>
       </div>
 
@@ -367,9 +401,14 @@ export default function TicketDetailPage() {
           )}
 
           {/* Reply box */}
-          {isActive && (
+          {isActive && !canReply && (
+            <div className="text-center py-4 text-sm text-theme-muted bg-theme-card border border-theme rounded-xl">
+              شما فقط اجازه‌ی مشاهده‌ی این تیکت را دارید
+            </div>
+          )}
+          {isActive && canReply && (
             <div className={`bg-theme-card border rounded-xl p-4 space-y-3 ${isInternal ? "border-amber-500/40" : "border-theme"}`}>
-              {isStaff && (
+              {seesInternal && (
                 <div className="flex items-center gap-3">
                   <button type="button" onClick={() => setIsInternal(false)}
                     className={`text-xs px-3 py-1 rounded-lg border transition-colors ${!isInternal ? "bg-blue-600 border-blue-600 text-white" : "border-theme text-theme-secondary hover:bg-theme-hover"}`}>
@@ -426,20 +465,31 @@ export default function TicketDetailPage() {
           {(ticket.events ?? []).length === 0 ? (
             <p className="text-center text-theme-muted text-sm py-8">رویدادی ثبت نشده</p>
           ) : (
-            <div className="space-y-3">
-              {(ticket.events as any[]).map((ev: any) => (
-                <div key={ev.id} className="flex gap-3 text-sm">
-                  <div className="mt-1 w-5 h-5 rounded-full bg-theme-secondary border border-theme flex items-center justify-center shrink-0">
-                    <Clock className="w-3 h-3 text-theme-muted" />
-                  </div>
-                  <div>
-                    <span className="text-theme-primary">{EVENT_FA[ev.type] ?? ev.type}</span>
-                    {ev.actor && <span className="text-theme-muted text-xs mr-1.5">— {fullName(ev.actor)}</span>}
-                    <div className="text-xs text-theme-muted mt-0.5" dir="ltr">{faDateTime(ev.createdAt)}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <ol className="relative">
+              {(ticket.events as any[]).map((ev: any, i: number, arr: any[]) => {
+                const style = EVENT_STYLE[ev.type] ?? EVENT_STYLE.DEFAULT;
+                const Icon = style.icon;
+                const detail = describeEvent(ev);
+                const isLast = i === arr.length - 1;
+                return (
+                  <li key={ev.id} className="relative flex gap-3 pb-6 last:pb-0">
+                    {/* vertical connector */}
+                    {!isLast && <span className="absolute top-8 bottom-0 right-4 -mr-px w-0.5 bg-slate-300/60 dark:bg-slate-600/60" aria-hidden />}
+                    <span className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${style.cls}`}>
+                      <Icon className="w-4 h-4" />
+                    </span>
+                    <div className="flex-1 min-w-0 pt-0.5">
+                      <div className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="text-sm font-medium text-theme-primary">{EVENT_FA[ev.type] ?? ev.type}</span>
+                        <span className="text-xs text-theme-muted mr-auto" dir="ltr">{faDateTime(ev.createdAt)}</span>
+                      </div>
+                      {detail && <div className="text-sm text-theme-secondary mt-0.5">{detail}</div>}
+                      {ev.actor && <div className="text-xs text-theme-muted mt-0.5">توسط {fullName(ev.actor)}</div>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
           )}
         </div>
       )}
