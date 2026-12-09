@@ -35,26 +35,43 @@ export async function resolvePagePermissions(
 
   const [dbUser, memberships, personal] = await Promise.all([
     prisma.user.findUnique({ where: { id: uid }, select: { departmentId: true } }),
-    prisma.userDepartment.findMany({ where: { userId: uid }, select: { departmentId: true } }),
+    prisma.userDepartment.findMany({ where: { userId: uid }, select: { departmentId: true, role: true } }),
     prisma.userPagePermission.findMany({ where: { userId: uid, ...pageFilter } }),
   ]);
-  const deptIds = new Set<string>(memberships.map((m) => m.departmentId));
-  if (dbUser?.departmentId) deptIds.add(dbUser.departmentId);
+  // Each department contributes rows for: '*', the user's global role, and the user's
+  // position in THAT department (معاون / عضو / مدیر دپارتمان ...).
+  const deptRoles = new Map<string, Set<string>>();
+  for (const m of memberships) {
+    const set = deptRoles.get(m.departmentId) ?? new Set<string>();
+    set.add(m.role);
+    deptRoles.set(m.departmentId, set);
+  }
+  if (dbUser?.departmentId && !deptRoles.has(dbUser.departmentId)) deptRoles.set(dbUser.departmentId, new Set());
+  for (const set of deptRoles.values()) if (user.role) set.add(user.role);
+  const deptIds = [...deptRoles.keys()];
 
-  if (deptIds.size) {
+  if (deptIds.length) {
+    const roles = new Set<string>(['*']);
+    for (const set of deptRoles.values()) for (const r of set) roles.add(r);
     const rows = await prisma.pagePermission.findMany({
-      where: { departmentId: { in: [...deptIds] }, role: { in: ['*', user.role ?? ''] }, ...pageFilter },
+      where: { departmentId: { in: deptIds }, role: { in: [...roles] }, ...pageFilter },
     });
-    const perDept = new Map<string, { flags: PageFlags; specific: boolean }>();
+    // Per department and page: role-specific rows (from the user's global role or position)
+    // are OR-ed together and take precedence over the '*' row.
+    const perKey = new Map<string, { spec: PageFlags | null; wild: PageFlags | null }>();
     for (const r of rows) {
+      if (r.role !== '*' && !deptRoles.get(r.departmentId)?.has(r.role)) continue;
       const key = `${r.departmentId}|${r.page}`;
-      const specific = r.role !== '*';
-      const cur = perDept.get(key);
-      if (!cur || (specific && !cur.specific)) perDept.set(key, { flags: pick(r), specific });
+      const cur = perKey.get(key) ?? { spec: null, wild: null };
+      if (r.role === '*') cur.wild = or(cur.wild ?? NO_FLAGS, pick(r));
+      else cur.spec = or(cur.spec ?? NO_FLAGS, pick(r));
+      perKey.set(key, cur);
     }
-    for (const [key, v] of perDept) {
+    for (const [key, v] of perKey) {
+      const flags = v.spec ?? v.wild;
+      if (!flags) continue;
       const page = key.slice(key.indexOf('|') + 1);
-      result.set(page, or(result.get(page) ?? NO_FLAGS, v.flags));
+      result.set(page, or(result.get(page) ?? NO_FLAGS, flags));
     }
   }
   for (const p of personal) result.set(p.page, or(result.get(p.page) ?? NO_FLAGS, pick(p)));

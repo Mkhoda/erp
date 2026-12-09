@@ -39,8 +39,12 @@ const UNIVERSAL_PAGES = [
 
 const ROLE_LABELS: Record<string, string> = {
   ADMIN: "مدیر ارشد", MANAGER: "مدیر", EXPERT: "کارشناس", USER: "کاربر", MANAGEMENT: "مدیریت",
+  // Positions inside a department (set per member in /dashboard/departments)
+  DEPUTY: "معاون", MEMBER: "عضو",
 };
-const CONFIGURABLE_ROLES = ["MANAGEMENT", "MANAGER", "EXPERT", "USER"] as const;
+// Columns of the matrix: global roles plus department positions. A grant on a position
+// applies to members holding that position in the department.
+const CONFIGURABLE_ROLES = ["MANAGEMENT", "MANAGER", "DEPUTY", "EXPERT", "MEMBER", "USER"] as const;
 type CRole = typeof CONFIGURABLE_ROLES[number];
 
 const ROLE_COLORS: Record<string, string> = {
@@ -54,7 +58,9 @@ type Flags = { canRead: boolean; canCreate: boolean; canWrite: boolean; canDelet
 type Matrix = Record<string, Record<CRole, Flags>>;
 
 const NONE: Flags = { canRead: false, canCreate: false, canWrite: false, canDelete: false };
-const emptyRow = (): Record<CRole, Flags> => ({ MANAGEMENT: { ...NONE }, MANAGER: { ...NONE }, EXPERT: { ...NONE }, USER: { ...NONE } });
+const emptyRow = (): Record<CRole, Flags> => ({
+  MANAGEMENT: { ...NONE }, MANAGER: { ...NONE }, DEPUTY: { ...NONE }, EXPERT: { ...NONE }, MEMBER: { ...NONE }, USER: { ...NONE },
+});
 
 // Pages whose API enforces actions separately (PageAccessGuard on the backend), and which
 // actions each one distinguishes. Every other page is a single view on/off switch.
