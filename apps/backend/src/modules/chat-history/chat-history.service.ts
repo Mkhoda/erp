@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AiSettingsService } from '../ai-settings/ai-settings.service';
 import { AiStreamService, Caps, ChatMsg, Part } from '../ai-settings/ai-stream.service';
 import { ChatFilesService } from './files/files.service';
+import { routeAuto } from './chat-router';
 
 const AUTO_EXTRACT_THRESHOLD = 12;  // extract memories when messages reach this
 const RECENT_WINDOW = 30;           // most recent messages sent verbatim with every request
@@ -520,7 +521,11 @@ ${text.substring(0, 3000)}`,
       conv.model = body.model.slice(0, 200);
       await this.prisma.conversation.update({ where: { id: conversationId }, data: { model: conv.model } });
     }
-    const provider = base.type === 'omni' && conv.model ? { ...base, model: conv.model } : base;
+    // "auto" (or unset) lets the message pick the OmniRoute combo; a model chosen by hand is kept as is.
+    // The conversation keeps "auto", so every turn is routed again.
+    const provider = base.type !== 'omni' ? base
+      : conv.model && conv.model !== 'auto' ? { ...base, model: conv.model }
+      : { ...base, model: routeAuto(body.content || '') };
     const caps = await this.streamSvc.capabilities(provider);
     const policy = await this.files.policy();
 
