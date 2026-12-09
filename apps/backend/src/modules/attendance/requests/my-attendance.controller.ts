@@ -73,6 +73,12 @@ export class MyAttendanceController {
     return this.requests.create(this.uid(req), body);
   }
 
+  // Group request: one change applied to several days of the current Jalali month.
+  @Post('requests/bulk')
+  createBulk(@Req() req: any, @Body() body: any) {
+    return this.requests.createBulk(this.uid(req), body);
+  }
+
   // Doctor's-note (or similar) image for a sick-leave request. Uploaded first,
   // separately from create() (which stays a plain JSON POST) — the returned
   // url is then passed back as `attachment` in the request body.

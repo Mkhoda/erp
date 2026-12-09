@@ -136,6 +136,11 @@ export default function MyAttendancePage() {
       return d.url as string;
     } catch { alert("خطا در آپلود عکس"); return null; }
   }
+  // Group request: selected work dates (YYYY-MM-DD). Only days of the CURRENT Jalali month are selectable.
+  const [selected, setSelected] = React.useState<Set<string>>(new Set());
+  const curJ = React.useMemo(() => currentJalali(), []);
+  const isCurMonthDay = (g: string) => { const p = toJalali(+g.slice(0, 4), +g.slice(5, 7), +g.slice(8, 10)); return p.jy === curJ.jYear && p.jm === curJ.jMonth; };
+  React.useEffect(() => { setSelected(new Set()); }, [jYear, jMonth, jDay]);
   const [detail, setDetail] = React.useState<any>(null);
   const [reqStatusFilter, setReqStatusFilter] = React.useState("ALL");
 
@@ -232,6 +237,16 @@ export default function MyAttendancePage() {
     } finally { setLeaveSending(false); }
   }
 
+  const canSelect = (r: any) => { const d = r.gregDate.slice(0, 10); return isCurMonthDay(d) && !pendingDates.has(d); };
+  function toggleSel(d: string) { setSelected(s => { const n = new Set(s); n.has(d) ? n.delete(d) : n.add(d); return n; }); }
+  function openBulkRequest() {
+    const dates = [...selected].sort();
+    const first = rows.find(r => r.gregDate.slice(0, 10) === dates[0]);
+    if (!first) return;
+    setReqForm({ kind: "FIX", fixIn: true, inTime: "", delIn: false, fixOut: true, outTime: "", delOut: false, description: "", attachment: "" });
+    setModal({ row: first, dates });
+  }
+
   function openRequest(row: any) {
     const hasIn = !!row.firstCheckIn, hasOut = !!row.lastCheckOut;
     setReqForm({
@@ -262,10 +277,14 @@ export default function MyAttendancePage() {
       hourlyMinutes = rangeMinutes(reqForm.leaveStart, reqForm.leaveEnd);
       if (hourlyMinutes == null) { alert("بازه زمانی مرخصی را کامل و درست انتخاب کنید"); return; }
     }
+    if (modal.dates && reqForm.kind === "FIX") {
+      const okIn = reqForm.fixIn && (reqForm.delIn || reqForm.inTime), okOut = reqForm.fixOut && (reqForm.delOut || reqForm.outTime);
+      if ((reqForm.fixIn && !okIn) || (reqForm.fixOut && !okOut) || (!reqForm.fixIn && !reqForm.fixOut)) { alert("ساعت ورود/خروج مورد نظر را مشخص کنید"); return; }
+    }
     setSending(true);
     try {
       const k = reqForm.kind;
-      const body: any = { date: modal.row.gregDate.slice(0, 10), description: reqForm.description };
+      const body: any = modal.dates ? { dates: modal.dates, description: reqForm.description } : { date: modal.row.gregDate.slice(0, 10), description: reqForm.description };
       if (k === "FIX") {
         const doIn = reqForm.fixIn, doOut = reqForm.fixOut;
         body.type = doIn && doOut ? "FULL_DAY_FIX" : doOut ? "CHECK_OUT_FIX" : "CHECK_IN_FIX";
@@ -276,8 +295,8 @@ export default function MyAttendancePage() {
       else if (k === "SICK_HOURLY") { body.type = "LEAVE"; body.leaveMinutes = hourlyMinutes; body.inTime = reqForm.leaveStart; body.outTime = reqForm.leaveEnd; body.isSickLeave = true; body.attachment = reqForm.attachment; }
       else if (k === "SICK_LEAVE") { body.type = "LEAVE"; body.targetStatus = "SICK_LEAVE"; body.isSickLeave = true; body.attachment = reqForm.attachment; }
       else { body.type = "LEAVE"; body.targetStatus = k; } // LEAVE | MISSION | REMOTE_WORK
-      const res = await fetch(`${API}/attendance/me/requests`, { method: "POST", headers: h, body: JSON.stringify(body) });
-      if (res.ok) { setModal(null); await load(); }
+      const res = await fetch(`${API}/attendance/me/requests${modal.dates ? "/bulk" : ""}`, { method: "POST", headers: h, body: JSON.stringify(body) });
+      if (res.ok) { setModal(null); setSelected(new Set()); await load(); }
       else { const e = await res.json().catch(() => ({})); alert(e.message || "خطا در ثبت درخواست"); }
     } finally { setSending(false); }
   }
@@ -380,23 +399,46 @@ export default function MyAttendancePage() {
         ) : null;
       })()}
 
+      {selected.size > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-blue-500/10 border border-blue-500/30 text-sm">
+          <span className="text-theme-primary">{faNum(selected.size)} روز انتخاب شده (فقط روزهای ماه جاری)</span>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setSelected(new Set())} className="btn-theme-secondary text-xs">لغو انتخاب</button>
+            <button onClick={openBulkRequest} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-xs">
+              <Send className="w-3.5 h-3.5" /> درخواست گروهی
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="bg-theme-card border border-theme rounded-xl overflow-hidden">
         {loading ? <div className="flex items-center justify-center h-56"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-center">
               <thead><tr className="text-theme-muted border-b border-theme bg-theme-secondary/30">
+                <th className="py-2 px-2 w-8">
+                  <input type="checkbox" title="انتخاب همه روزهای قابل درخواست"
+                    checked={(() => { const el = rows.filter(canSelect); return el.length > 0 && el.every(r => selected.has(r.gregDate.slice(0, 10))); })()}
+                    disabled={!rows.some(canSelect)}
+                    onChange={e => setSelected(e.target.checked ? new Set(rows.filter(canSelect).map(r => r.gregDate.slice(0, 10))) : new Set())} />
+                </th>
                 <th className="py-2 px-2 font-medium">تاریخ</th><th className="px-2 font-medium">ورود</th><th className="px-2 font-medium">خروج</th>
                 <th className="px-2 font-medium">کارکرد</th><th className="px-2 font-medium">تاخیر</th><th className="px-2 font-medium">تعجیل</th>
                 <th className="px-2 font-medium">کسری</th><th className="px-2 font-medium">مرخصی</th><th className="px-2 font-medium">اضافه‌کار</th><th className="px-2 font-medium">تعطیل‌کاری</th>
                 <th className="px-2 font-medium">وضعیت</th><th className="px-2 font-medium">درخواست</th><th className="px-2 font-medium">جزئیات</th>
               </tr></thead>
               <tbody>
-                {rows.length === 0 ? <tr><td colSpan={13} className="py-10 text-theme-muted">رکوردی نیست</td></tr> : rows.slice((page-1)*pageSize, page*pageSize).map(r => {
+                {rows.length === 0 ? <tr><td colSpan={14}className="py-10 text-theme-muted">رکوردی نیست</td></tr> : rows.slice((page-1)*pageSize, page*pageSize).map(r => {
                   const ls = liveStatus(r);
                   const needsResolve = (ls === "INCOMPLETE" || ls === "ABSENT");
                   const isPending = pendingDates.has(r.gregDate.slice(0, 10));
                   return (
                     <tr key={r.id} className={`border-b border-theme/40 ${needsResolve && !isPending ? "bg-orange-500/5" : ""}`}>
+                      <td className="px-2">
+                        <input type="checkbox" disabled={!canSelect(r)} checked={selected.has(r.gregDate.slice(0, 10))}
+                          title={canSelect(r) ? "انتخاب برای درخواست گروهی" : "فقط روزهای ماه جاری و بدون درخواست باز قابل انتخاب‌اند"}
+                          onChange={() => toggleSel(r.gregDate.slice(0, 10))} />
+                      </td>
                       <td className="py-1.5 px-2">
                         <div className="text-theme-primary text-xs" dir="ltr">{faDate(r.gregDate)}</div>
                         <div className="text-[10px] text-theme-muted">{faDOW(r.gregDate)}</div>
@@ -560,8 +602,8 @@ export default function MyAttendancePage() {
       <Modal
         open={!!modal}
         onClose={() => setModal(null)}
-        title={modal ? `درخواست برای ${faDate(modal.row.gregDate)}` : ""}
-        subtitle={modal ? `وضعیت فعلی: ${STATUS_FA[modal.row.status] || modal.row.status} · ورود ${faTime(modal.row.firstCheckIn)} · خروج ${faTime(modal.row.lastCheckOut)}` : undefined}
+        title={modal ? (modal.dates ? `درخواست گروهی برای ${faNum(modal.dates.length)} روز` : `درخواست برای ${faDate(modal.row.gregDate)}`) : ""}
+        subtitle={modal?.dates ? "همین تغییر برای همه‌ی روزهای انتخابی ثبت می‌شود (برای هر روز یک درخواست)" : modal ? `وضعیت فعلی: ${STATUS_FA[modal.row.status] || modal.row.status} · ورود ${faTime(modal.row.firstCheckIn)} · خروج ${faTime(modal.row.lastCheckOut)}` : undefined}
         size="md"
         footer={modal && (
           <div className="flex items-center justify-end gap-2">
