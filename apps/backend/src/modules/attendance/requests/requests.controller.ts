@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../auth/jwt.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles } from '../../auth/roles.decorator';
@@ -39,8 +39,19 @@ export class RequestsController {
   @Page('/dashboard/attendance/approvals')
   @UseGuards(PagePermissionGuard)
   @Roles('ADMIN', 'MANAGER')
-  decide(@Req() req: any, @Param('id') id: string, @Body() body: { decision: 'APPROVE' | 'REJECT'; note?: string }) {
-    return this.requests.decide(id, body.decision, req.user.userId, body.note);
+  decide(@Req() req: any, @Param('id') id: string, @Body() body: { decision: 'APPROVE' | 'REJECT'; note?: string; force?: boolean }) {
+    return this.requests.decide(id, body.decision, req.user.userId, body.note, !!body.force && req.user.role === 'ADMIN');
+  }
+
+  // Decide a hand-picked set / day range of requests in one go (per-request results come back).
+  @Patch('requests/decision-bulk')
+  @Page('/dashboard/attendance/approvals')
+  @UseGuards(PagePermissionGuard)
+  @Roles('ADMIN', 'MANAGER')
+  async decideBulk(@Req() req: any, @Body() body: { ids: string[]; decision: 'APPROVE' | 'REJECT'; note?: string; force?: boolean }) {
+    const ids = Array.isArray(body?.ids) ? body.ids.map(String) : [];
+    if (!ids.length) throw new BadRequestException('درخواستی انتخاب نشده است');
+    return this.requests.decideMany(ids, body.decision, req.user.userId, await resolveDeptScope(this.prisma, req.user), body.note, !!body.force && req.user.role === 'ADMIN');
   }
 
   // Editing a day from the records page's detail modal — needs the page's "ویرایش" flag.

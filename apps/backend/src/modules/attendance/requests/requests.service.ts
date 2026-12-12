@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { RecomputeService } from '../engine/recompute.service';
+import { RecordsService } from '../records/records.service';
 import { parseWorkDate } from '../scope.util';
 import { TEHRAN_OFFSET_MIN, toJalaliParts, workDateOf } from '../engine/jalali.util';
 
@@ -25,6 +26,7 @@ export class RequestsService {
   constructor(
     private prisma: PrismaService,
     private recompute: RecomputeService,
+    private records: RecordsService,
   ) {}
 
   // ── Employee self-service ──────────────────────────────────────────────
@@ -54,6 +56,7 @@ export class RequestsService {
 
   async create(userId: string, dto: any) {
     const data = this.buildRequestData(userId, dto, dto.date);
+    if (data.isSickLeave) await this.assertSickDeadline(userId, [data.gregDate]);
     // One open request per day.
     const existing = await this.prisma.attendanceRequest.findFirst({
       where: { userId, gregDate: data.gregDate, status: 'PENDING' },
@@ -79,6 +82,7 @@ export class RequestsService {
       }
       return this.buildRequestData(userId, dto, date);
     });
+    if (rows[0]?.isSickLeave) await this.assertSickDeadline(userId, rows.map((r) => r.gregDate));
     const pending = await this.prisma.attendanceRequest.count({
       where: { userId, status: 'PENDING', gregDate: { in: rows.map(r => r.gregDate) } },
     });
@@ -121,13 +125,42 @@ export class RequestsService {
     });
   }
 
+  // The work schedule that applies to a user (own group, else the default one).
+  private async scheduleOf(userId: string) {
+    const rule = await this.prisma.userAttendanceRule.findUnique({ where: { userId }, select: { scheduleId: true } });
+    const own = rule?.scheduleId ? await this.prisma.workSchedule.findUnique({ where: { id: rule.scheduleId } }) : null;
+    return own ?? this.prisma.workSchedule.findFirst({ where: { OR: [{ isDefault: true }, { name: 'default' }] }, orderBy: { isDefault: 'desc' } });
+  }
+
+  // Sick leave must be filed within `sickRequestDeadlineDays` of the sick day (group setting; null = no limit).
+  private async assertSickDeadline(userId: string, gregDates: Date[]) {
+    const n = (await this.scheduleOf(userId))?.sickRequestDeadlineDays;
+    if (n == null) return;
+    const today = workDateOf(new Date()).getTime();
+    if (gregDates.some((d) => today - d.getTime() > n * 86_400_000)) {
+      throw new BadRequestException(`مهلت ثبت درخواست استعلاجی (${n} روز پس از روز استعلاجی) گذشته است`);
+    }
+  }
+
+  // Sick-leave approvals must fit the person's remaining sick balance (admins may force past it).
+  private async assertSickCapacity(req: any, force: boolean) {
+    if (!req.isSickLeave || force) return;
+    const sched = await this.scheduleOf(req.userId);
+    const daily = sched?.dailyMinutes ?? 500;
+    const need = req.targetStatus === 'SICK_LEAVE' ? daily : req.leaveMinutes ?? 0;
+    if (!need) return;
+    const bal = await this.records.leaveBalance(req.userId, toJalaliParts(req.gregDate).jYear);
+    if (bal.sickRemainingMinutes < need) {
+      throw new BadRequestException(`ظرفیت مرخصی استعلاجی کافی نیست (مانده ${bal.sickRemainingDays} روز از ${bal.sickEntitlement} روز)`);
+    }
+  }
+
   // Approve → materialize an AttendanceOverride (survives every recompute) and
   // rebuild that day. Reject → just close the request.
-  async decide(id: string, decision: 'APPROVE' | 'REJECT', deciderId: string, note?: string) {
-    const req = await this.prisma.attendanceRequest.findUnique({ where: { id } });
-    if (!req) throw new NotFoundException('درخواست یافت نشد');
-
+  private async decideOne(req: any, decision: 'APPROVE' | 'REJECT', deciderId: string, note?: string, force = false) {
+    if (req.status !== 'PENDING') throw new ConflictException('این درخواست قبلاً بررسی شده است');
     if (decision === 'APPROVE') {
+      await this.assertSickCapacity(req, force);
       await this.prisma.attendanceOverride.create({
         data: {
           userId: req.userId,
@@ -148,9 +181,8 @@ export class RequestsService {
       // Neighbours too: an override can start or end an overnight shift that spans midnight.
       await this.recompute.recomputeDays(RecomputeService.withNeighbors([{ userId: req.userId, gregDate: req.gregDate }], 1, 1)).catch(() => undefined);
     }
-
     return this.prisma.attendanceRequest.update({
-      where: { id },
+      where: { id: req.id },
       data: {
         status: decision === 'APPROVE' ? 'APPROVED' : 'REJECTED',
         hrById: deciderId,
@@ -158,6 +190,30 @@ export class RequestsService {
         decisionNote: note || null,
       },
     });
+  }
+
+  async decide(id: string, decision: 'APPROVE' | 'REJECT', deciderId: string, note?: string, force = false) {
+    const req = await this.prisma.attendanceRequest.findUnique({ where: { id } });
+    if (!req) throw new NotFoundException('درخواست یافت نشد');
+    return this.decideOne(req, decision, deciderId, note, force);
+  }
+
+  // Decide several requests at once (a day range, or any hand-picked set). Oldest day first, so each
+  // approved sick day is already counted when the next one is checked against the balance. Every
+  // request gets its own result — a day that doesn't fit the balance is reported, the rest still go through.
+  async decideMany(ids: string[], decision: 'APPROVE' | 'REJECT', deciderId: string, scopeDeptIds: string[] | undefined, note?: string, force = false) {
+    const where: any = { id: { in: ids.slice(0, 500) } };
+    if (scopeDeptIds && scopeDeptIds.length) {
+      where.user = { OR: [{ departmentId: { in: scopeDeptIds } }, { userDepartments: { some: { departmentId: { in: scopeDeptIds } } } }] };
+    }
+    const reqs = await this.prisma.attendanceRequest.findMany({ where, orderBy: [{ userId: 'asc' }, { gregDate: 'asc' }] });
+    const found = new Set(reqs.map((r) => r.id));
+    const results: Array<{ id: string; ok: boolean; error?: string }> = ids.filter((i) => !found.has(i)).map((i) => ({ id: i, ok: false, error: 'درخواست یافت نشد' }));
+    for (const r of reqs) {
+      try { await this.decideOne(r, decision, deciderId, note, force); results.push({ id: r.id, ok: true }); }
+      catch (e: any) { results.push({ id: r.id, ok: false, error: e?.message || 'خطا' }); }
+    }
+    return { ok: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok).length, results };
   }
 
   // Direct admin edit on the records page — creates an override immediately.

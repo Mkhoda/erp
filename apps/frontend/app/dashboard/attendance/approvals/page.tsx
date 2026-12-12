@@ -33,6 +33,10 @@ export default function ApprovalsPage() {
   const [busy, setBusy] = React.useState<string | null>(null);
   const [sel, setSel] = React.useState<any>(null); // { req, day }
   const [note, setNote] = React.useState("");
+  const [force, setForce] = React.useState(false); // admin: approve sick leave even past the balance
+  const [picked, setPicked] = React.useState<Set<string>>(new Set());
+  const [bulkMsg, setBulkMsg] = React.useState<string[]>([]);
+  React.useEffect(() => { setPicked(new Set()); }, [statusF, sickOnly, attF]);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -88,7 +92,7 @@ export default function ApprovalsPage() {
   }, [rows, search, typeF, sortK, sortDir, dateFrom, dateTo, sickOnly]);
 
   async function openRow(q: any) {
-    setNote(""); setSel({ req: q, day: null });
+    setNote(""); setForce(false); setSel({ req: q, day: null });
     const date = q.gregDate.slice(0, 10);
     const d = await fetch(`${API}/attendance/records/day?userId=${q.userId}&date=${date}`, { headers: h }).then(r => r.ok ? r.json() : null).catch(() => null);
     setSel({ req: q, day: d?.day || null });
@@ -97,8 +101,30 @@ export default function ApprovalsPage() {
   async function decide(id: string, decision: "APPROVE" | "REJECT") {
     setBusy(id);
     try {
-      await fetch(`${API}/attendance/requests/${id}/decision`, { method: "PATCH", headers: h, body: JSON.stringify({ decision, note: note || undefined }) });
+      const res = await fetch(`${API}/attendance/requests/${id}/decision`, { method: "PATCH", headers: h, body: JSON.stringify({ decision, note: note || undefined, force: force || undefined }) });
+      if (!res.ok) { const e = await res.json().catch(() => ({})); alert(e.message || "خطا در ثبت تصمیم"); return; }
       setSel(null);
+      await load();
+    } finally { setBusy(null); }
+  }
+
+  // Range / multi-select decision: every pending request currently listed (so the date range, search and
+  // type filters above define the range) or just the ticked rows.
+  const pendingShown = filteredRows.filter(q => q.status === "PENDING");
+  const toggle = (id: string) => setPicked(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  async function decideBulk(decision: "APPROVE" | "REJECT") {
+    const ids = [...picked];
+    if (!ids.length) return;
+    if (!confirm(`${decision === "APPROVE" ? "تایید" : "رد"} ${ids.length.toLocaleString("fa-IR")} درخواست؟`)) return;
+    setBusy("bulk"); setBulkMsg([]);
+    try {
+      const res = await fetch(`${API}/attendance/requests/decision-bulk`, { method: "PATCH", headers: h, body: JSON.stringify({ ids, decision, note: note || undefined, force: force || undefined }) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) { alert(d.message || "خطا در ثبت تصمیم گروهی"); return; }
+      const byId = new Map(rows.map(q => [q.id, q]));
+      setBulkMsg([`${(d.ok || 0).toLocaleString("fa-IR")} درخواست ثبت شد${d.failed ? ` — ${d.failed.toLocaleString("fa-IR")} مورد انجام نشد:` : "."}`,
+        ...(d.results || []).filter((r: any) => !r.ok).map((r: any) => { const q = byId.get(r.id); return `${q?.user ? q.user.firstName + " " + q.user.lastName : ""} ${q ? faDate(q.gregDate) : ""}: ${r.error}`; })]);
+      setPicked(new Set());
       await load();
     } finally { setBusy(null); }
   }
@@ -146,11 +172,31 @@ export default function ApprovalsPage() {
         </div>
       </div>
 
+      {statusF === "PENDING" && pendingShown.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-500/10 border border-blue-500/30 text-sm">
+          <button onClick={() => setPicked(new Set(pendingShown.map(q => q.id)))} className="text-xs px-3 py-1.5 rounded-lg bg-theme-secondary border border-theme text-theme-primary">انتخاب همه‌ی {pendingShown.length.toLocaleString("fa-IR")} درخواست (بازه‌ی فیلترشده)</button>
+          {picked.size > 0 && <>
+            <span className="text-theme-primary">{picked.size.toLocaleString("fa-IR")} انتخاب‌شده</span>
+            <input value={note} onChange={e => setNote(e.target.value)} placeholder="یادداشت (اختیاری)" className="input-theme text-xs !w-44" />
+            <label className="flex items-center gap-1 text-xs text-theme-muted cursor-pointer" title="فقط مدیر ارشد"><input type="checkbox" checked={force} onChange={e => setForce(e.target.checked)} /> تایید استعلاجی حتی بدون ظرفیت</label>
+            <button onClick={() => setPicked(new Set())} className="text-xs text-theme-muted hover:underline mr-auto">لغو انتخاب</button>
+            <button onClick={() => decideBulk("REJECT")} disabled={busy === "bulk"} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs disabled:opacity-50"><XCircle className="w-3.5 h-3.5" /> رد انتخاب‌شده‌ها</button>
+            <button onClick={() => decideBulk("APPROVE")} disabled={busy === "bulk"} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs disabled:opacity-50">{busy === "bulk" ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />} تایید انتخاب‌شده‌ها</button>
+          </>}
+        </div>
+      )}
+      {bulkMsg.length > 0 && (
+        <div className="px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-theme-primary space-y-0.5">
+          {bulkMsg.map((m, i) => <div key={i}>{m}</div>)}
+        </div>
+      )}
+
       <div className="bg-theme-card border border-theme rounded-xl overflow-hidden">
         {loading ? <div className="flex items-center justify-center h-56"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-center">
               <thead><tr className="text-theme-muted border-b border-theme bg-theme-secondary/30">
+                <th className="py-2 px-2 w-8"><input type="checkbox" disabled={statusF !== "PENDING" || !pendingShown.length} checked={pendingShown.length > 0 && pendingShown.every(q => picked.has(q.id))} onChange={e => setPicked(e.target.checked ? new Set(pendingShown.map(q => q.id)) : new Set())} /></th>
                 <th className="py-2 px-2 font-medium cursor-pointer hover:text-theme-primary" onClick={() => thSort("name")}>کارمند{arrow("name")}</th>
                 <th className="px-2 font-medium cursor-pointer hover:text-theme-primary" onClick={() => thSort("date")}>تاریخ{arrow("date")}</th>
                 <th className="px-2 font-medium cursor-pointer hover:text-theme-primary" onClick={() => thSort("type")}>نوع{arrow("type")}</th>
@@ -159,8 +205,9 @@ export default function ApprovalsPage() {
                 <th className="px-2 font-medium">اقدام</th>
               </tr></thead>
               <tbody>
-                {filteredRows.length === 0 ? <tr><td colSpan={9} className="py-10 text-theme-muted">درخواستی نیست</td></tr> : filteredRows.map(q => (
+                {filteredRows.length === 0 ? <tr><td colSpan={10} className="py-10 text-theme-muted">درخواستی نیست</td></tr> : filteredRows.map(q => (
                   <tr key={q.id} onClick={() => openRow(q)} className="border-b border-theme/40 hover:bg-theme-hover cursor-pointer">
+                    <td className="px-2" onClick={e => e.stopPropagation()}><input type="checkbox" disabled={q.status !== "PENDING"} checked={picked.has(q.id)} onChange={() => toggle(q.id)} /></td>
                     <td className="py-1.5 px-2 text-theme-primary whitespace-nowrap">{q.user ? `${q.user.firstName} ${q.user.lastName}` : "—"}</td>
                     <td className="px-2 text-theme-muted" dir="ltr">{faDate(q.gregDate)}</td>
                     <td className="px-2 text-theme-muted">{reqTypeLabel(q)}</td>
@@ -233,9 +280,10 @@ export default function ApprovalsPage() {
               </div>
             )}
             {sel.req.status === "PENDING" ? (
-              <div>
+              <div className="space-y-2">
                 <label className="block mb-1 text-theme-secondary text-xs">یادداشت تصمیم (اختیاری)</label>
                 <input value={note} onChange={e => setNote(e.target.value)} className="input-theme text-sm" placeholder="مثلاً تایید شد / مدرک ناقص" />
+                {sel.req.isSickLeave && <label className="flex items-center gap-1.5 text-xs text-theme-muted cursor-pointer"><input type="checkbox" checked={force} onChange={e => setForce(e.target.checked)} /> تایید حتی در صورت نبود ظرفیت استعلاجی (فقط مدیر ارشد)</label>}
               </div>
             ) : (
               <div className="text-sm text-theme-muted">این درخواست قبلاً {REQ_STATUS_FA[sel.req.status]} است{sel.req.decisionNote ? ` — ${sel.req.decisionNote}` : ""}.</div>

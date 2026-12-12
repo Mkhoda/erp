@@ -34,6 +34,8 @@ export class SchedulesService {
     const data: any = {};
     for (const k of this.STR) if (k in dto) data[k] = dto[k] || null;
     for (const k of this.INT) if (k in dto && dto[k] != null && dto[k] !== '') data[k] = Math.round(+dto[k]);
+    // Sick-request deadline (days after the sick day); blank = no deadline.
+    if ('sickRequestDeadlineDays' in dto) data.sickRequestDeadlineDays = dto.sickRequestDeadlineDays == null || dto.sickRequestDeadlineDays === '' ? null : Math.max(0, Math.round(+dto.sickRequestDeadlineDays));
     if ('flexEnabled' in dto) data.flexEnabled = !!dto.flexEnabled;
     if ('deficitToLeaveEnabled' in dto) data.deficitToLeaveEnabled = !!dto.deficitToLeaveEnabled;
     if ('absentToLeaveEnabled' in dto) data.absentToLeaveEnabled = !!dto.absentToLeaveEnabled;
