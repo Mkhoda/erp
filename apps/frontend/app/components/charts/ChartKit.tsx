@@ -37,6 +37,22 @@ export function useChartTheme() {
   return { series: dark ? SERIES_DARK : SERIES_LIGHT, ink: dark ? INK.dark : INK.light };
 }
 
+// Bar shapes with explicit corner rounding. recharts mirrors `radius` for negative widths (our reversed RTL
+// axes), which left the rounded end on the baseline instead of the tip — so the path is drawn by hand.
+function TipLeftBar({ x, y, width, height, fill }: any) {
+  const w = Math.abs(width), h = Math.abs(height);
+  if (!(w > 0) || !(h > 0)) return null;
+  const x0 = Math.min(x, x + width), r = Math.min(4, w / 2, h / 2);
+  return <path d={`M${x0 + w},${y} H${x0 + r} Q${x0},${y} ${x0},${y + r} V${y + h - r} Q${x0},${y + h} ${x0 + r},${y + h} H${x0 + w} Z`} fill={fill} />;
+}
+// Stacked column segment: only the topmost visible segment of a day gets rounded top corners.
+function StackSeg({ x, y, width, height, fill, stroke, strokeWidth, round }: any) {
+  const w = Math.abs(width), h = Math.abs(height);
+  if (!(w > 0) || !(h > 0)) return null;
+  const r = round ? Math.min(4, w / 2, h) : 0;
+  return <path d={`M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h} Z`} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
+}
+
 // ═════════════════════════════ Building blocks ═════════════════════════════
 
 export function Tile({ label, value, sub, icon: Icon }: { label: string; value: string; sub?: string; icon?: any }) {
@@ -112,7 +128,7 @@ export function HBars({ data, valueLabel, fmt, limit = 10 }: { data: { name: str
           <XAxis type="number" reversed tick={{ fill: ink.muted, fontSize: 11 }} tickFormatter={v => faNum(v)} axisLine={{ stroke: ink.axis }} tickLine={false} />
           <YAxis type="category" dataKey="name" orientation="right" width={96} tick={{ fill: ink.text, fontSize: 10 }} axisLine={{ stroke: ink.axis }} tickLine={false} />
           <Tooltip cursor={{ fill: ink.grid, opacity: 0.4 }} content={<TooltipBox fmt={fmt} />} />
-          <Bar dataKey="value" name={valueLabel} fill={series[0]} radius={[4, 0, 0, 4]} maxBarSize={18} />
+          <Bar dataKey="value" name={valueLabel} fill={series[0]} shape={<TipLeftBar />} maxBarSize={18} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -133,7 +149,7 @@ export function DailyStack({ data, series: defs, height = 240, xFormat = faDay }
           <Legend wrapperStyle={{ fontSize: 11, direction: "rtl" }} />
           {defs.map((s, i) => (
             <Bar key={s.key} dataKey={s.key} name={s.label} stackId="a" fill={series[i]} stroke={ink.surface} strokeWidth={1}
-              radius={i === defs.length - 1 ? [4, 4, 0, 0] : 0} maxBarSize={22} />
+              shape={(p: any) => <StackSeg {...p} round={defs.slice(i + 1).every(d => !(p.payload?.[d.key] > 0))} />} maxBarSize={22} />
           ))}
         </BarChart>
       </ResponsiveContainer>
