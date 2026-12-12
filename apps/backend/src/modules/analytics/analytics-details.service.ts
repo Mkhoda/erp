@@ -280,7 +280,7 @@ export class AnalyticsDetailsService {
     const search = this.text(q);
     const roles = csv(q.role, Role);
     const online = new Date(Date.now() - 15 * 60_000);
-    const only = await this.analytics.filteredUserIds(q);
+    const only = await this.analytics.filteredUserIds(q, true);
     const users = await this.prisma.user.findMany({
       where: {
         AND: [

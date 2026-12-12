@@ -44,7 +44,8 @@ export class RecordsService {
     if (f.status) where.status = f.status as any;
 
     // Department conditions: explicit filter AND/OR the manager's enforced scope.
-    const conds: Prisma.UserWhereInput[] = [];
+    // Disabled users never appear in records/reports.
+    const conds: Prisma.UserWhereInput[] = [{ disabled: false }];
     if (f.departmentId) {
       conds.push({
         OR: [
@@ -61,7 +62,7 @@ export class RecordsService {
         ],
       });
     }
-    if (conds.length) where.user = { AND: conds };
+    where.user = { AND: conds };
     return where;
   }
 
@@ -124,7 +125,8 @@ export class RecordsService {
     if (f.jMonths?.length) where.jMonth = { in: f.jMonths };
     if (f.userIds?.length) where.userId = { in: f.userIds };
 
-    const conds: Prisma.UserWhereInput[] = [];
+    // Disabled users never appear in records/reports.
+    const conds: Prisma.UserWhereInput[] = [{ disabled: false }];
     if (f.departmentId) {
       conds.push({
         OR: [
@@ -141,7 +143,7 @@ export class RecordsService {
         ],
       });
     }
-    if (conds.length) where.user = { AND: conds };
+    where.user = { AND: conds };
     return where;
   }
 

@@ -40,11 +40,18 @@ export class AnalyticsService {
 
   async filters() {
     const name = { select: { id: true, name: true }, orderBy: { name: 'asc' as const } };
-    const [types, categories, owners, assignees] = await Promise.all([
+    const [types, categories, owners, assignees, groups, rules] = await Promise.all([
       this.prisma.assetType.findMany(name), this.prisma.assetCategory.findMany(name), this.prisma.assetOwner.findMany(name),
       this.prisma.user.findMany({ where: { disabled: false, ticketsAssigned: { some: {} } }, select: { id: true, firstName: true, lastName: true }, orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }] }),
+      this.prisma.workSchedule.findMany({ select: { id: true, name: true, isDefault: true }, orderBy: [{ isDefault: 'desc' }, { name: 'asc' }] }),
+      this.prisma.user.findMany({ where: { disabled: false }, select: { attendanceRule: { select: { scheduleId: true } } } }),
     ]);
-    return { assetTypes: types, assetCategories: categories, assetOwners: owners, ticketAssignees: assignees.map((u) => ({ id: u.id, name: `${u.firstName} ${u.lastName}` })) };
+    // Active people per work-rule group; the default group also owns people with no group of their own.
+    const defaultId = groups.find((g) => g.isDefault)?.id;
+    const perGroup = new Map<string, number>();
+    for (const u of rules) { const id = u.attendanceRule?.scheduleId ?? defaultId; if (id) perGroup.set(id, (perGroup.get(id) ?? 0) + 1); }
+    const scheduleGroups = groups.map((g) => ({ id: g.id, name: g.name, isDefault: g.isDefault, count: perGroup.get(g.id) ?? 0 }));
+    return { scheduleGroups, assetTypes: types, assetCategories: categories, assetOwners: owners, ticketAssignees: assignees.map((u) => ({ id: u.id, name: `${u.firstName} ${u.lastName}` })) };
   }
 
   private async deptNames(ids: (string | null)[]) {
@@ -65,12 +72,13 @@ export class AnalyticsService {
    * comma separated; the default group also matches people with no group), a department, one person.
    * Returns null when nothing is filtered.
    */
-  async filteredUserIds(q: any): Promise<Set<string> | null> {
+  async filteredUserIds(q: any, includeDisabled = false): Promise<Set<string> | null> {
     const scheduleIds = String(q?.scheduleIds || '').split(',').filter(Boolean);
     const departmentId = q?.departmentId || null;
     const userId = q?.userId || null;
-    if (!scheduleIds.length && !departmentId && !userId) return null;
-    const and: any[] = [];
+    if (includeDisabled && !scheduleIds.length && !departmentId && !userId) return null;
+    // Disabled users are excluded from every dashboard figure (unless the caller lists them on purpose).
+    const and: any[] = includeDisabled ? [] : [{ disabled: false }];
     if (scheduleIds.length) {
       const defaults = await this.prisma.workSchedule.findMany({ where: { id: { in: scheduleIds }, isDefault: true }, select: { id: true } });
       const or: any[] = [{ attendanceRule: { scheduleId: { in: scheduleIds } } }];
@@ -113,7 +121,7 @@ export class AnalyticsService {
       this.prisma.asset.aggregate({ _sum: { cost: true } }),
       this.prisma.ticket.count({ where: { status: { in: [...OPEN_TICKET] as any } } }),
       this.prisma.ticket.count({ where: { status: { in: [...OPEN_TICKET] as any }, dueAt: { lt: new Date() } } }),
-      this.prisma.attendanceRequest.count({ where: { status: 'PENDING' } }),
+      this.prisma.attendanceRequest.count({ where: { status: 'PENDING', user: { disabled: false } } }),
       this.prisma.session.count({ where: { isRevoked: false, lastSeenAt: { gte: new Date(now - 15 * 60_000) } } }),
       this.prisma.notification.count({ where: { isRead: false } }),
     ]);
@@ -162,14 +170,14 @@ export class AnalyticsService {
       }),
       this.prisma.attendanceRequest.groupBy({ by: ['type', 'status'], where: { createdAt: p.instants, ...(only ? { userId: { in: [...only] } } : {}) }, _count: true }),
     ]);
-    const [todayRows, activeUsers, incompleteOpen, hourly] = await Promise.all([
+    const [todayRows, activeUsers, latestRequests, hourly] = await Promise.all([
       this.prisma.attendanceDay.findMany({ where: { gregDate: today, ...(only ? { userId: { in: [...only] } } : {}) }, select: { status: true, firstCheckIn: true, lastCheckOut: true } }),
       this.prisma.user.count({ where: { disabled: false, attendanceCardNo: { not: null }, ...(only ? { id: { in: [...only] } } : {}) } }),
-      // Incomplete days that are over (not today) — need a manual fix.
-      this.prisma.attendanceDay.findMany({
-        where: { ...where, status: 'INCOMPLETE', gregDate: { gte: p.start, lt: new Date(Math.min(p.endExcl.getTime(), today.getTime())) } },
-        select: { userId: true, gregDate: true, firstCheckIn: true, lastCheckOut: true },
-        orderBy: { gregDate: 'desc' }, take: 50,
+      // Newest attendance requests (any status) of the filtered people.
+      this.prisma.attendanceRequest.findMany({
+        where: { userId: { in: [...(only ?? [])] } },
+        select: { id: true, userId: true, type: true, status: true, gregDate: true, targetStatus: true, leaveMinutes: true, isSickLeave: true, createdAt: true },
+        orderBy: { createdAt: 'desc' }, take: 10,
       }),
       this.hourlyIds(),
     ]);
@@ -209,7 +217,7 @@ export class AnalyticsService {
     const top = (k: keyof (typeof people)[number], includeHourly = false) => [...people]
       .filter((x) => (x[k] as number) > 0 && (includeHourly || !hourly.has(x.userId)))
       .sort((a, b) => (b[k] as number) - (a[k] as number)).slice(0, 10);
-    const incNames = await this.userNames([...new Set(incompleteOpen.map((r) => r.userId))]);
+    const reqNames = await this.userNames([...new Set(latestRequests.map((r) => r.userId))]);
 
     // Per department (primary department of each user).
     const deptAgg = new Map<string, { department: string; people: number; workedMinutes: number; overtimeMinutes: number; delayMinutes: number; deficitMinutes: number }>();
@@ -230,10 +238,40 @@ export class AnalyticsService {
       topOvertime: top('overtimeMinutes'), topDelay: top('delayMinutes'), topDeficit: top('deficitMinutes'), topRemote: top('remoteMinutes'),
       topWorked: top('workedMinutes', true),
       today: { date: isoDate(today), statuses: todayStatus, working, present: presentToday, activeUsers, attendancePct: activeUsers ? Math.round((presentToday / activeUsers) * 100) : null },
-      incompleteOpen: incompleteOpen.map((r) => ({ userId: r.userId, ...(incNames.get(r.userId) ?? { name: '—', department: null }), date: isoDate(r.gregDate), firstCheckIn: r.firstCheckIn, lastCheckOut: r.lastCheckOut })),
+      latestRequests: latestRequests.map((r) => ({ id: r.id, userId: r.userId, ...(reqNames.get(r.userId) ?? { name: '—', department: null }), type: r.type, status: r.status, targetStatus: r.targetStatus, leaveMinutes: r.leaveMinutes, isSickLeave: r.isSickLeave, date: isoDate(r.gregDate), createdAt: r.createdAt })),
       byDepartment: [...deptAgg.values()].sort((a, b) => b.workedMinutes - a.workedMinutes),
       requests: requests.map((r) => ({ type: r.type, status: r.status, count: r._count })),
     };
+  }
+
+  // ── حضور لحظه‌ای (نمای امروز) ───────────────────────────────────────────────
+  // One row per active person with an attendance card: who is in right now, who left, who is away.
+  async attendanceLive(q: any) {
+    const only = await this.filteredUserIds(q);
+    const today = workDateOf(new Date());
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: [...(only ?? [])] }, attendanceCardNo: { not: null } },
+      select: { id: true, firstName: true, lastName: true, department: { select: { name: true } }, attendanceRule: { select: { employeeType: true, schedule: { select: { name: true } } } } },
+    });
+    const days = await this.prisma.attendanceDay.findMany({
+      where: { gregDate: today, userId: { in: users.map((u) => u.id) } },
+      select: { userId: true, status: true, firstCheckIn: true, lastCheckOut: true, workedMinutes: true, delayMinutes: true },
+    });
+    const byUser = new Map(days.map((d) => [d.userId, d]));
+    const rows = users.map((u) => {
+      const d = byUser.get(u.id);
+      // WORKING = checked in, not out yet; NONE = no record today.
+      const state = !d ? 'NONE' : d.status === 'INCOMPLETE' && d.firstCheckIn && !d.lastCheckOut ? 'WORKING' : d.status;
+      return {
+        userId: u.id, name: `${u.firstName} ${u.lastName}`, department: u.department?.name ?? null, group: u.attendanceRule?.schedule?.name ?? null,
+        state, firstCheckIn: d?.firstCheckIn ?? null, lastCheckOut: d?.lastCheckOut ?? null, workedMinutes: d?.workedMinutes ?? 0, delayMinutes: d?.delayMinutes ?? 0,
+      };
+    });
+    const rank = (s: string) => (s === 'WORKING' ? 0 : s === 'NONE' ? 9 : 5);
+    rows.sort((a, b) => rank(a.state) - rank(b.state) || (a.firstCheckIn?.getTime() ?? 0) - (b.firstCheckIn?.getTime() ?? 0) || a.name.localeCompare(b.name, 'fa'));
+    const counts: Record<string, number> = {};
+    for (const r of rows) counts[r.state] = (counts[r.state] ?? 0) + 1;
+    return { date: isoDate(today), total: rows.length, counts, rows };
   }
 
   /** Same counters as WorkLogService.adminDays().summary, for an already-filtered set of rows. */

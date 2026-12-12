@@ -5,7 +5,7 @@ import {
   toFa, faNum, hrs, fmtH, money, pct, faDay, useChartTheme, Tile, ChartCard, TooltipBox, HBars, DailyStack, DailyLines,
 } from "../../components/charts/ChartKit";
 import {
-  PieChart, Loader2, Users, TableProperties, Fingerprint, Boxes, ListTodo, Ticket, Activity, RefreshCw,
+  PieChart, Loader2, Check, Plus, Users, TableProperties, Fingerprint, Boxes, ListTodo, Ticket, Activity, RefreshCw,
 } from "lucide-react";
 import { pageTitle } from "../../../lib/branding";
 import DateRangeFilter, { presetRange, type DateRange } from "../../components/ui/DateRangeFilter";
@@ -57,26 +57,31 @@ export default function AnalyticsPage() {
   const curRange = tab === "assets" ? assetRange : range ?? presetRange(DEFAULT_RANGE[tab]);
   const [detailsOpen, setDetailsOpen] = React.useState(false);
   const set = (k: string, v: string) => setFilters(f => ({ ...f, [k]: v }));
-  const groupIds = (filters.scheduleIds || "").split(",").filter(Boolean);
 
-  const [groups, setGroups] = React.useState<Array<{ id: string; name: string; isDefault: boolean }>>([]);
   const [departments, setDepartments] = React.useState<Array<{ id: string; name: string }>>([]);
   const [people, setPeople] = React.useState<Array<{ id: string; name: string }>>([]);
   const [opts, setOpts] = React.useState<any>({});
+  const [optsReady, setOptsReady] = React.useState(false);
+  // Work-rule group tags. null = untouched → default: every group except امریه (new groups join automatically).
+  const [groupSel, setGroupSel] = React.useState<string[] | null>(null);
   React.useEffect(() => {
     const h = { Authorization: `Bearer ${localStorage.getItem("token")}` };
     const get = (u: string, f: (d: any) => void) => fetch(`${API}${u}`, { headers: h }).then(r => r.ok ? r.json() : null).then(d => { if (d) f(d); }).catch(() => {});
-    get("/attendance/schedules-lite", d => setGroups(Array.isArray(d) ? d : []));
     get("/departments", d => setDepartments(Array.isArray(d) ? d : []));
     get("/users/brief", d => setPeople((Array.isArray(d) ? d : []).map((u: any) => ({ id: u.id, name: `${u.firstName} ${u.lastName}` }))));
-    get("/analytics/filters", setOpts);
+    fetch(`${API}/analytics/filters`, { headers: h }).then(r => r.ok ? r.json() : null).then(d => { if (d) setOpts(d); }).catch(() => {}).finally(() => setOptsReady(true));
   }, []);
 
+  const tagGroups: Array<{ id: string; name: string; isDefault: boolean; count: number }> = opts.scheduleGroups || [];
+  const groupIds = groupSel ?? tagGroups.filter(g => !g.name.includes("امریه")).map(g => g.id);
+  const allGroups = tagGroups.length > 0 && groupIds.length >= tagGroups.length;
+  const effFilters: Record<string, string> = { ...filters, ...(tagGroups.length && !allGroups ? { scheduleIds: groupIds.join(",") } : {}) };
   const qs = new URLSearchParams();
   if (curRange.from) { qs.set("from", curRange.from); qs.set("to", curRange.to); }
-  for (const k of cur.filters) if (filters[k]) qs.set(k, filters[k]);
+  for (const k of cur.filters) if (effFilters[k]) qs.set(k, effFilters[k]);
+  const filterQs = (() => { const f = new URLSearchParams(); for (const k of cur.filters) if (effFilters[k]) f.set(k, effFilters[k]); return f.toString(); })();
   const cacheKey = `${cur.path}?${qs}`;
-  const active = cur.filters.some(k => filters[k]) || (tab === "assets" ? !!assetRange.from : !!range);
+  const active = cur.filters.some(k => k !== "scheduleIds" && filters[k]) || (cur.filters.includes("scheduleIds") && groupSel !== null) || (tab === "assets" ? !!assetRange.from : !!range);
 
   // Only the latest request may touch the loading/error state (filters change quickly).
   const reqId = React.useRef(0);
@@ -94,7 +99,8 @@ export default function AnalyticsPage() {
     finally { if (id === reqId.current) setLoading(false); }
     // eslint-disable-next-line
   }, [cacheKey]);
-  React.useEffect(() => { load(); }, [load]);
+  // Wait for the group list so the default tag selection is applied to the very first request.
+  React.useEffect(() => { if (optsReady) load(); }, [load, optsReady]);
 
   const d = data[cacheKey];
   const sel = (k: string, all: string, options: Array<[string, string]>) => cur.filters.includes(k) && (
@@ -145,27 +151,33 @@ export default function AnalyticsPage() {
           {sel("ownerId", "همه تعلق‌ها", named(opts.assetOwners))}
           {sel("availability", "همه وضعیت‌ها", Object.entries(AVAIL_FA))}
           {sel("condition", "همه وضعیت‌های فیزیکی", Object.entries(COND_FA))}
-          {cur.filters.includes("scheduleIds") && groups.length > 0 && <>
+          {cur.filters.includes("scheduleIds") && tagGroups.length > 0 && <>
             <span className="text-xs text-theme-muted">گروه‌های کاری:</span>
-            {groups.map(g => (
-              <label key={g.id} className="flex items-center gap-1.5 text-theme-primary cursor-pointer">
-                <input type="checkbox" checked={groupIds.includes(g.id)} onChange={e => set("scheduleIds", (e.target.checked ? [...groupIds, g.id] : groupIds.filter(x => x !== g.id)).join(","))} />
-                {g.isDefault ? "پیش‌فرض سازمان" : g.name}
-              </label>
-            ))}
+            {tagGroups.map(g => {
+              const on = groupIds.includes(g.id);
+              const last = on && groupIds.length === 1;
+              return (
+                <button key={g.id} type="button" disabled={last} title={last ? "حداقل یک گروه باید انتخاب باشد" : on ? "حذف از فیلتر" : "افزودن به فیلتر"}
+                  onClick={() => setGroupSel(on ? groupIds.filter(x => x !== g.id) : [...groupIds, g.id])}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs border transition ${on ? "bg-blue-500/15 border-blue-500/50 text-blue-700 dark:text-blue-300" : "border-dashed border-theme text-theme-muted hover:bg-theme-hover"} ${last ? "opacity-70 cursor-not-allowed" : ""}`}>
+                  {on ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+                  {g.isDefault ? "پیش‌فرض سازمان" : g.name} <span className="opacity-70">({faNum(g.count)})</span>
+                </button>
+              );
+            })}
           </>}
-          {active && <button onClick={() => { setFilters({}); if (tab === "assets") setAssetRange({ from: "", to: "" }); else setRange(null); }} className="text-xs text-red-600 hover:underline">حذف فیلترها</button>}
+          {active && <button onClick={() => { setFilters({}); setGroupSel(null); if (tab === "assets") setAssetRange({ from: "", to: "" }); else setRange(null); }} className="text-xs text-red-600 hover:underline">حذف فیلترها</button>}
         </div>
       </div>
 
       <AnalyticsDetails open={detailsOpen} onClose={() => setDetailsOpen(false)} section={DETAILS[tab]}
-        base={{ ...Object.fromEntries(cur.filters.filter(k => filters[k]).map(k => [k, filters[k]])), from: curRange.from, to: curRange.to }} />
+        base={{ ...Object.fromEntries(cur.filters.filter(k => effFilters[k]).map(k => [k, effFilters[k]])), from: curRange.from, to: curRange.to }} />
 
       {error && <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-xl p-3 text-sm text-red-700 dark:text-red-300">{error}</div>}
       {!d ? (
         loading ? <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div> : null
       ) : tab === "overview" ? <OverviewTab d={d} />
-        : tab === "attendance" ? <AttendanceTab d={d} />
+        : tab === "attendance" ? <AttendanceTab d={d} fq={filterQs} />
         : tab === "assets" ? <AssetsTab d={d} />
         : tab === "worklog" ? <WorkLogTab d={d} />
         : tab === "tickets" ? <TicketsTab d={d} />
@@ -236,7 +248,7 @@ function OverviewTab({ d }: { d: any }) {
   );
 }
 
-function AttendanceTab({ d }: { d: any }) {
+function AttendanceTab({ d, fq }: { d: any; fq: string }) {
   const t = d.totals || {};
   const people = (rows: any[], key: string) => rows.map((r: any) => ({ name: r.name, value: hrs(r[key]) }));
   const statusRows = Object.entries(d.statusCounts || {}).map(([k, v]) => ({ name: ATT_FA[k] || k, value: v as number }));
@@ -299,31 +311,111 @@ function AttendanceTab({ d }: { d: any }) {
           <HBars data={Object.values((d.requests || []).reduce((m: any, r: any) => { const k = REQ_FA[r.type] || r.type; m[k] = { name: k, value: (m[k]?.value || 0) + r.count }; return m; }, {}))} valueLabel="درخواست" />
         </ChartCard>
       </div>
-      <div className="bg-theme-card border border-theme rounded-xl overflow-hidden">
-        <div className="flex items-center justify-between px-3 py-2.5 border-b border-theme">
-          <span className="text-sm font-semibold text-theme-primary">رکوردهای ناقص نیازمند اصلاح ({faNum((d.incompleteOpen || []).length)})</span>
-          <a href="/dashboard/attendance/records" className="text-xs text-blue-600 hover:underline">کارکرد روزانه</a>
-        </div>
-        {(d.incompleteOpen || []).length === 0 ? (
-          <div className="py-6 text-center text-xs text-theme-muted">رکورد ناقصی در این بازه نیست</div>
-        ) : (
-          <div className="max-h-72 overflow-auto">
-            <table className="w-full text-xs">
-              <thead><tr className="text-theme-muted border-b border-theme"><th className="text-right py-1.5 px-3">نام</th><th className="text-right">دپارتمان</th><th className="text-right">تاریخ</th><th>ورود</th><th>خروج</th></tr></thead>
-              <tbody>{d.incompleteOpen.map((r: any) => (
-                <tr key={r.userId + r.date} className="border-b border-theme/40">
-                  <td className="py-1.5 px-3 text-theme-primary">{r.name}</td><td className="text-theme-muted">{r.department || "—"}</td>
-                  <td className="text-theme-muted">{new Date(r.date + "T00:00:00Z").toLocaleDateString("fa-IR", { timeZone: "UTC" })}</td>
-                  <td className="text-center" dir="ltr">{r.firstCheckIn ? new Date(r.firstCheckIn).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Tehran" }) : "—"}</td>
-                  <td className="text-center" dir="ltr">{r.lastCheckOut ? new Date(r.lastCheckOut).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Tehran" }) : "—"}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <LatestRequests rows={d.latestRequests || []} />
       <Insights d={d} />
+      <LiveAttendance fq={fq} />
       <p className="text-[11px] text-theme-muted">کارکنان ساعتی فقط در آمار کارکرد می‌آیند؛ در رتبه‌بندی اضافه‌کار، تاخیر و کسری حساب نمی‌شوند.</p>
+    </div>
+  );
+}
+
+const REQ_STATUS_FA: Record<string, string> = { PENDING: "در انتظار", APPROVED: "تاییدشده", REJECTED: "ردشده", MANAGER_APPROVED: "تایید مدیر", HR_APPROVED: "تایید HR" };
+const reqStatusCls = (s: string) => s === "APPROVED" ? "bg-green-500/15 text-green-600" : s === "REJECTED" ? "bg-red-500/15 text-red-600" : "bg-amber-500/15 text-amber-600";
+const reqKind = (r: any) => r.targetStatus ? ATT_FA[r.targetStatus] || r.targetStatus : r.leaveMinutes ? (r.isSickLeave ? "استعلاجی ساعتی" : "مرخصی ساعتی") : REQ_FA[r.type] || r.type;
+const faTimeOf = (iso: string | null) => iso ? new Date(iso).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Tehran" }) : "—";
+
+function LatestRequests({ rows }: { rows: any[] }) {
+  return (
+    <div className="bg-theme-card border border-theme rounded-xl overflow-hidden">
+      <div className="flex items-center justify-between px-3 py-2.5 border-b border-theme">
+        <span className="text-sm font-semibold text-theme-primary">آخرین درخواست‌ها</span>
+        <a href="/dashboard/attendance/approvals" className="text-xs text-blue-600 hover:underline">صف تایید</a>
+      </div>
+      {rows.length === 0 ? <div className="py-6 text-center text-xs text-theme-muted">درخواستی ثبت نشده است</div> : (
+        <div className="max-h-72 overflow-auto">
+          <table className="w-full text-xs">
+            <thead><tr className="text-theme-muted border-b border-theme"><th className="text-right py-1.5 px-3">نام</th><th className="text-right">دپارتمان</th><th className="text-right">نوع</th><th className="text-right">روز</th><th className="text-right">ثبت</th><th>وضعیت</th></tr></thead>
+            <tbody>{rows.map((r: any) => (
+              <tr key={r.id} className="border-b border-theme/40">
+                <td className="py-1.5 px-3 text-theme-primary">{r.name}</td><td className="text-theme-muted">{r.department || "—"}</td>
+                <td className="text-theme-secondary">{reqKind(r)}</td>
+                <td className="text-theme-muted">{faFull(r.date)}</td>
+                <td className="text-theme-muted">{new Date(r.createdAt).toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" })} {faTimeOf(r.createdAt)}</td>
+                <td className="text-center"><span className={`px-2 py-0.5 rounded-full ${reqStatusCls(r.status)}`}>{REQ_STATUS_FA[r.status] || r.status}</span></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Who is in right now (today), refreshed every minute; the page filters (groups, department, person) apply.
+const LIVE_GROUPS: Array<[string, string, string[]]> = [
+  ["ALL", "همه", []],
+  ["IN", "حاضر در محل", ["WORKING"]],
+  ["DONE", "خروج زده", ["PRESENT", "LATE", "EARLY_LEAVE", "INCOMPLETE"]],
+  ["ABSENT", "غایب", ["ABSENT"]],
+  ["AWAY", "مرخصی / ماموریت / دورکاری", ["LEAVE", "SICK_LEAVE", "MISSION", "REMOTE_WORK"]],
+  ["OFF", "تعطیل / استراحت", ["HOLIDAY", "COMPANY_HOLIDAY", "WEEKEND", "OFF_DUTY"]],
+  ["NONE", "بدون ثبت", ["NONE"]],
+];
+const LIVE_FA: Record<string, string> = { ...ATT_FA, WORKING: "در حال کار", NONE: "بدون ثبت" };
+const LIVE_CLS: Record<string, string> = { WORKING: "bg-teal-500/15 text-teal-600", PRESENT: "bg-green-500/15 text-green-600", LATE: "bg-amber-500/15 text-amber-600", EARLY_LEAVE: "bg-yellow-500/15 text-yellow-600", ABSENT: "bg-red-500/15 text-red-600", INCOMPLETE: "bg-orange-500/15 text-orange-600", LEAVE: "bg-blue-500/15 text-blue-600", SICK_LEAVE: "bg-rose-500/15 text-rose-600", MISSION: "bg-violet-500/15 text-violet-600", REMOTE_WORK: "bg-cyan-500/15 text-cyan-600" };
+
+function LiveAttendance({ fq }: { fq: string }) {
+  const [live, setLive] = React.useState<any>(null);
+  const [err, setErr] = React.useState("");
+  const [loading, setLoading] = React.useState(false);
+  const [grp, setGrp] = React.useState("ALL");
+  const [text, setText] = React.useState("");
+  const load = React.useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API}/analytics/attendance-live?${fq}`, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
+      if (!res.ok) { setErr(await readError(res, "خطا در دریافت حضور لحظه‌ای")); return; }
+      setLive(await res.json()); setErr("");
+    } catch { setErr("خطا در دریافت حضور لحظه‌ای"); } finally { setLoading(false); }
+  }, [fq]);
+  React.useEffect(() => { load(); const t = setInterval(load, 60_000); return () => clearInterval(t); }, [load]);
+  const states = LIVE_GROUPS.find(g => g[0] === grp)![2];
+  const q = text.trim();
+  const rows = (live?.rows || []).filter((r: any) => (!states.length || states.includes(r.state)) && (!q || r.name.includes(q) || (r.department || "").includes(q)));
+  const cnt = (g: string[]) => g.reduce((s, k) => s + (live?.counts?.[k] || 0), 0);
+  return (
+    <div className="bg-theme-card border border-theme rounded-xl overflow-hidden">
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 border-b border-theme">
+        <span className="text-sm font-semibold text-theme-primary">حضور کاربران — امروز{live ? ` (${faNum(live.total)} نفر)` : ""}</span>
+        <button onClick={load} disabled={loading} title="بروزرسانی" className="p-1 rounded-lg text-theme-muted hover:bg-theme-hover disabled:opacity-50"><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></button>
+        <input value={text} onChange={e => setText(e.target.value)} placeholder="جستجوی نام یا دپارتمان" className="input-theme text-xs !w-48 mr-auto" />
+      </div>
+      <div className="flex flex-wrap gap-1.5 px-3 py-2 border-b border-theme">
+        {LIVE_GROUPS.map(([k, label, st]) => (
+          <button key={k} onClick={() => setGrp(k)} className={`px-2.5 py-1 rounded-full text-xs border ${grp === k ? "bg-blue-500/15 border-blue-500/50 text-blue-700 dark:text-blue-300" : "border-theme text-theme-muted hover:bg-theme-hover"}`}>
+            {label} {live && <span className="opacity-70">({faNum(k === "ALL" ? live.total : cnt(st))})</span>}
+          </button>
+        ))}
+      </div>
+      {err && <div className="px-3 py-2 text-xs text-red-600">{err}</div>}
+      {!live ? <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-blue-500" /></div> : rows.length === 0 ? (
+        <div className="py-6 text-center text-xs text-theme-muted">موردی یافت نشد</div>
+      ) : (
+        <div className="max-h-96 overflow-auto">
+          <table className="w-full text-xs">
+            <thead className="sticky top-0 bg-theme-card"><tr className="text-theme-muted border-b border-theme"><th className="text-right py-1.5 px-3">نام</th><th className="text-right">دپارتمان</th><th className="text-right">گروه کاری</th><th>وضعیت</th><th>ورود</th><th>خروج</th><th>کارکرد</th><th>تاخیر</th></tr></thead>
+            <tbody>{rows.map((r: any) => (
+              <tr key={r.userId} className="border-b border-theme/40">
+                <td className="py-1.5 px-3 text-theme-primary">{r.name}</td><td className="text-theme-muted">{r.department || "—"}</td><td className="text-theme-muted">{r.group || "—"}</td>
+                <td className="text-center"><span className={`px-2 py-0.5 rounded-full ${LIVE_CLS[r.state] || "bg-slate-400/15 text-slate-500"}`}>{LIVE_FA[r.state] || r.state}</span></td>
+                <td className="text-center" dir="ltr">{faTimeOf(r.firstCheckIn)}</td><td className="text-center" dir="ltr">{faTimeOf(r.lastCheckOut)}</td>
+                <td className="text-center" dir="ltr">{r.workedMinutes ? toFa(`${Math.floor(r.workedMinutes / 60)}:${String(r.workedMinutes % 60).padStart(2, "0")}`) : "—"}</td>
+                <td className="text-center text-amber-600" dir="ltr">{r.delayMinutes ? faNum(r.delayMinutes) + " د" : "—"}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
@@ -340,7 +432,6 @@ function Insights({ d }: { d: any }) {
   if (deptDelay?.delayMinutes) notes.push(`بیشترین تاخیر مربوط به دپارتمان «${deptDelay.department}» با ${fmtH(deptDelay.delayMinutes)} است.`);
   const deptOt = [...(d.byDepartment || [])].sort((a: any, b: any) => b.overtimeMinutes - a.overtimeMinutes)[0];
   if (deptOt?.overtimeMinutes) notes.push(`بیشترین اضافه‌کار مربوط به دپارتمان «${deptOt.department}» با ${fmtH(deptOt.overtimeMinutes)} است.`);
-  if ((d.incompleteOpen || []).length) notes.push(`${faNum(d.incompleteOpen.length)} رکورد ناقص نیاز به اصلاح دارد.`);
   if (d.today?.attendancePct != null) notes.push(`درصد حضور امروز ${faNum(d.today.attendancePct)}٪ است (${faNum(d.today.working || 0)} نفر هم‌اکنون در حال کار).`);
   if (!notes.length) return null;
   return (

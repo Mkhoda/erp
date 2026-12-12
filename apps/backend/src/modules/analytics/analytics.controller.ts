@@ -42,6 +42,9 @@ export class AnalyticsController {
   @Get('attendance')
   attendance(@Query() q: any) { return this.service.attendance(q); }
 
+  @Get('attendance-live')
+  attendanceLive(@Query() q: any) { return this.service.attendanceLive(q); }
+
   @Get('assets')
   assets(@Query() q: any) { return this.service.assets(q); }
 
