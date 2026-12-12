@@ -34,7 +34,7 @@ const yesno: Array<[string, string]> = [["1", "بله"], ["0", "خیر"]];
 const dayCell = (r: any) => faDate(r.date);
 
 const ATT_FILTERS: Filter[] = [
-  { k: "status", label: "همه وضعیت‌ها", options: opts(STATUS_FA) },
+  { k: "status", label: "همه وضعیت‌ها", options: [...opts(STATUS_FA), ["PRESENT,EARLY_LEAVE,INCOMPLETE", "حاضر (شامل تعجیل/ناقص)"], ["LEAVE,SICK_LEAVE", "مرخصی (شامل استعلاجی)"]] },
   { k: "metric", label: "شاخص مقدار", options: opts(METRIC_FA) }, { k: "min", label: "حداقل (دقیقه)", type: "number" },
   { k: "override", label: "اصلاح دستی", options: [["1", "دارای اصلاح"], ["0", "بدون اصلاح"]] },
 ];

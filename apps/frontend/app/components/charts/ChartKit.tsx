@@ -136,10 +136,11 @@ export function HBars({ data, valueLabel, fmt, limit = 10 }: { data: { name: str
 }
 
 // Stacked daily bars: fixed slot order per series, legend always present (>= 2 series).
-export function DailyStack({ data, series: defs, height = 240, xFormat = faDay }: { data: any[]; series: { key: string; label: string }[]; height?: number; xFormat?: (v: string) => string }) {
+// onSelect: click a segment → (date, seriesKey); only real ISO days are reported (monthly roll-ups are not drillable).
+export function DailyStack({ data, series: defs, height = 240, xFormat = faDay, onSelect }: { data: any[]; series: { key: string; label: string }[]; height?: number; xFormat?: (v: string) => string; onSelect?: (date: string, key: string) => void }) {
   const { series, ink } = useChartTheme();
   return (
-    <div dir="ltr" style={{ height }}>
+    <div dir="ltr" style={{ height }} className={onSelect ? "[&_.recharts-bar-rectangle]:cursor-pointer" : undefined}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: 0 }} barCategoryGap={2}>
           <CartesianGrid vertical={false} stroke={ink.grid} />
@@ -149,7 +150,8 @@ export function DailyStack({ data, series: defs, height = 240, xFormat = faDay }
           <Legend wrapperStyle={{ fontSize: 11, direction: "rtl" }} />
           {defs.map((s, i) => (
             <Bar key={s.key} dataKey={s.key} name={s.label} stackId="a" fill={series[i]} stroke={ink.surface} strokeWidth={1}
-              shape={(p: any) => <StackSeg {...p} round={defs.slice(i + 1).every(d => !(p.payload?.[d.key] > 0))} />} maxBarSize={22} />
+              shape={(p: any) => <StackSeg {...p} round={defs.slice(i + 1).every(d => !(p.payload?.[d.key] > 0))} />} maxBarSize={22}
+              onClick={onSelect ? (d: any) => { const date = d?.payload?.date ?? d?.date; if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) onSelect(date, s.key); } : undefined} />
           ))}
         </BarChart>
       </ResponsiveContainer>

@@ -56,6 +56,8 @@ export default function AnalyticsPage() {
   const cur = TABS.find(t => t.k === tab)!;
   const curRange = tab === "assets" ? assetRange : range ?? presetRange(DEFAULT_RANGE[tab]);
   const [detailsOpen, setDetailsOpen] = React.useState(false);
+  // Chart click → that day's people (optionally one state/status).
+  const [pick, setPick] = React.useState<{ section: Section; date: string; initial: Record<string, string>; label: string } | null>(null);
   const set = (k: string, v: string) => setFilters(f => ({ ...f, [k]: v }));
 
   const [departments, setDepartments] = React.useState<Array<{ id: string; name: string }>>([]);
@@ -172,14 +174,16 @@ export default function AnalyticsPage() {
 
       <AnalyticsDetails open={detailsOpen} onClose={() => setDetailsOpen(false)} section={DETAILS[tab]}
         base={{ ...Object.fromEntries(cur.filters.filter(k => effFilters[k]).map(k => [k, effFilters[k]])), from: curRange.from, to: curRange.to }} />
+      <AnalyticsDetails open={!!pick} onClose={() => setPick(null)} section={pick?.section ?? DETAILS[tab]} initial={pick?.initial}
+        base={{ ...Object.fromEntries(cur.filters.filter(k => effFilters[k]).map(k => [k, effFilters[k]])), from: pick?.date ?? curRange.from, to: pick?.date ?? curRange.to }} />
 
       {error && <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-xl p-3 text-sm text-red-700 dark:text-red-300">{error}</div>}
       {!d ? (
         loading ? <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div> : null
       ) : tab === "overview" ? <OverviewTab d={d} />
-        : tab === "attendance" ? <AttendanceTab d={d} fq={filterQs} />
+        : tab === "attendance" ? <AttendanceTab d={d} fq={filterQs} onPick={(date, k) => setPick({ section: "attendance", date, initial: ATT_PICK[k] ? { status: ATT_PICK[k] } : {}, label: k })} />
         : tab === "assets" ? <AssetsTab d={d} />
-        : tab === "worklog" ? <WorkLogTab d={d} />
+        : tab === "worklog" ? <WorkLogTab d={d} onPick={(date, k) => setPick({ section: "worklog", date, initial: { state: WL_PICK[k] || "" }, label: k })} />
         : tab === "tickets" ? <TicketsTab d={d} />
         : <SystemTab d={d} />}
     </div>
@@ -248,7 +252,10 @@ function OverviewTab({ d }: { d: any }) {
   );
 }
 
-function AttendanceTab({ d, fq }: { d: any; fq: string }) {
+const ATT_PICK: Record<string, string> = { present: "PRESENT,EARLY_LEAVE,INCOMPLETE", late: "LATE", absent: "ABSENT", leave: "LEAVE,SICK_LEAVE", remote: "REMOTE_WORK" };
+const WL_PICK: Record<string, string> = { submitted: "SUBMITTED", late: "LATE", missing: "MISSING" };
+
+function AttendanceTab({ d, fq, onPick }: { d: any; fq: string; onPick: (date: string, key: string) => void }) {
   const t = d.totals || {};
   const people = (rows: any[], key: string) => rows.map((r: any) => ({ name: r.name, value: hrs(r[key]) }));
   const statusRows = Object.entries(d.statusCounts || {}).map(([k, v]) => ({ name: ATT_FA[k] || k, value: v as number }));
@@ -285,7 +292,7 @@ function AttendanceTab({ d, fq }: { d: any; fq: string }) {
       </div>
       <ChartCard title={`روند حضور — ${rangeLabel(d)}`} subtitle="تعداد نفرات در هر روز"
         table={{ head: ["روز", ...series.map(s => s.label)], rows: (d.daily || []).map((x: any) => [faFull(x.date), x.present - x.late, x.late, x.absent, x.leave, x.remote]) }}>
-        <DailyStack data={chart.rows} series={series} xFormat={chart.xFormat} />
+        <DailyStack data={chart.rows} series={series} xFormat={chart.xFormat} onSelect={onPick} />
       </ChartCard>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <ChartCard title="بیشترین اضافه‌کار" subtitle="ساعت" table={{ head: ["نام", "دپارتمان", "ساعت"], rows: d.topOvertime.map((r: any) => [r.name, r.department || "—", hrs(r.overtimeMinutes)]) }}>
@@ -495,7 +502,7 @@ function AssetsTab({ d }: { d: any }) {
   );
 }
 
-function WorkLogTab({ d }: { d: any }) {
+function WorkLogTab({ d, onPick }: { d: any; onPick: (date: string, key: string) => void }) {
   const s = d.summary;
   if (!s) return <div className="bg-theme-card border border-theme rounded-xl p-8 text-center text-sm text-theme-muted">برای این بازه هنوز داده‌ای وجود ندارد</div>;
   const done = s.submitted + s.late;
@@ -512,7 +519,7 @@ function WorkLogTab({ d }: { d: any }) {
       </div>
       <ChartCard title={`روند ثبت گزارش — ${rangeLabel(d)}`} subtitle="تعداد نفرات"
         table={{ head: ["روز", ...series.map(x => x.label)], rows: d.daily.map((x: any) => [faFull(x.date), x.submitted, x.late, x.missing]) }}>
-        <DailyStack data={chart.rows} series={series} xFormat={chart.xFormat} />
+        <DailyStack data={chart.rows} series={series} xFormat={chart.xFormat} onSelect={onPick} />
       </ChartCard>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <ChartCard title="زمان ثبت‌شده به تفکیک دسته" subtitle="ساعت" table={{ head: ["دسته", "ساعت"], rows: d.byCategory.map((r: any) => [r.name, hrs(r.minutes)]) }}>
