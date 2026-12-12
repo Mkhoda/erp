@@ -170,7 +170,7 @@ export class AnalyticsService {
       }),
       this.prisma.attendanceRequest.groupBy({ by: ['type', 'status'], where: { createdAt: p.instants, ...(only ? { userId: { in: [...only] } } : {}) }, _count: true }),
     ]);
-    const [todayRows, activeUsers, latestRequests, hourly] = await Promise.all([
+    const [todayRows, activeUsers, latestRequests, hourly, leaveFull, leaveHourly] = await Promise.all([
       this.prisma.attendanceDay.findMany({ where: { gregDate: today, ...(only ? { userId: { in: [...only] } } : {}) }, select: { status: true, firstCheckIn: true, lastCheckOut: true } }),
       this.prisma.user.count({ where: { disabled: false, attendanceCardNo: { not: null }, ...(only ? { id: { in: [...only] } } : {}) } }),
       // Newest attendance requests (any status) of the filtered people.
@@ -180,6 +180,9 @@ export class AnalyticsService {
         orderBy: { createdAt: 'desc' }, take: 10,
       }),
       this.hourlyIds(),
+      // Leave per person: whole days (leave + sick leave) and hourly leave taken on other days.
+      this.prisma.attendanceDay.groupBy({ by: ['userId'], where: { AND: [where, { status: { in: ['LEAVE', 'SICK_LEAVE'] } }] }, _count: true }),
+      this.prisma.attendanceDay.groupBy({ by: ['userId'], where: { AND: [where, { status: { notIn: ['LEAVE', 'SICK_LEAVE'] } }, { leaveMinutes: { gt: 0 } }] }, _sum: { leaveMinutes: true } }),
     ]);
     // Today, live: still at work = checked in, no check-out yet.
     const todayStatus: Record<string, number> = {};
@@ -217,6 +220,15 @@ export class AnalyticsService {
     const top = (k: keyof (typeof people)[number], includeHourly = false) => [...people]
       .filter((x) => (x[k] as number) > 0 && (includeHourly || !hourly.has(x.userId)))
       .sort((a, b) => (b[k] as number) - (a[k] as number)).slice(0, 10);
+    // Most leave: whole days + hourly leave converted at the default 8h20 (500 min) working day.
+    const leaveBy = new Map<string, { leaveDays: number; leaveHourlyMinutes: number }>();
+    for (const r of leaveFull) leaveBy.set(r.userId, { leaveDays: r._count, leaveHourlyMinutes: 0 });
+    for (const r of leaveHourly) leaveBy.set(r.userId, { leaveDays: leaveBy.get(r.userId)?.leaveDays ?? 0, leaveHourlyMinutes: r._sum.leaveMinutes ?? 0 });
+    const leaveNames = await this.userNames([...leaveBy.keys()].filter((id) => !names.has(id)));
+    const topLeave = [...leaveBy.entries()]
+      .map(([userId, v]) => ({ userId, ...(names.get(userId) ?? leaveNames.get(userId) ?? { name: '—', department: null }), ...v, leaveEquivDays: Math.round((v.leaveDays + v.leaveHourlyMinutes / 500) * 10) / 10 }))
+      .filter((x) => x.leaveEquivDays > 0 && !hourly.has(x.userId))
+      .sort((a, b) => b.leaveEquivDays - a.leaveEquivDays).slice(0, 10);
     const reqNames = await this.userNames([...new Set(latestRequests.map((r) => r.userId))]);
 
     // Per department (primary department of each user).
@@ -235,7 +247,7 @@ export class AnalyticsService {
       totals: Object.fromEntries(Object.entries(totals._sum).map(([k, v]) => [k, v ?? 0])),
       statusCounts,
       daily: [...days.values()],
-      topOvertime: top('overtimeMinutes'), topDelay: top('delayMinutes'), topDeficit: top('deficitMinutes'), topRemote: top('remoteMinutes'),
+      topLeave, topOvertime: top('overtimeMinutes'), topDelay: top('delayMinutes'), topDeficit: top('deficitMinutes'), topRemote: top('remoteMinutes'),
       topWorked: top('workedMinutes', true),
       today: { date: isoDate(today), statuses: todayStatus, working, present: presentToday, activeUsers, attendancePct: activeUsers ? Math.round((presentToday / activeUsers) * 100) : null },
       latestRequests: latestRequests.map((r) => ({ id: r.id, userId: r.userId, ...(reqNames.get(r.userId) ?? { name: '—', department: null }), type: r.type, status: r.status, targetStatus: r.targetStatus, leaveMinutes: r.leaveMinutes, isSickLeave: r.isSickLeave, date: isoDate(r.gregDate), createdAt: r.createdAt })),

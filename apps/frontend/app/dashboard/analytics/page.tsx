@@ -294,6 +294,9 @@ function AttendanceTab({ d, fq }: { d: any; fq: string }) {
         <ChartCard title="بیشترین تاخیر" subtitle="ساعت" table={{ head: ["نام", "دپارتمان", "ساعت"], rows: d.topDelay.map((r: any) => [r.name, r.department || "—", hrs(r.delayMinutes)]) }}>
           <HBars data={people(d.topDelay, "delayMinutes")} valueLabel="ساعت" fmt={v => `${faNum(v)} ساعت`} />
         </ChartCard>
+        <ChartCard title="بیشترین مرخصی" subtitle="روز (ساعتی‌ها به روز کاری تبدیل شده)" table={{ head: ["نام", "دپارتمان", "روز کامل", "ساعتی (ساعت)", "معادل روز"], rows: (d.topLeave || []).map((r: any) => [r.name, r.department || "—", r.leaveDays, hrs(r.leaveHourlyMinutes), r.leaveEquivDays]) }}>
+          <HBars data={(d.topLeave || []).map((r: any) => ({ name: r.name, value: r.leaveEquivDays }))} valueLabel="روز" fmt={v => `${faNum(v)} روز`} />
+        </ChartCard>
         <ChartCard title="بیشترین کسری کارکرد" subtitle="ساعت" table={{ head: ["نام", "دپارتمان", "ساعت"], rows: d.topDeficit.map((r: any) => [r.name, r.department || "—", hrs(r.deficitMinutes)]) }}>
           <HBars data={people(d.topDeficit, "deficitMinutes")} valueLabel="ساعت" fmt={v => `${faNum(v)} ساعت`} />
         </ChartCard>
