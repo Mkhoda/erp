@@ -136,7 +136,7 @@ export function WithDetail({ children }: { children: (open: ((focus?: string) =>
   return <>{children(useChartDetail())}</>;
 }
 
-type Kind = "bar" | "donut" | "pie3d" | "radar" | "tree";
+export type Kind = "bar" | "donut" | "pie3d" | "radar" | "tree";
 const KINDS: Array<[Kind, string, any]> = [["bar", "میله‌ای", BarChart3], ["donut", "دونات", PieIcon], ["pie3d", "پای سه‌بعدی", Box], ["radar", "راداری", Hexagon], ["tree", "نقشه درختی", LayoutGrid]];
 
 function LegendList({ data, series, fmt, onPick }: { data: { name: string; value: number }[]; series: string[]; fmt?: (v: number) => string; onPick?: (n: string) => void }) {
@@ -220,10 +220,10 @@ function TreeCell(p: any) {
 
 // Ranked single-series chart. Switchable between bars, donut, 3D pie, radar and treemap; a click on any
 // element opens the surrounding ChartCard's full-data modal.
-export function HBars({ data, valueLabel, fmt, limit = 10 }: { data: { name: string; value: number }[]; valueLabel: string; fmt?: (v: number) => string; limit?: number }) {
+export function HBars({ data, valueLabel, fmt, limit = 10, kind: initialKind = "bar" }: { data: { name: string; value: number }[]; valueLabel: string; fmt?: (v: number) => string; limit?: number; kind?: Kind }) {
   const { series, ink } = useChartTheme();
   const open = useChartDetail();
-  const [kind, setKind] = React.useState<Kind>("bar");
+  const [kind, setKind] = React.useState<Kind>(initialKind);
   const sorted = [...data].sort((a, b) => b.value - a.value);
   const top = sorted.slice(0, limit);
   if (sorted.length > limit) top.push({ name: "سایر", value: sorted.slice(limit).reduce((s, x) => s + x.value, 0) });

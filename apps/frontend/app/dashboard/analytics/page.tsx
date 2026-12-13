@@ -246,7 +246,7 @@ function OverviewTab({ d }: { d: any }) {
         </div>
       </>}
       <ChartCard title="وضعیت حضور امروز" subtitle="تعداد نفرات در هر وضعیت" table={{ head: ["وضعیت", "تعداد"], rows: statusRows.map(r => [r.name, r.value]) }}>
-        <HBars data={statusRows} valueLabel="نفر" />
+        <HBars data={statusRows} kind="donut" valueLabel="نفر" />
       </ChartCard>
     </div>
   );
@@ -310,16 +310,16 @@ function AttendanceTab({ d, fq, onPick }: { d: any; fq: string; onPick: (date: s
         </ChartCard>
         <ChartCard title="کارکرد به تفکیک دپارتمان" subtitle="ساعت"
           table={{ head: ["دپارتمان", "نفرات", "کارکرد", "اضافه‌کار", "تاخیر", "کسری"], rows: d.byDepartment.map((r: any) => [r.department, r.people, hrs(r.workedMinutes), hrs(r.overtimeMinutes), hrs(r.delayMinutes), hrs(r.deficitMinutes)]) }}>
-          <HBars data={d.byDepartment.map((r: any) => ({ name: r.department, value: hrs(r.workedMinutes) }))} valueLabel="ساعت" fmt={v => `${faNum(v)} ساعت`} />
+          <HBars data={d.byDepartment.map((r: any) => ({ name: r.department, value: hrs(r.workedMinutes) }))} kind="tree" valueLabel="ساعت" fmt={v => `${faNum(v)} ساعت`} />
         </ChartCard>
         <ChartCard title="روزها بر اساس وضعیت" subtitle="تعداد روز-نفر در بازه" table={{ head: ["وضعیت", "تعداد"], rows: statusRows.map(r => [r.name, r.value]) }}>
-          <HBars data={statusRows} valueLabel="روز" />
+          <HBars data={statusRows} kind="donut" valueLabel="روز" />
         </ChartCard>
         <ChartCard title="بیشترین کارکرد" subtitle="ساعت — همه‌ی کارکنان، شامل ساعتی" table={{ head: ["نام", "دپارتمان", "ساعت"], rows: (d.topWorked || []).map((r: any) => [r.name, r.department || "—", hrs(r.workedMinutes)]) }}>
           <HBars data={people(d.topWorked || [], "workedMinutes")} valueLabel="ساعت" fmt={v => `${faNum(v)} ساعت`} />
         </ChartCard>
         <ChartCard title="درخواست‌های اصلاح و مرخصی" subtitle="ثبت‌شده در این بازه" table={{ head: ["نوع", "وضعیت", "تعداد"], rows: reqRows }}>
-          <HBars data={Object.values((d.requests || []).reduce((m: any, r: any) => { const k = REQ_FA[r.type] || r.type; m[k] = { name: k, value: (m[k]?.value || 0) + r.count }; return m; }, {}))} valueLabel="درخواست" />
+          <HBars data={Object.values((d.requests || []).reduce((m: any, r: any) => { const k = REQ_FA[r.type] || r.type; m[k] = { name: k, value: (m[k]?.value || 0) + r.count }; return m; }, {}))} kind="pie3d" valueLabel="درخواست" />
         </ChartCard>
       </div>
       <LatestRequests rows={d.latestRequests || []} />
@@ -466,19 +466,19 @@ function AssetsTab({ d }: { d: any }) {
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <ChartCard title="وضعیت در دسترس بودن" table={{ head: ["وضعیت", "تعداد", "ارزش"], rows: d.byAvailability.map((r: any) => [AVAIL_FA[r.key] || r.key, r.count, money(r.value)]) }}>
-          <HBars data={kv(d.byAvailability, AVAIL_FA)} valueLabel="دارایی" />
+          <HBars data={kv(d.byAvailability, AVAIL_FA)} kind="donut" valueLabel="دارایی" />
         </ChartCard>
         <ChartCard title="وضعیت فیزیکی" table={{ head: ["وضعیت", "تعداد"], rows: d.byCondition.map((r: any) => [COND_FA[r.key] || r.key, r.count]) }}>
-          <HBars data={kv(d.byCondition, COND_FA)} valueLabel="دارایی" />
+          <HBars data={kv(d.byCondition, COND_FA)} kind="donut" valueLabel="دارایی" />
         </ChartCard>
         <ChartCard title="به تفکیک دسته" table={{ head: ["دسته", "تعداد", "ارزش"], rows: d.byCategory.map((r: any) => [r.name, r.count, money(r.value)]) }}>
-          <HBars data={d.byCategory.map((r: any) => ({ name: r.name, value: r.count }))} valueLabel="دارایی" />
+          <HBars data={d.byCategory.map((r: any) => ({ name: r.name, value: r.count }))} kind="tree" valueLabel="دارایی" />
         </ChartCard>
         <ChartCard title="به تفکیک نوع" table={{ head: ["نوع", "تعداد"], rows: d.byType.map((r: any) => [r.name, r.count]) }}>
-          <HBars data={d.byType.map((r: any) => ({ name: r.name, value: r.count }))} valueLabel="دارایی" />
+          <HBars data={d.byType.map((r: any) => ({ name: r.name, value: r.count }))} kind="pie3d" valueLabel="دارایی" />
         </ChartCard>
         <ChartCard title="واگذاری فعال به تفکیک دپارتمان" table={{ head: ["دپارتمان", "تعداد"], rows: d.assignedByDepartment.map((r: any) => [r.name, r.count]) }}>
-          <HBars data={d.assignedByDepartment.map((r: any) => ({ name: r.name, value: r.count }))} valueLabel="دارایی" />
+          <HBars data={d.assignedByDepartment.map((r: any) => ({ name: r.name, value: r.count }))} kind="radar" valueLabel="دارایی" />
         </ChartCard>
         <ChartCard title="روند واگذاری‌ها — ۱۲ ماه اخیر" subtitle="واگذاری جدید و بازگشت در هر ماه"
           table={{ head: ["ماه", "واگذاری", "بازگشت"], rows: d.addedPerMonth.map((m: any) => [toFa(m.label), m.assigned || 0, m.returned || 0]) }}>
@@ -526,7 +526,7 @@ function WorkLogTab({ d, onPick }: { d: any; onPick: (date: string, key: string)
       </ChartCard>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <ChartCard title="زمان ثبت‌شده به تفکیک دسته" subtitle="ساعت" table={{ head: ["دسته", "ساعت"], rows: d.byCategory.map((r: any) => [r.name, hrs(r.minutes)]) }}>
-          <HBars data={d.byCategory.map((r: any) => ({ name: r.name, value: hrs(r.minutes) }))} valueLabel="ساعت" fmt={v => `${faNum(v)} ساعت`} />
+          <HBars data={d.byCategory.map((r: any) => ({ name: r.name, value: hrs(r.minutes) }))} kind="tree" valueLabel="ساعت" fmt={v => `${faNum(v)} ساعت`} />
         </ChartCard>
         <ChartCard title="بیشترین زمان ثبت‌شده" subtitle="ساعت" table={{ head: ["نام", "دپارتمان", "ساعت", "گزارش", "با تأخیر", "ثبت‌نشده"], rows: d.topUsers.map((r: any) => [r.name, r.department || "—", hrs(r.loggedMinutes), r.reports, r.late, r.missing]) }}>
           <HBars data={d.topUsers.map((r: any) => ({ name: r.name, value: hrs(r.loggedMinutes) }))} valueLabel="ساعت" fmt={v => `${faNum(v)} ساعت`} />
@@ -534,7 +534,7 @@ function WorkLogTab({ d, onPick }: { d: any; onPick: (date: string, key: string)
         <ChartCard title="نرخ ثبت گزارش به تفکیک دپارتمان" subtitle="درصد روزهای نیازمند گزارش که ثبت شده"
           table={{ head: ["دپارتمان", "الزامی", "به‌موقع", "با تأخیر", "ثبت‌نشده", "زمان (ساعت)"], rows: d.byDepartment.map((r: any) => [r.department, r.required, r.submitted, r.late, r.missing, hrs(r.loggedMinutes)]) }}
           className="lg:col-span-2">
-          <HBars data={d.byDepartment.map((r: any) => ({ name: r.department, value: r.required ? Math.round(((r.submitted + r.late) / r.required) * 100) : 0 }))} valueLabel="درصد" fmt={v => `${faNum(v)}٪`} />
+          <HBars data={d.byDepartment.map((r: any) => ({ name: r.department, value: r.required ? Math.round(((r.submitted + r.late) / r.required) * 100) : 0 }))} kind="radar" valueLabel="درصد" fmt={v => `${faNum(v)}٪`} />
         </ChartCard>
       </div>
     </div>
@@ -558,13 +558,13 @@ function TicketsTab({ d }: { d: any }) {
       </ChartCard>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <ChartCard title="تیکت‌های ایجادشده در بازه بر اساس وضعیت" table={{ head: ["وضعیت", "تعداد"], rows: d.byStatus.map((r: any) => [TICKET_FA[r.key] || r.key, r.count]) }}>
-          <HBars data={kv(d.byStatus, TICKET_FA)} valueLabel="تیکت" />
+          <HBars data={kv(d.byStatus, TICKET_FA)} kind="donut" valueLabel="تیکت" />
         </ChartCard>
         <ChartCard title="تیکت‌های باز بر اساس اولویت" table={{ head: ["اولویت", "تعداد"], rows: d.openByPriority.map((r: any) => [PRIORITY_FA[r.key] || r.key, r.count]) }}>
-          <HBars data={kv(d.openByPriority, PRIORITY_FA)} valueLabel="تیکت" />
+          <HBars data={kv(d.openByPriority, PRIORITY_FA)} kind="pie3d" valueLabel="تیکت" />
         </ChartCard>
         <ChartCard title="تیکت‌های باز به تفکیک دپارتمان" table={{ head: ["دپارتمان", "تعداد"], rows: d.openByDepartment.map((r: any) => [r.name, r.count]) }}>
-          <HBars data={d.openByDepartment.map((r: any) => ({ name: r.name, value: r.count }))} valueLabel="تیکت" />
+          <HBars data={d.openByDepartment.map((r: any) => ({ name: r.name, value: r.count }))} kind="tree" valueLabel="تیکت" />
         </ChartCard>
       </div>
     </div>
@@ -587,13 +587,13 @@ function SystemTab({ d }: { d: any }) {
       </ChartCard>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <ChartCard title="کاربران فعال بر اساس نقش" table={{ head: ["نقش", "تعداد"], rows: d.usersByRole.map((r: any) => [ROLE_FA[r.key] || r.key, r.count]) }}>
-          <HBars data={kv(d.usersByRole, ROLE_FA)} valueLabel="کاربر" />
+          <HBars data={kv(d.usersByRole, ROLE_FA)} kind="donut" valueLabel="کاربر" />
         </ChartCard>
         <ChartCard title="کاربران فعال به تفکیک دپارتمان" table={{ head: ["دپارتمان", "تعداد"], rows: d.usersByDepartment.map((r: any) => [r.name, r.count]) }}>
-          <HBars data={d.usersByDepartment.map((r: any) => ({ name: r.name, value: r.count }))} valueLabel="کاربر" />
+          <HBars data={d.usersByDepartment.map((r: any) => ({ name: r.name, value: r.count }))} kind="tree" valueLabel="کاربر" />
         </ChartCard>
         <ChartCard title="اعلان‌های ارسال‌شده در بازه" table={{ head: ["دسته", "تعداد"], rows: d.notificationsByCategory.map((r: any) => [NOTIF_FA[r.key] || r.key, r.count]) }}>
-          <HBars data={kv(d.notificationsByCategory, NOTIF_FA)} valueLabel="اعلان" />
+          <HBars data={kv(d.notificationsByCategory, NOTIF_FA)} kind="pie3d" valueLabel="اعلان" />
         </ChartCard>
       </div>
     </div>
