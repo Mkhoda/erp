@@ -2,7 +2,7 @@
 import React from "react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 import {
-  toFa, faNum, hrs, fmtH, money, pct, faDay, useChartTheme, Tile, ChartCard, TooltipBox, HBars, DailyStack, DailyLines,
+  toFa, faNum, hrs, fmtH, money, pct, faDay, useChartTheme, Tile, ChartCard, TooltipBox, HBars, HBarsStack, WithDetail, DailyStack, DailyLines,
 } from "../../components/charts/ChartKit";
 import {
   PieChart, Loader2, Check, Plus, Users, TableProperties, Fingerprint, Boxes, ListTodo, Ticket, Activity, RefreshCw,
@@ -301,8 +301,9 @@ function AttendanceTab({ d, fq, onPick }: { d: any; fq: string; onPick: (date: s
         <ChartCard title="بیشترین تاخیر" subtitle="ساعت" table={{ head: ["نام", "دپارتمان", "ساعت"], rows: d.topDelay.map((r: any) => [r.name, r.department || "—", hrs(r.delayMinutes)]) }}>
           <HBars data={people(d.topDelay, "delayMinutes")} valueLabel="ساعت" fmt={v => `${faNum(v)} ساعت`} />
         </ChartCard>
-        <ChartCard title="بیشترین مرخصی" subtitle="روز (ساعتی‌ها به روز کاری تبدیل شده)" table={{ head: ["نام", "دپارتمان", "روز کامل", "ساعتی (ساعت)", "معادل روز"], rows: (d.topLeave || []).map((r: any) => [r.name, r.department || "—", r.leaveDays, hrs(r.leaveHourlyMinutes), r.leaveEquivDays]) }}>
-          <HBars data={(d.topLeave || []).map((r: any) => ({ name: r.name, value: r.leaveEquivDays }))} valueLabel="روز" fmt={v => `${faNum(v)} روز`} />
+        <ChartCard title="بیشترین مرخصی" subtitle="ساعت — آبی: استحقاقی، نارنجی: استعلاجی (روز کامل = ۸:۲۰)"
+          table={{ head: ["نام", "دپارتمان", "استحقاقی (ساعت)", "استعلاجی (ساعت)", "جمع (ساعت)", "روز استحقاقی", "روز استعلاجی"], rows: (d.topLeave || []).map((r: any) => [r.name, r.department || "—", hrs(r.annualMinutes), hrs(r.sickMinutes), hrs(r.totalMinutes), r.leaveDays, r.sickDays]) }}>
+          <HBarsStack data={(d.topLeave || []).map((r: any) => ({ name: r.name, a: hrs(r.annualMinutes), b: hrs(r.sickMinutes) }))} labels={["استحقاقی", "استعلاجی"]} fmt={v => `${faNum(v)} ساعت`} />
         </ChartCard>
         <ChartCard title="بیشترین کسری کارکرد" subtitle="ساعت" table={{ head: ["نام", "دپارتمان", "ساعت"], rows: d.topDeficit.map((r: any) => [r.name, r.department || "—", hrs(r.deficitMinutes)]) }}>
           <HBars data={people(d.topDeficit, "deficitMinutes")} valueLabel="ساعت" fmt={v => `${faNum(v)} ساعت`} />
@@ -485,6 +486,7 @@ function AssetsTab({ d }: { d: any }) {
             series={[{ key: "assigned", label: "واگذاری" }, { key: "returned", label: "بازگشت" }]} height={220} xFormat={(v: string) => toFa(v.slice(2))} />
         </ChartCard>
         <ChartCard title="دارایی‌های ثبت‌شده در ۱۲ ماه اخیر" table={{ head: ["ماه", "تعداد"], rows: months.map((m: any) => [toFa(m.date), m.count]) }}>
+          <WithDetail>{openDetail => (
           <div dir="ltr" style={{ height: 220 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={months} margin={{ top: 4, right: 8, bottom: 0, left: 0 }} barCategoryGap={4}>
@@ -492,10 +494,11 @@ function AssetsTab({ d }: { d: any }) {
                 <XAxis dataKey="date" reversed tickFormatter={(v: string) => toFa(v.slice(2))} tick={{ fill: ink.muted, fontSize: 10 }} axisLine={{ stroke: ink.axis }} tickLine={false} />
                 <YAxis orientation="right" width={32} allowDecimals={false} tick={{ fill: ink.muted, fontSize: 10 }} tickFormatter={v => faNum(v)} axisLine={false} tickLine={false} />
                 <Tooltip cursor={{ fill: ink.grid, opacity: 0.4 }} content={<TooltipBox labelFmt={(l: string) => toFa(l)} />} />
-                <Bar dataKey="count" name="دارایی" fill={series[0]} radius={[4, 4, 0, 0]} maxBarSize={24} />
+                <Bar dataKey="count" name="دارایی" fill={series[0]} radius={[4, 4, 0, 0]} maxBarSize={24} onClick={() => openDetail?.()} style={{ cursor: "pointer" }} />
               </BarChart>
             </ResponsiveContainer>
           </div>
+          )}</WithDetail>
         </ChartCard>
       </div>
     </div>
@@ -580,7 +583,7 @@ function SystemTab({ d }: { d: any }) {
         <Tile label="پیام‌ها در بازه" value={faNum(d.messagesCount)} />
       </div>
       <ChartCard title={`پیام‌های ارسال‌شده — ${rangeLabel(d)}`} table={{ head: ["روز", "پیام"], rows: d.messagesDaily.map((x: any) => [faFull(x.date), x.messages]) }}>
-        <DailyLines data={chart.rows} xFormat={chart.xFormat} series={[{ key: "messages", label: "پیام" }]} height={200} />
+        <DailyLines area data={chart.rows} xFormat={chart.xFormat} series={[{ key: "messages", label: "پیام" }]} height={200} />
       </ChartCard>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <ChartCard title="کاربران فعال بر اساس نقش" table={{ head: ["نقش", "تعداد"], rows: d.usersByRole.map((r: any) => [ROLE_FA[r.key] || r.key, r.count]) }}>

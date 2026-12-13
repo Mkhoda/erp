@@ -181,8 +181,8 @@ export class AnalyticsService {
       }),
       this.hourlyIds(),
       // Leave per person: whole days (leave + sick leave) and hourly leave taken on other days.
-      this.prisma.attendanceDay.groupBy({ by: ['userId'], where: { AND: [where, { status: { in: ['LEAVE', 'SICK_LEAVE'] } }] }, _count: true }),
-      this.prisma.attendanceDay.groupBy({ by: ['userId'], where: { AND: [where, { status: { notIn: ['LEAVE', 'SICK_LEAVE'] } }, { leaveMinutes: { gt: 0 } }] }, _sum: { leaveMinutes: true } }),
+      this.prisma.attendanceDay.groupBy({ by: ['userId', 'status'], where: { AND: [where, { status: { in: ['LEAVE', 'SICK_LEAVE'] } }] }, _count: true }),
+      this.prisma.attendanceDay.groupBy({ by: ['userId'], where: { AND: [where, { status: { notIn: ['LEAVE', 'SICK_LEAVE'] } }, { OR: [{ leaveMinutes: { gt: 0 } }, { sickLeaveMinutes: { gt: 0 } }] }] }, _sum: { leaveMinutes: true, sickLeaveMinutes: true } }),
     ]);
     // Today, live: still at work = checked in, no check-out yet.
     const todayStatus: Record<string, number> = {};
@@ -219,16 +219,18 @@ export class AnalyticsService {
     // Hourly staff only matter for worked time — never in overtime/lateness/deficit rankings.
     const top = (k: keyof (typeof people)[number], includeHourly = false) => [...people]
       .filter((x) => (x[k] as number) > 0 && (includeHourly || !hourly.has(x.userId)))
-      .sort((a, b) => (b[k] as number) - (a[k] as number)).slice(0, 10);
-    // Most leave: whole days + hourly leave converted at the default 8h20 (500 min) working day.
-    const leaveBy = new Map<string, { leaveDays: number; leaveHourlyMinutes: number }>();
-    for (const r of leaveFull) leaveBy.set(r.userId, { leaveDays: r._count, leaveHourlyMinutes: 0 });
-    for (const r of leaveHourly) leaveBy.set(r.userId, { leaveDays: leaveBy.get(r.userId)?.leaveDays ?? 0, leaveHourlyMinutes: r._sum.leaveMinutes ?? 0 });
+      .sort((a, b) => (b[k] as number) - (a[k] as number)).slice(0, 200);
+    // Leave per person in minutes, split into the two pools: annual (استحقاقی) and sick (استعلاجی).
+    // A whole day counts as one default 500-minute working day; hourly leave is added as-is.
+    const leaveBy = new Map<string, { leaveDays: number; sickDays: number; annualMinutes: number; sickMinutes: number }>();
+    const lv = (id: string) => { let x = leaveBy.get(id); if (!x) { x = { leaveDays: 0, sickDays: 0, annualMinutes: 0, sickMinutes: 0 }; leaveBy.set(id, x); } return x; };
+    for (const r of leaveFull) { const x = lv(r.userId); if (r.status === 'SICK_LEAVE') { x.sickDays += r._count; x.sickMinutes += r._count * 500; } else { x.leaveDays += r._count; x.annualMinutes += r._count * 500; } }
+    for (const r of leaveHourly) { const x = lv(r.userId); x.annualMinutes += r._sum.leaveMinutes ?? 0; x.sickMinutes += r._sum.sickLeaveMinutes ?? 0; }
     const leaveNames = await this.userNames([...leaveBy.keys()].filter((id) => !names.has(id)));
     const topLeave = [...leaveBy.entries()]
-      .map(([userId, v]) => ({ userId, ...(names.get(userId) ?? leaveNames.get(userId) ?? { name: '—', department: null }), ...v, leaveEquivDays: Math.round((v.leaveDays + v.leaveHourlyMinutes / 500) * 10) / 10 }))
-      .filter((x) => x.leaveEquivDays > 0 && !hourly.has(x.userId))
-      .sort((a, b) => b.leaveEquivDays - a.leaveEquivDays).slice(0, 10);
+      .map(([userId, v]) => ({ userId, ...(names.get(userId) ?? leaveNames.get(userId) ?? { name: '—', department: null }), ...v, totalMinutes: v.annualMinutes + v.sickMinutes }))
+      .filter((x) => x.totalMinutes > 0 && !hourly.has(x.userId))
+      .sort((a, b) => b.totalMinutes - a.totalMinutes).slice(0, 200);
     const reqNames = await this.userNames([...new Set(latestRequests.map((r) => r.userId))]);
 
     // Per department (primary department of each user).
@@ -414,7 +416,7 @@ export class AnalyticsService {
       summary: days.summary,
       daily: [...daily.values()].sort((a, b) => a.date.localeCompare(b.date)),
       byDepartment: [...dept.values()].sort((a, b) => b.required - a.required),
-      topUsers: [...users.values()].sort((a, b) => b.loggedMinutes - a.loggedMinutes).slice(0, 15),
+      topUsers: [...users.values()].sort((a, b) => b.loggedMinutes - a.loggedMinutes).slice(0, 200),
       byCategory: [...cats.values()].sort((a, b) => b.minutes - a.minutes),
     };
   }
