@@ -42,11 +42,11 @@ export class UsersService {
     }
     return this.prisma.user.findMany({
       where,
-      select: { id: true, email: true, phone: true, firstName: true, lastName: true, role: true, departmentId: true, department: true, disabled: true, maxSessions: true, attendanceCardNo: true, userDepartments: { select: { departmentId: true, department: true } } },
+      select: { id: true, email: true, phone: true, firstName: true, lastName: true, role: true, departmentId: true, department: true, disabled: true, maxSessions: true, attendanceCardNo: true, cooperationStartDate: true, userDepartments: { select: { departmentId: true, department: true } } },
     });
   }
   findOne(id: string) {
-    return this.prisma.user.findUnique({ where: { id }, select: { id: true, email: true, phone: true, firstName: true, lastName: true, role: true, departmentId: true, department: true, disabled: true, maxSessions: true, attendanceCardNo: true, userDepartments: { select: { departmentId: true, department: true } } } });
+    return this.prisma.user.findUnique({ where: { id }, select: { id: true, email: true, phone: true, firstName: true, lastName: true, role: true, departmentId: true, department: true, disabled: true, maxSessions: true, attendanceCardNo: true, cooperationStartDate: true, userDepartments: { select: { departmentId: true, department: true } } } });
   }
   async create(data: any) {
     const payload = { ...data };
@@ -56,6 +56,7 @@ export class UsersService {
     // Normalize email — empty string becomes null
     if (!payload.email || payload.email.trim() === '') payload.email = null;
     else payload.email = payload.email.trim().toLowerCase();
+    if ('cooperationStartDate' in payload) payload.cooperationStartDate = payload.cooperationStartDate ? new Date(`${String(payload.cooperationStartDate).slice(0, 10)}T00:00:00.000Z`) : null;
     // Normalize phone
     if (!payload.phone || payload.phone.trim() === '') payload.phone = null;
     // Normalize attendance card number — empty becomes null (column is @unique)
@@ -155,6 +156,7 @@ export class UsersService {
       if (!payload.email || payload.email.trim() === '') payload.email = null;
       else payload.email = payload.email.trim().toLowerCase();
     }
+    if ('cooperationStartDate' in payload) payload.cooperationStartDate = payload.cooperationStartDate ? new Date(`${String(payload.cooperationStartDate).slice(0, 10)}T00:00:00.000Z`) : null;
     // Normalize phone
     if ('phone' in payload && (!payload.phone || payload.phone.trim() === '')) {
       payload.phone = null;

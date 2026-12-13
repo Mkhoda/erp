@@ -171,6 +171,7 @@ export class SchedulesService {
     const str = (v: any) => (v == null || v === '' ? null : String(v));
     const data = {
       employeeType: dto.employeeType === 'HOURLY' ? 'HOURLY' : 'FULL_TIME',
+      fullTimeFrom: dto.employeeType !== 'HOURLY' && dto.fullTimeFrom ? new Date(`${String(dto.fullTimeFrom).slice(0, 10)}T00:00:00.000Z`) : null,
       scheduleId: dto.scheduleId || null, // assign to a group (or default when null)
       startTime: str(dto.startTime),
       endTime: str(dto.endTime),
@@ -187,12 +188,20 @@ export class SchedulesService {
       noTimeWindow: !!dto.noTimeWindow,
     } as const;
 
+    const before = await this.prisma.userAttendanceRule.findUnique({ where: { userId }, select: { fullTimeFrom: true } });
     const rule = await this.prisma.userAttendanceRule.upsert({
       where: { userId },
       create: { userId, ...data },
       update: data,
     });
     this.recompute.relinkUser(userId).catch(() => undefined);
+    // The hourly→full-time switch date changes how past days are computed: redo the days around it.
+    const was = before?.fullTimeFrom?.getTime() ?? null, now = rule.fullTimeFrom?.getTime() ?? null;
+    if (was !== now) {
+      const lo = new Date(Math.min(was ?? now!, now ?? was!)), hi = new Date(Math.max(was ?? now!, now ?? was!));
+      const end = new Date(Math.min(hi.getTime() + 62 * 86_400_000, Date.now()));
+      this.recompute.recomputeUserRange(userId, new Date(lo.getTime() - 86_400_000), end).catch(() => undefined);
+    }
     return rule;
   }
 }

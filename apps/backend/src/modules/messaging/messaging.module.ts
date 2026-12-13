@@ -9,6 +9,7 @@ import { ConversationsService } from './conversations.service';
 import { MessagesService } from './messages.service';
 import { MessagingGateway } from './messaging.gateway';
 import { MessagingController } from './messaging.controller';
+import { ChatMonitorController } from './chat-monitor.controller';
 
 @Module({
   imports: [
@@ -30,7 +31,7 @@ import { MessagingController } from './messaging.controller';
     MessagesService,
     MessagingGateway,
   ],
-  controllers: [MessagingController],
+  controllers: [MessagingController, ChatMonitorController],
   exports: [MessagingGateway, PresenceService],
 })
 export class MessagingModule {}

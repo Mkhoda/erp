@@ -1,5 +1,6 @@
 // Canonical list of all dashboard pages — single source of truth.
 export const ADMIN_PAGES: string[] = [
+  '/dashboard/messaging/monitor',
   '/dashboard/notifications/announcements',
   '/dashboard/notifications/dashboard',
   '/dashboard/tickets/settings',
@@ -56,6 +57,7 @@ export const KNOWN_PAGES: { page: string; label: string; adminOnly?: boolean }[]
   { page: '/dashboard/settings',            label: 'تنظیمات سامانه',        adminOnly: true },
   { page: '/dashboard/navigation',          label: 'مدیریت ناوبری',         adminOnly: true },
   { page: '/dashboard/messaging',           label: 'پیام‌رسانی' },
+  { page: '/dashboard/messaging/monitor',   label: 'نظارت بر گفتگوها',      adminOnly: true },
 
   // ── Admin metrics dashboard — ADMIN by default, grantable per department/role or per person ──
   { page: '/dashboard/analytics',            label: 'داشبورد مدیریتی' },

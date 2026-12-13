@@ -92,7 +92,9 @@ const DEFAULTS: EffectiveSchedule = {
 export class CalcService {
   constructor(private prisma: PrismaService) {}
 
-  async getEffectiveSchedule(userId: string): Promise<EffectiveSchedule> {
+  // gregDate (optional) makes the employment type date-aware: a person switched from hourly to
+  // full-time keeps HOURLY handling for every day before `fullTimeFrom`.
+  async getEffectiveSchedule(userId: string, gregDate?: Date): Promise<EffectiveSchedule> {
     const rule = await this.prisma.userAttendanceRule.findUnique({ where: { userId } });
     // Base schedule = the user's assigned group (rule.scheduleId), else the org default.
     let base = rule?.scheduleId
@@ -133,6 +135,7 @@ export class CalcService {
     }
     if (rule) {
       s.employeeType = rule.employeeType as 'FULL_TIME' | 'HOURLY';
+      if (gregDate && s.employeeType === 'FULL_TIME' && (rule as any).fullTimeFrom && gregDate < (rule as any).fullTimeFrom) s.employeeType = 'HOURLY';
       if (rule.dailyMinutes != null) s.dailyMinutes = rule.dailyMinutes;
       if ((rule as any).checkInEnd) s.checkInEnd = parseHHmm((rule as any).checkInEnd) ?? s.checkInEnd;
       if ((rule as any).checkOutStart) s.checkOutStart = parseHHmm((rule as any).checkOutStart) ?? s.checkOutStart;
@@ -271,7 +274,7 @@ export class CalcService {
     const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
 
     // Resolve the schedule first — holiday scoping + day-overrides depend on group.
-    const sched = await this.getEffectiveSchedule(userId);
+    const sched = await this.getEffectiveSchedule(userId, gregDate);
     const dow = dayOfWeek(gregDate);
     const forcedOff = await this.applyDayOverride(sched, gregDate, dow);
     const [punches, override, holiday] = await Promise.all([

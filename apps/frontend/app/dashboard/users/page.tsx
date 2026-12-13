@@ -9,6 +9,7 @@ import Modal from "../../components/ui/Modal";
 import { useConfirm } from "../../components/ui/ConfirmDialog";
 import { useToast } from "../../components/ui/Toast";
 import { pageTitle } from "../../../lib/branding";
+import JalaliDatePicker from "../../components/ui/JalaliDatePicker";
 
 type User = {
   id: string;
@@ -20,6 +21,7 @@ type User = {
   role: "ADMIN" | "MANAGER" | "USER" | "EXPERT" | "MANAGEMENT";
   disabled?: boolean;
   attendanceCardNo?: string | null;
+  cooperationStartDate?: string | null;
   createdAt?: string;
   userDepartments?: Array<{ departmentId: string; department?: { id: string; name: string } }>;
 };
@@ -234,6 +236,7 @@ export default function UsersPage() {
         firstName: editing.firstName, lastName: editing.lastName,
         phone: editing.phone || null, email: editing.email || null,
         role: editing.role, attendanceCardNo: editing.attendanceCardNo || null,
+        cooperationStartDate: editing.cooperationStartDate ? String(editing.cooperationStartDate).slice(0, 10) : null,
         maxSessions: Number(editing.maxSessions) || 1,
         departmentIds: editing.departmentIds,
       };
@@ -486,6 +489,9 @@ export default function UsersPage() {
                       <span className="truncate" dir="ltr">{u.email}</span>
                     </div>
                   )}
+                  {u.cooperationStartDate && (
+                    <div className="flex items-center gap-2 text-theme-secondary text-xs">شروع همکاری: {new Date(u.cooperationStartDate).toLocaleDateString("fa-IR", { timeZone: "UTC" })}</div>
+                  )}
                   {u.attendanceCardNo && (
                     <div className="flex items-center gap-2 text-theme-secondary">
                       <CreditCard className="w-3.5 h-3.5 text-theme-muted shrink-0" />
@@ -589,6 +595,10 @@ export default function UsersPage() {
                 <CreditCard className="top-1/2 right-3 absolute w-4 h-4 text-theme-muted -translate-y-1/2" />
                 <input type="text" dir="ltr" value={editing?.attendanceCardNo || ""} onChange={e => setEditing((s: any) => ({ ...s, attendanceCardNo: e.target.value }))} className="pr-10 text-sm input-theme" placeholder="مثلاً 1024" />
               </div>
+            </div>
+            <div>
+              <label className="block mb-1.5 font-medium text-theme-secondary text-xs">تاریخ شروع همکاری</label>
+              <JalaliDatePicker className="text-sm input-theme" value={editing?.cooperationStartDate ? String(editing.cooperationStartDate).slice(0, 10) : ""} onChange={v => setEditing((s: any) => ({ ...s, cooperationStartDate: v || null }))} />
             </div>
             <div>
               <label className="block mb-1.5 font-medium text-theme-secondary text-xs">نقش</label>
@@ -704,6 +714,13 @@ export default function UsersPage() {
                   <option value="HOURLY">ساعتی (فقط ساعت حضور؛ بدون اضافه‌کار)</option>
                 </select>
               </div>
+              {(editing?.rule?.employeeType || "FULL_TIME") === "FULL_TIME" && (
+                <div>
+                  <label className="block mb-1.5 text-theme-secondary text-xs">تاریخ تبدیل از ساعتی به تمام‌وقت</label>
+                  <JalaliDatePicker className="text-sm input-theme" value={editing?.rule?.fullTimeFrom ? String(editing.rule.fullTimeFrom).slice(0, 10) : ""} onChange={v => setEditing((s: any) => ({ ...s, rule: { ...s.rule, fullTimeFrom: v || null } }))} />
+                  <p className="mt-1 text-[11px] text-theme-muted">اگر پر شود، روزهای قبل از این تاریخ همچنان ساعتی محاسبه می‌شوند و از این تاریخ به بعد تمام‌وقت. خالی = از ابتدا تمام‌وقت.</p>
+                </div>
+              )}
               <div>
                 <label className="block mb-1.5 text-theme-secondary text-xs">گروه / برنامه کاری</label>
                 <select value={editing?.rule?.scheduleId || ""} onChange={e => setEditing((s: any) => ({ ...s, rule: { ...s.rule, scheduleId: e.target.value } }))} className="text-sm input-theme">

@@ -239,8 +239,8 @@ function OverviewTab({ d }: { d: any }) {
           <Tile label="اضافه‌کار" value={fmtH(p.totals.overtimeMinutes)} />
           <Tile label="تاخیر" value={fmtH(p.totals.delayMinutes)} />
           <Tile label="کسری" value={fmtH(p.totals.deficitMinutes)} />
-          <Tile label="غیبت" value={faNum(p.statuses.ABSENT || 0)} sub="روز-نفر" />
-          <Tile label="مرخصی" value={faNum((p.statuses.LEAVE || 0) + (p.statuses.SICK_LEAVE || 0))} sub="روز-نفر" />
+          <Tile label="غیبت" value={faNum(p.statuses.ABSENT || 0)} sub="روز" />
+          <Tile label="مرخصی" value={faNum((p.statuses.LEAVE || 0) + (p.statuses.SICK_LEAVE || 0))} sub="روز" />
           <Tile label="تیکت‌های ایجادشده" value={faNum(p.ticketsCreated)} sub={`${faNum(p.ticketsResolved)} حل‌شده`} />
           <Tile label="درخواست‌های حضور" value={faNum(p.requests)} />
         </div>
@@ -257,6 +257,7 @@ const WL_PICK: Record<string, string> = { submitted: "SUBMITTED", late: "LATE", 
 
 function AttendanceTab({ d, fq, onPick }: { d: any; fq: string; onPick: (date: string, key: string) => void }) {
   const t = d.totals || {};
+  const since = (iso?: string | null) => iso ? new Date(iso + "T00:00:00Z").toLocaleDateString("fa-IR", { timeZone: "UTC" }) : "—";
   const people = (rows: any[], key: string) => rows.map((r: any) => ({ name: r.name, value: hrs(r[key]) }));
   const statusRows = Object.entries(d.statusCounts || {}).map(([k, v]) => ({ name: ATT_FA[k] || k, value: v as number }));
   const series = [{ key: "present", label: "حاضر" }, { key: "late", label: "با تاخیر" }, { key: "absent", label: "غیبت" }, { key: "leave", label: "مرخصی" }, { key: "remote", label: "دورکاری" }];
@@ -295,27 +296,27 @@ function AttendanceTab({ d, fq, onPick }: { d: any; fq: string; onPick: (date: s
         <DailyStack data={chart.rows} series={series} xFormat={chart.xFormat} onSelect={onPick} />
       </ChartCard>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <ChartCard title="بیشترین اضافه‌کار" subtitle="ساعت" table={{ head: ["نام", "دپارتمان", "ساعت"], rows: d.topOvertime.map((r: any) => [r.name, r.department || "—", hrs(r.overtimeMinutes)]) }}>
+        <ChartCard title="بیشترین اضافه‌کار" subtitle="ساعت" table={{ head: ["نام", "دپارتمان", "شروع همکاری", "ساعت"], rows: d.topOvertime.map((r: any) => [r.name, r.department || "—", since(r.startedAt), hrs(r.overtimeMinutes)]) }}>
           <HBars data={people(d.topOvertime, "overtimeMinutes")} valueLabel="ساعت" fmt={v => `${faNum(v)} ساعت`} />
         </ChartCard>
-        <ChartCard title="بیشترین تاخیر" subtitle="ساعت" table={{ head: ["نام", "دپارتمان", "ساعت"], rows: d.topDelay.map((r: any) => [r.name, r.department || "—", hrs(r.delayMinutes)]) }}>
+        <ChartCard title="بیشترین تاخیر" subtitle="ساعت" table={{ head: ["نام", "دپارتمان", "شروع همکاری", "ساعت"], rows: d.topDelay.map((r: any) => [r.name, r.department || "—", since(r.startedAt), hrs(r.delayMinutes)]) }}>
           <HBars data={people(d.topDelay, "delayMinutes")} valueLabel="ساعت" fmt={v => `${faNum(v)} ساعت`} />
         </ChartCard>
         <ChartCard title="بیشترین مرخصی" subtitle="ساعت — آبی: استحقاقی، نارنجی: استعلاجی (روز کامل = ۸:۲۰)"
-          table={{ head: ["نام", "دپارتمان", "استحقاقی (ساعت)", "استعلاجی (ساعت)", "جمع (ساعت)", "روز استحقاقی", "روز استعلاجی"], rows: (d.topLeave || []).map((r: any) => [r.name, r.department || "—", hrs(r.annualMinutes), hrs(r.sickMinutes), hrs(r.totalMinutes), r.leaveDays, r.sickDays]) }}>
+          table={{ head: ["نام", "دپارتمان", "شروع همکاری", "استحقاقی (ساعت)", "استعلاجی (ساعت)", "جمع (ساعت)", "روز استحقاقی", "روز استعلاجی"], rows: (d.topLeave || []).map((r: any) => [r.name, r.department || "—", since(r.startedAt), hrs(r.annualMinutes), hrs(r.sickMinutes), hrs(r.totalMinutes), r.leaveDays, r.sickDays]) }}>
           <HBarsStack data={(d.topLeave || []).map((r: any) => ({ name: r.name, a: hrs(r.annualMinutes), b: hrs(r.sickMinutes) }))} labels={["استحقاقی", "استعلاجی"]} fmt={v => `${faNum(v)} ساعت`} />
         </ChartCard>
-        <ChartCard title="بیشترین کسری کارکرد" subtitle="ساعت" table={{ head: ["نام", "دپارتمان", "ساعت"], rows: d.topDeficit.map((r: any) => [r.name, r.department || "—", hrs(r.deficitMinutes)]) }}>
+        <ChartCard title="بیشترین کسری کارکرد" subtitle="ساعت" table={{ head: ["نام", "دپارتمان", "شروع همکاری", "ساعت"], rows: d.topDeficit.map((r: any) => [r.name, r.department || "—", since(r.startedAt), hrs(r.deficitMinutes)]) }}>
           <HBars data={people(d.topDeficit, "deficitMinutes")} valueLabel="ساعت" fmt={v => `${faNum(v)} ساعت`} />
         </ChartCard>
         <ChartCard title="کارکرد به تفکیک دپارتمان" subtitle="ساعت"
           table={{ head: ["دپارتمان", "نفرات", "کارکرد", "اضافه‌کار", "تاخیر", "کسری"], rows: d.byDepartment.map((r: any) => [r.department, r.people, hrs(r.workedMinutes), hrs(r.overtimeMinutes), hrs(r.delayMinutes), hrs(r.deficitMinutes)]) }}>
           <HBars data={d.byDepartment.map((r: any) => ({ name: r.department, value: hrs(r.workedMinutes) }))} kind="tree" valueLabel="ساعت" fmt={v => `${faNum(v)} ساعت`} />
         </ChartCard>
-        <ChartCard title="روزها بر اساس وضعیت" subtitle="تعداد روز-نفر در بازه" table={{ head: ["وضعیت", "تعداد"], rows: statusRows.map(r => [r.name, r.value]) }}>
+        <ChartCard title="روزها بر اساس وضعیت" subtitle="تعداد روز در هر وضعیت" table={{ head: ["وضعیت", "تعداد"], rows: statusRows.map(r => [r.name, r.value]) }}>
           <HBars data={statusRows} kind="donut" valueLabel="روز" />
         </ChartCard>
-        <ChartCard title="بیشترین کارکرد" subtitle="ساعت — همه‌ی کارکنان، شامل ساعتی" table={{ head: ["نام", "دپارتمان", "ساعت"], rows: (d.topWorked || []).map((r: any) => [r.name, r.department || "—", hrs(r.workedMinutes)]) }}>
+        <ChartCard title="بیشترین کارکرد" subtitle="ساعت — همه‌ی کارکنان، شامل ساعتی" table={{ head: ["نام", "دپارتمان", "شروع همکاری", "ساعت"], rows: (d.topWorked || []).map((r: any) => [r.name, r.department || "—", since(r.startedAt), hrs(r.workedMinutes)]) }}>
           <HBars data={people(d.topWorked || [], "workedMinutes")} valueLabel="ساعت" fmt={v => `${faNum(v)} ساعت`} />
         </ChartCard>
         <ChartCard title="درخواست‌های اصلاح و مرخصی" subtitle="ثبت‌شده در این بازه" table={{ head: ["نوع", "وضعیت", "تعداد"], rows: reqRows }}>

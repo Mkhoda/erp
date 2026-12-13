@@ -62,9 +62,9 @@ export class AnalyticsService {
 
   private async userNames(ids: string[]) {
     const rows = ids.length ? await this.prisma.user.findMany({
-      where: { id: { in: ids } }, select: { id: true, firstName: true, lastName: true, department: { select: { name: true } } },
+      where: { id: { in: ids } }, select: { id: true, firstName: true, lastName: true, cooperationStartDate: true, department: { select: { name: true } } },
     }) : [];
-    return new Map(rows.map((u) => [u.id, { name: `${u.firstName} ${u.lastName}`, department: u.department?.name ?? null }]));
+    return new Map(rows.map((u) => [u.id, { name: `${u.firstName} ${u.lastName}`, department: u.department?.name ?? null, startedAt: u.cooperationStartDate ? isoDate(u.cooperationStartDate) : null }]));
   }
 
   /**

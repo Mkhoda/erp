@@ -20,6 +20,7 @@ model User {
   role                     Role                     @default(USER)
   // When true, user cannot log in (soft-disable instead of hard delete)
   disabled                 Boolean                  @default(false)
+  cooperationStartDate     DateTime? // first day of working with the organisation (shown in lists/reports)
   // Max concurrent active sessions (0 = unlimited). Default 1 = single-session.
   maxSessions              Int                      @default(1)
   departmentId             String?
@@ -866,6 +867,7 @@ model UserAttendanceRule {
   otMaxDaily    Int?
   otMaxMonthly  Int?
   noTimeWindow  Boolean       @default(false) // no arrival/departure window: worked time counts from the real arrival, no lateness/early-leave
+  fullTimeFrom  DateTime? // hourly→full-time switch: days before this work date stay HOURLY, from it on they are FULL_TIME
   updatedAt     DateTime      @updatedAt
 }
 

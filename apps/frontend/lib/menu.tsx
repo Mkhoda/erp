@@ -1,6 +1,7 @@
 "use client";
 import {
   LucideIcon,
+  Eye,
   LayoutDashboard,
   Boxes,
   Users,
@@ -72,6 +73,7 @@ export const MENU: MenuItem[] = [
 
   // ── ارتباطات ─────────────────────────────────────────────
   { id: 'messaging', title: 'پیام‌رسانی', page: '/dashboard/messaging', icon: MessageCircle, section: 'ارتباطات' },
+  { id: 'messaging.monitor', title: 'نظارت بر گفتگوها', page: '/dashboard/messaging/monitor', icon: Eye, roles: ['ADMIN'] as Role[] },
   { id: 'announcements', title: 'اطلاعیه‌ها', page: '/dashboard/announcements', icon: Megaphone },
   {
     id: 'notifications',
