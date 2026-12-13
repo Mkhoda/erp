@@ -12,6 +12,8 @@ import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { PresenceService } from './presence.service';
+import { PrismaService } from '../../prisma/prisma.service';
+import { PushService } from '../push/push.service';
 import { ConversationsService } from './conversations.service';
 import { MessagesService } from './messages.service';
 import { SessionsService } from '../sessions/sessions.service';
@@ -34,6 +36,8 @@ export class MessagingGateway implements OnGatewayConnection, OnGatewayDisconnec
     private msgs: MessagesService,
     private sessions: SessionsService,
     private authSettings: AuthSettingsService,
+    private prisma: PrismaService,
+    private push: PushService,
   ) {}
 
   private async verifySocket(socket: Socket): Promise<{ userId: string; role: string } | null> {
@@ -111,7 +115,19 @@ export class MessagingGateway implements OnGatewayConnection, OnGatewayDisconnec
       replyToId: data.replyToId,
     });
     this.server.to(`conv:${data.conversationId}`).emit('message:new', msg);
+    this.pushToOfflineMembers(data.conversationId, socket.data.userId, msg).catch(() => undefined);
     return { ok: true, message: msg };
+  }
+
+  // Members who have no live socket get a push; the service worker also skips it when a tab is focused.
+  private async pushToOfflineMembers(conversationId: string, senderId: string, msg: any) {
+    const members = await this.prisma.chatMember.findMany({ where: { conversationId, userId: { not: senderId } }, select: { userId: true } });
+    const offline = members.map((m) => m.userId).filter((id) => !this.presence.isOnline(id));
+    if (!offline.length) return;
+    const sender = await this.prisma.user.findUnique({ where: { id: senderId }, select: { firstName: true, lastName: true } });
+    const name = [sender?.firstName, sender?.lastName].filter(Boolean).join(' ') || 'پیام جدید';
+    const body = msg?.type && msg.type !== 'TEXT' ? 'فایل/رسانه ارسال کرد' : String(msg?.content ?? '');
+    this.push.sendToUsers(offline, { title: name, body, url: '/dashboard/messaging', tag: `chat-${conversationId}` });
   }
 
   @SubscribeMessage('message:edit')

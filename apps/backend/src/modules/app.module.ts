@@ -21,6 +21,7 @@ import { MessagingModule } from './messaging/messaging.module';
 import { SystemSettingsModule } from './system-settings/system-settings.module';
 import { TicketsModule } from './tickets/tickets.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { PushModule } from './push/push.module';
 import { WorkLogModule } from './work-log/work-log.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { PerformanceModule } from './performance/performance.module';
@@ -55,6 +56,7 @@ import { LoggingInterceptor } from '../common/logging.interceptor';
     MessagingModule,
     TicketsModule,
     NotificationsModule,
+    PushModule,
     WorkLogModule,
     AnalyticsModule,
     PerformanceModule,

@@ -1,4 +1,5 @@
 "use client";
+import { hoverTime } from "../../../lib/push";
 import React from "react";
 import Link from "next/link";
 import {
@@ -231,7 +232,7 @@ function MessageBubble({
           {/* Meta: time + edited + read */}
           <div className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${isMe ? "text-blue-200" : "text-theme-muted"}`}>
             {msg.isEdited && <span>ویرایش‌شده ·</span>}
-            <span>{timeStr(msg.createdAt)}</span>
+            <span title={hoverTime(msg.createdAt)}>{timeStr(msg.createdAt)}</span>
             {isMe && ((msg.readBy ?? []).length > 0 ? <CheckCheck className="w-3 h-3" /> : <Check className="w-3 h-3" />)}
           </div>
         </div>

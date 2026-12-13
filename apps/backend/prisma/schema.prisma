@@ -1850,3 +1850,24 @@ model PerformanceSettings {
   weights   Json     @default("{\"report\":25,\"punctuality\":25,\"attendance\":20,\"tickets\":20,\"coverage\":10}")
   updatedAt DateTime @updatedAt
 }
+
+// Web Push: one row per browser/device a user enabled notifications on
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// VAPID key pair for Web Push (singleton, generated on first use)
+model PushConfig {
+  id         String   @id @default("singleton")
+  publicKey  String
+  privateKey String
+  createdAt  DateTime @default(now())
+}

@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MessagingGateway } from '../messaging/messaging.gateway';
+import { PushService } from '../push/push.service';
 import { NotificationCategory, NotificationPriority } from '@prisma/client';
 import { PublishNotificationDto, NotificationFilterDto, MarkReadDto } from './dto/notification.dto';
 
@@ -21,6 +22,7 @@ export class NotificationsService {
   constructor(
     private prisma: PrismaService,
     private gateway: MessagingGateway,
+    private push: PushService,
   ) {}
 
   /** Central publish method — call from any module to notify users. */
@@ -39,6 +41,7 @@ export class NotificationsService {
     }));
 
     await this.prisma.notification.createMany({ data, skipDuplicates: false });
+    this.push.sendToUsers(opts.userIds, { title: opts.title, body: opts.body, url: opts.link || '/dashboard/notifications', tag: opts.sourceId ? `n-${opts.sourceModule}-${opts.sourceId}` : undefined });
 
     // Emit real-time update to each user's socket room
     for (const userId of opts.userIds) {

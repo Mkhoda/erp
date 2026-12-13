@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { PushService } from '../push/push.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { TicketStatus, TicketPriority, Role } from '@prisma/client';
 import { SlaService } from './sla.service';
@@ -39,6 +40,7 @@ export class TicketsService {
     private prisma: PrismaService,
     private sla: SlaService,
     private access: TicketAccessService,
+    private push: PushService,
   ) {}
 
   async findAll(filter: TicketFilterDto, requestUser: { id: string; role: Role; departmentId?: string | null }) {
@@ -442,6 +444,7 @@ export class TicketsService {
   private async notifyUsers(userIds: string[], ticketId: string, type: string, body: string) {
     if (!userIds.length) return;
     const ticket = await this.prisma.ticket.findUnique({ where: { id: ticketId }, select: { number: true } });
+    this.push.sendToUsers(userIds, { title: `تیکت #${ticket?.number ?? ''}`, body, url: `/dashboard/tickets/${ticketId}`, tag: `ticket-${ticketId}` });
     await this.prisma.ticketNotification.createMany({
       data: userIds.map(uid => ({
         userId: uid,

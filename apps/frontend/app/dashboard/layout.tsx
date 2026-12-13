@@ -1,4 +1,5 @@
 "use client";
+import { hoverTime } from "../../lib/push";
 import React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import TwoLayerSidebar from "../components/TwoLayerSidebar";
+import PushPrompt from "../components/PushPrompt";
 import CommandPalette from "../components/CommandPalette";
 import { MessagingProvider, useMessagingOptional } from "../../lib/messaging";
 import ChatWidget from "../components/messaging/ChatWidget";
@@ -289,6 +291,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <MessagingProvider>
+    <PushPrompt />
     <div className="flex bg-theme-base h-dvh overflow-hidden" dir="rtl">
       {/* Command Palette */}
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
@@ -384,12 +387,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </Link>
             )}
             {!sidebarCollapsed && <div className="mb-1 border-theme border-t" />}
-            <TwoLayerSidebar
+            <SidebarWithCounts
               allowedPages={allowedPages}
               role={role}
               collapsed={sidebarCollapsed}
               onNavigate={() => setSidebarOpen(false)}
-              counts={{ announcements: annUnread }}
+              baseCounts={{ announcements: annUnread }}
             />
           </div>
 
@@ -562,6 +565,26 @@ function ForbiddenScreen({ pathname }: { pathname: string }) {
   );
 }
 
+/* ── Sidebar with live unread badges (messages from the socket, tickets polled) ── */
+function SidebarWithCounts({ baseCounts, ...props }: React.ComponentProps<typeof TwoLayerSidebar> & { baseCounts: Record<string, number> }) {
+  const messaging = useMessagingOptional();
+  const [ticketUnread, setTicketUnread] = React.useState(0);
+  const pathname = usePathname();
+  React.useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    const API = process.env.NEXT_PUBLIC_API_URL || "/api";
+    const load = () => fetch(`${API}/tickets/notifications`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.ok ? r.json() : [])
+      .then((rows: any[]) => setTicketUnread(Array.isArray(rows) ? rows.filter(n => !n.isRead).length : 0))
+      .catch(() => undefined);
+    load();
+    const t = setInterval(load, 60_000);
+    return () => clearInterval(t);
+  }, [pathname]);
+  return <TwoLayerSidebar {...props} counts={{ ...baseCounts, messaging: messaging?.unreadTotal ?? 0, "tickets.my": ticketUnread }} />;
+}
+
 /* ── Notification Bell ── */
 function NotificationBell() {
   const messaging = useMessagingOptional();
@@ -691,7 +714,7 @@ function NotificationBell() {
                     {n.title}
                   </p>
                   <p className="text-[11px] text-theme-muted mt-0.5 line-clamp-2">{n.body}</p>
-                  <p className="text-[10px] text-theme-muted mt-1">{fmtTime(n.createdAt)}</p>
+                  <p className="text-[10px] text-theme-muted mt-1" title={hoverTime(n.createdAt)}>{fmtTime(n.createdAt)}</p>
                 </div>
                 {!n.isRead && <span className="mt-1 w-1.5 h-1.5 bg-blue-500 rounded-full shrink-0" />}
               </div>

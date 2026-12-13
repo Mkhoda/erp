@@ -1,4 +1,5 @@
 "use client";
+import { hoverTime } from "../../../lib/push";
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -347,7 +348,7 @@ function ChatView({
                   {/* Time + status */}
                   <div className={`flex items-center justify-end gap-1 mt-0.5 ${isMe ? "text-blue-200" : "text-white/40"}`} style={{ fontSize: 9 }}>
                     {msg.isEdited && <span>ویرایش‌شده</span>}
-                    <span>{timeStr(msg.createdAt)}</span>
+                    <span title={hoverTime(msg.createdAt)}>{timeStr(msg.createdAt)}</span>
                     {isMe && (msg.readBy.length > 0 ? <CheckCheck className="w-3 h-3" /> : <Check className="w-3 h-3" />)}
                   </div>
                 </div>
