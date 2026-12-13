@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { RecomputeService } from '../engine/recompute.service';
 import { RecordsService } from '../records/records.service';
@@ -55,7 +55,8 @@ export class RequestsService {
   }
 
   async create(userId: string, dto: any) {
-    const data = this.buildRequestData(userId, dto, dto.date);
+    const base = this.buildRequestData(userId, dto, dto.date);
+    const data = { ...base, ...this.noticeOf(await this.scheduleOf(userId), base) };
     if (data.isSickLeave) await this.assertSickDeadline(userId, [data.gregDate]);
     // One open request per day.
     const existing = await this.prisma.attendanceRequest.findFirst({
@@ -87,7 +88,8 @@ export class RequestsService {
       where: { userId, status: 'PENDING', gregDate: { in: rows.map(r => r.gregDate) } },
     });
     if (pending) throw new ConflictException('برای بعضی از روزهای انتخابی یک درخواست در حال بررسی دارید');
-    await this.prisma.$transaction(rows.map(data => this.prisma.attendanceRequest.create({ data })));
+    const sched = await this.scheduleOf(userId);
+    await this.prisma.$transaction(rows.map(r => this.prisma.attendanceRequest.create({ data: { ...r, ...this.noticeOf(sched, r) } })));
     return { ok: true, count: rows.length };
   }
 
@@ -132,6 +134,18 @@ export class RequestsService {
     return own ?? this.prisma.workSchedule.findFirst({ where: { OR: [{ isDefault: true }, { name: 'default' }] }, orderBy: { isDefault: 'desc' } });
   }
 
+  // Advance-notice rule (group setting): annual/hourly leave filed fewer than N days ahead costs
+  // `leaveNoticePenaltyPerDay` points per missing day (capped). Filing after the day counts as even more
+  // missing days (N - negative days). Enough notice, sick leave, mission and remote work cost nothing.
+  // The points only count if the request ends up approved — the stored value is what it WOULD cost.
+  private noticeOf(sched: any, d: { type: any; isSickLeave: boolean; targetStatus: any; gregDate: Date }) {
+    const eligible = d.type === 'LEAVE' && !d.isSickLeave && (!d.targetStatus || d.targetStatus === 'LEAVE');
+    if (!sched?.leaveNoticeEnabled || !eligible) return { noticeDaysBefore: null as number | null, noticePenalty: 0 };
+    const daysBefore = Math.round((d.gregDate.getTime() - workDateOf(new Date()).getTime()) / 86_400_000);
+    const missing = Math.max(0, (sched.leaveNoticeDays ?? 3) - daysBefore);
+    return { noticeDaysBefore: daysBefore, noticePenalty: Math.min(sched.leaveNoticePenaltyMax ?? 10, missing * (sched.leaveNoticePenaltyPerDay ?? 1)) };
+  }
+
   // Sick leave must be filed within `sickRequestDeadlineDays` of the sick day (group setting; null = no limit).
   private async assertSickDeadline(userId: string, gregDates: Date[]) {
     const n = (await this.scheduleOf(userId))?.sickRequestDeadlineDays;
@@ -159,6 +173,11 @@ export class RequestsService {
   // rebuild that day. Reject → just close the request.
   private async decideOne(req: any, decision: 'APPROVE' | 'REJECT', deciderId: string, note?: string, force = false) {
     if (req.status !== 'PENDING') throw new ConflictException('این درخواست قبلاً بررسی شده است');
+    if (decision === 'REJECT') {
+      // Provisional system-granted leave: a rejected request turns the day back into what it really was.
+      const sched = await this.scheduleOf(req.userId);
+      if (sched?.autoLeaveNeedsRequest) await this.revertAutoLeave(req.userId, req.gregDate, deciderId, note || 'رد درخواست مرخصی');
+    }
     if (decision === 'APPROVE') {
       await this.assertSickCapacity(req, force);
       await this.prisma.attendanceOverride.create({
@@ -192,9 +211,26 @@ export class RequestsService {
     });
   }
 
-  async decide(id: string, decision: 'APPROVE' | 'REJECT', deciderId: string, note?: string, force = false) {
+  // System-granted leave (autoConvertedLeave) that was not justified: pin the day to the status it had
+  // before the automatic conversion — absent when nobody came, otherwise present/its own status — via a
+  // forceStatus override (which also stops the engine from converting it again on later recomputes).
+  async revertAutoLeave(userId: string, gregDate: Date, byId: string, reason: string) {
+    const day = await this.prisma.attendanceDay.findFirst({ where: { userId, gregDate }, select: { autoConvertedLeave: true, status: true, workedMinutes: true } });
+    if (!day?.autoConvertedLeave) return false;
+    const forceStatus = day.status === 'LEAVE' ? (day.workedMinutes > 0 ? 'PRESENT' : 'ABSENT') : day.status;
+    await this.prisma.attendanceOverride.create({ data: { userId, gregDate, forceStatus: forceStatus as any, reason, createdById: byId } });
+    await this.recompute.recomputeDays(RecomputeService.withNeighbors([{ userId, gregDate }], 1, 1)).catch(() => undefined);
+    return true;
+  }
+
+  async decide(id: string, decision: 'APPROVE' | 'REJECT', deciderId: string, note?: string, force = false, scopeDeptIds?: string[]) {
     const req = await this.prisma.attendanceRequest.findUnique({ where: { id } });
     if (!req) throw new NotFoundException('درخواست یافت نشد');
+    // Managers may only decide requests of people in their own department(s).
+    if (scopeDeptIds && scopeDeptIds.length) {
+      const inScope = await this.prisma.user.count({ where: { id: req.userId, OR: [{ departmentId: { in: scopeDeptIds } }, { userDepartments: { some: { departmentId: { in: scopeDeptIds } } } }] } });
+      if (!inScope) throw new ForbiddenException('این درخواست مربوط به دپارتمان شما نیست');
+    }
     return this.decideOne(req, decision, deciderId, note, force);
   }
 

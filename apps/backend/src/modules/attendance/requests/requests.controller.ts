@@ -39,8 +39,8 @@ export class RequestsController {
   @Page('/dashboard/attendance/approvals')
   @UseGuards(PagePermissionGuard)
   @Roles('ADMIN', 'MANAGER')
-  decide(@Req() req: any, @Param('id') id: string, @Body() body: { decision: 'APPROVE' | 'REJECT'; note?: string; force?: boolean }) {
-    return this.requests.decide(id, body.decision, req.user.userId, body.note, !!body.force && req.user.role === 'ADMIN');
+  async decide(@Req() req: any, @Param('id') id: string, @Body() body: { decision: 'APPROVE' | 'REJECT'; note?: string; force?: boolean }) {
+    return this.requests.decide(id, body.decision, req.user.userId, body.note, !!body.force && req.user.role === 'ADMIN', await resolveDeptScope(this.prisma, req.user));
   }
 
   // Decide a hand-picked set / day range of requests in one go (per-request results come back).

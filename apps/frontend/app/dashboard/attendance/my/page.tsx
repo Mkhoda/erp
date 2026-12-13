@@ -452,7 +452,7 @@ export default function MyAttendancePage() {
                       <td className="px-2 text-blue-600" dir="ltr">{r.leaveMinutes ? fmtMin(r.leaveMinutes) : "—"}</td>
                       <td className="px-2 text-violet-600" dir="ltr">{r.overtimeMinutes ? fmtMin(r.overtimeMinutes) : "—"}</td>
                       <td className="px-2 text-rose-600" dir="ltr">{r.holidayOvertimeMinutes ? fmtMin(r.holidayOvertimeMinutes) : "—"}</td>
-                      <td className="px-2"><span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${STATUS_CLS[ls] || ""}`}>{needsResolve && <AlertTriangle className="w-3 h-3" />}{STATUS_FA[ls] || r.status}</span></td>
+                      <td className="px-2"><span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${STATUS_CLS[ls] || ""}`}>{needsResolve && <AlertTriangle className="w-3 h-3" />}{STATUS_FA[ls] || r.status}</span>{r.autoConvertedLeave && ls === "LEAVE" && !isPending && !myReqs.some((q: any) => q.gregDate.slice(0, 10) === r.gregDate.slice(0, 10) && q.status !== "REJECTED") && <div className="text-[10px] text-orange-600 mt-0.5" title="این مرخصی را سامانه داده؛ برای قطعی شدن درخواست مرخصی ثبت کنید، وگرنه غیبت می‌شود">موقت — نیازمند درخواست</div>}</td>
                       <td className="px-2">
                         {isPending ? (
                           <span className="inline-flex items-center gap-1 text-xs text-amber-600" title="درخواست در حال بررسی"><Hourglass className="w-3.5 h-3.5" /> در انتظار</span>
@@ -532,6 +532,7 @@ export default function MyAttendancePage() {
                     </a>
                   )}
                 </div>
+                {q.noticePenalty > 0 && <span className="text-[11px] text-red-600" title="کسر امتیاز پیش‌اعلام (در صورت تایید)">{faNum(q.noticePenalty)}- امتیاز</span>}
                 <span className={`text-xs px-2 py-0.5 rounded-full ${q.status === "APPROVED" ? "bg-green-500/15 text-green-600" : q.status === "REJECTED" ? "bg-red-500/15 text-red-600" : "bg-amber-500/15 text-amber-600"}`}>{REQ_STATUS_FA[q.status] || q.status}</span>
               </div>
             ))}

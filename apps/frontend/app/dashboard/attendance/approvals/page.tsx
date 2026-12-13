@@ -57,6 +57,7 @@ export default function ApprovalsPage() {
   }
   const arrow = (k: string) => sortK === k ? (sortDir === "asc" ? " ↑" : " ↓") : "";
 
+  const noticeNote = (q: any) => q.noticeDaysBefore == null ? "" : q.noticeDaysBefore >= 0 ? `ثبت ${q.noticeDaysBefore.toLocaleString("fa-IR")} روز قبل` : `ثبت ${(-q.noticeDaysBefore).toLocaleString("fa-IR")} روز بعد از روز مرخصی`;
   const reqTypeLabel = (q: any) => {
     if (q.targetStatus) return STATUS_FA[q.targetStatus] || q.targetStatus;
     if (q.type === "LEAVE" && q.leaveMinutes) return q.isSickLeave ? "استعلاجی (ساعتی)" : "مرخصی ساعتی";
@@ -210,7 +211,7 @@ export default function ApprovalsPage() {
                     <td className="px-2" onClick={e => e.stopPropagation()}><input type="checkbox" disabled={q.status !== "PENDING"} checked={picked.has(q.id)} onChange={() => toggle(q.id)} /></td>
                     <td className="py-1.5 px-2 text-theme-primary whitespace-nowrap">{q.user ? `${q.user.firstName} ${q.user.lastName}` : "—"}</td>
                     <td className="px-2 text-theme-muted" dir="ltr">{faDate(q.gregDate)}</td>
-                    <td className="px-2 text-theme-muted">{reqTypeLabel(q)}</td>
+                    <td className="px-2 text-theme-muted">{reqTypeLabel(q)}{q.noticeDaysBefore != null && <div className={`text-[10px] ${q.noticePenalty > 0 ? "text-red-600" : "text-green-600"}`}>{noticeNote(q)}{q.noticePenalty > 0 ? ` · کسر ${q.noticePenalty.toLocaleString("fa-IR")} امتیاز` : ""}</div>}</td>
                     <td className={`px-2 ${q.clearCheckIn ? "text-red-600 font-medium" : "text-theme-primary"}`} dir="ltr">{q.clearCheckIn ? "حذف" : faTime(q.requestedIn)}</td>
                     <td className={`px-2 ${q.clearCheckOut ? "text-red-600 font-medium" : "text-theme-primary"}`} dir="ltr">{q.clearCheckOut ? "حذف" : faTime(q.requestedOut)}</td>
                     <td className="px-2 text-theme-muted text-xs max-w-[180px] truncate" title={q.description}>{q.description || "—"}</td>
@@ -270,6 +271,7 @@ export default function ApprovalsPage() {
                 <Row label="وضعیت" value={sel.req.targetStatus ? STATUS_FA[sel.req.targetStatus] : "بدون تغییر"} changed={!!sel.req.targetStatus} />
               </div>
             </div>
+            {sel.req.noticeDaysBefore != null && <div className={`text-sm ${sel.req.noticePenalty > 0 ? "text-red-600" : "text-green-600"}`}>{noticeNote(sel.req)}{sel.req.noticePenalty > 0 ? ` — در صورت تایید ${sel.req.noticePenalty.toLocaleString("fa-IR")} امتیاز منفی ثبت می‌شود` : " — بدون امتیاز منفی"}</div>}
             {sel.req.description && <div className="text-sm"><span className="text-theme-muted">توضیح کارمند: </span><span className="text-theme-primary">{sel.req.description}</span></div>}
             {sel.req.attachment && (
               <div>

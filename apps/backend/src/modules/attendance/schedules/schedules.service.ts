@@ -27,7 +27,7 @@ export class SchedulesService {
   private readonly INT = [
     'dailyMinutes', 'weeklyMinutes', 'lunchMinutes', 'graceMinutes',
     'otMinThreshold', 'otMaxDaily', 'otMaxMonthly', 'otRounding', 'annualLeaveDays', 'sickLeaveDays',
-    'maxDailyLeaveMinutes', 'remoteOtPercent',
+    'maxDailyLeaveMinutes', 'remoteOtPercent', 'leaveNoticeDays', 'leaveNoticePenaltyPerDay', 'leaveNoticePenaltyMax', 'autoLeaveRequestDeadlineDays',
   ];
 
   private mapFields(dto: any) {
@@ -36,6 +36,8 @@ export class SchedulesService {
     for (const k of this.INT) if (k in dto && dto[k] != null && dto[k] !== '') data[k] = Math.round(+dto[k]);
     // Sick-request deadline (days after the sick day); blank = no deadline.
     if ('sickRequestDeadlineDays' in dto) data.sickRequestDeadlineDays = dto.sickRequestDeadlineDays == null || dto.sickRequestDeadlineDays === '' ? null : Math.max(0, Math.round(+dto.sickRequestDeadlineDays));
+    if ('leaveNoticeEnabled' in dto) data.leaveNoticeEnabled = !!dto.leaveNoticeEnabled;
+    if ('autoLeaveNeedsRequest' in dto) data.autoLeaveNeedsRequest = !!dto.autoLeaveNeedsRequest;
     if ('flexEnabled' in dto) data.flexEnabled = !!dto.flexEnabled;
     if ('deficitToLeaveEnabled' in dto) data.deficitToLeaveEnabled = !!dto.deficitToLeaveEnabled;
     if ('absentToLeaveEnabled' in dto) data.absentToLeaveEnabled = !!dto.absentToLeaveEnabled;

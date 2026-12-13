@@ -19,6 +19,7 @@ import { SchedulesController } from './schedules/schedules.controller';
 import { RequestsService } from './requests/requests.service';
 import { RequestsController } from './requests/requests.controller';
 import { MyAttendanceController } from './requests/my-attendance.controller';
+import { AutoLeaveScheduler } from './requests/auto-leave.scheduler';
 import { HolidaysService } from './holidays/holidays.service';
 import { HolidaysController } from './holidays/holidays.controller';
 import { GuardShiftsService } from './guard-shifts/guard-shifts.service';
@@ -53,6 +54,7 @@ import { GuardShiftsController } from './guard-shifts/guard-shifts.controller';
     ReportsService,
     SchedulesService,
     RequestsService,
+    AutoLeaveScheduler,
     HolidaysService,
     GuardShiftsService,
   ],

@@ -821,6 +821,12 @@ model WorkSchedule {
   otRounding            Int                  @default(15) // round OT to nearest N minutes
   annualLeaveDays       Int                  @default(26) // yearly paid-leave entitlement (days)
   sickLeaveDays         Int                  @default(5) // yearly sick-leave entitlement (days) — separate balance pool
+  leaveNoticeEnabled    Boolean              @default(false) // score leave requests by how far ahead they were filed
+  leaveNoticeDays       Int                  @default(3) // required advance notice (days) for annual/hourly leave
+  leaveNoticePenaltyPerDay Int               @default(1) // points deducted per missing notice day (counted when the request is approved)
+  leaveNoticePenaltyMax Int                  @default(10) // cap on a single request's deduction
+  autoLeaveNeedsRequest Boolean              @default(false) // system-granted leave stays provisional until the person files a request; rejected/missed ⇒ absence
+  autoLeaveRequestDeadlineDays Int           @default(3) // days after the day to file that request
   sickRequestDeadlineDays Int?                @default(3) // a sick-leave request must be filed within N days after the sick day (null = no deadline)
   deficitToLeaveEnabled Boolean              @default(true) // auto-cover daily shortfall from the hourly-leave balance
   absentToLeaveEnabled  Boolean              @default(true) // auto-convert an ABSENT day to LEAVE when annual balance allows
@@ -987,6 +993,8 @@ model AttendanceRequest {
   targetStatus  AttendanceStatus?
   leaveMinutes  Int? // hourly-leave duration (minutes)
   isSickLeave   Boolean           @default(false) // requesting sick leave (SICK_LEAVE status or hourly) — draws from the separate sick-leave balance
+  noticeDaysBefore Int? // days between filing and the leave day (negative = filed after the fact); null when the notice rule does not apply
+  noticePenalty Int               @default(0) // points deducted if approved (leaveNotice* settings of the group at filing time)
   description   String
   attachment    String?
   status        AttnRequestStatus @default(PENDING)

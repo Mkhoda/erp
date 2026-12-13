@@ -35,7 +35,7 @@ const NEW_DEFAULTS = {
   name: "", isDefault: false, dailyMinutes: 500, lunchMinutes: 0,
   checkInStart: "06:30", checkInEnd: "09:00", checkOutStart: "14:50", checkOutEnd: "17:20", workDays: [6, 0, 1, 2, 3],
   flexEnabled: false, flexInStart: "07:30", flexInEnd: "09:00", graceMinutes: 0,
-  otMinThreshold: 30, otRounding: 15, otMaxDaily: 240, otMaxMonthly: 3600, annualLeaveDays: 26, sickLeaveDays: 5, sickRequestDeadlineDays: 3,
+  otMinThreshold: 30, otRounding: 15, otMaxDaily: 240, otMaxMonthly: 3600, annualLeaveDays: 26, sickLeaveDays: 5, sickRequestDeadlineDays: 3, leaveNoticeEnabled: false, leaveNoticeDays: 3, leaveNoticePenaltyPerDay: 1, leaveNoticePenaltyMax: 10, autoLeaveNeedsRequest: false, autoLeaveRequestDeadlineDays: 3,
   deficitToLeaveEnabled: true, absentToLeaveEnabled: true,
   maxDailyLeaveEnabled: true, maxDailyLeaveMinutes: 210, remoteOtPercent: 0, autoOvernightShift: false,
 };
@@ -308,6 +308,28 @@ export default function WorkRulesPage() {
                 <input type="checkbox" checked={!!form.absentToLeaveEnabled} onChange={e => setF("absentToLeaveEnabled", e.target.checked)} />
                 روزهای غیبت به‌صورت خودکار به مرخصی روزانه تبدیل شوند (در صورت کافی بودن مانده مرخصی)
               </label>
+            </div>
+          </Section>
+          <Section title="پیش‌اعلام مرخصی و امتیاز" icon={SlidersHorizontal}>
+            <div className="space-y-4">
+              <label className="flex items-start gap-2 text-sm text-theme-primary">
+                <input type="checkbox" className="mt-1" checked={!!form.leaveNoticeEnabled} onChange={e => setF("leaveNoticeEnabled", e.target.checked)} />
+                <span>مرخصی روزانه/ساعتی باید چند روز زودتر ثبت شود؛ ثبت دیرتر (یا بعد از روز مرخصی) برای هر روزِ کمبود پیش‌اعلام، امتیاز منفی دارد. ثبت به‌موقع امتیاز مثبت یا منفی ندارد و امتیاز فقط در صورت تأیید مافوق اعمال می‌شود. مرخصی استعلاجی، ماموریت و دورکاری مشمول نیستند.</span>
+              </label>
+              {form.leaveNoticeEnabled && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <Field label="حداقل پیش‌اعلام (روز)"><input type="number" min={0} className={inputCls} value={form.leaveNoticeDays ?? ""} onChange={e => setF("leaveNoticeDays", +e.target.value)} /></Field>
+                  <Field label="امتیاز منفی برای هر روز کمبود" hint="مثلاً با نرخ ۲ و پیش‌اعلام ۳ روز: ثبت یک روز قبل = ۴- ؛ ثبت بعد از روز مرخصی بیشتر"><input type="number" min={0} className={inputCls} value={form.leaveNoticePenaltyPerDay ?? ""} onChange={e => setF("leaveNoticePenaltyPerDay", +e.target.value)} /></Field>
+                  <Field label="سقف کسر هر درخواست"><input type="number" min={0} className={inputCls} value={form.leaveNoticePenaltyMax ?? ""} onChange={e => setF("leaveNoticePenaltyMax", +e.target.value)} /></Field>
+                </div>
+              )}
+              <label className="flex items-start gap-2 text-sm text-theme-primary">
+                <input type="checkbox" className="mt-1" checked={!!form.autoLeaveNeedsRequest} onChange={e => setF("autoLeaveNeedsRequest", e.target.checked)} />
+                <span>مرخصی‌ای که سامانه خودش داده (تبدیل خودکار غیبت/کسری) موقت است: کاربر باید بعداً درخواست مرخصی ثبت کند. اگر مافوق رد کند یا مهلت بگذرد، روز غیبت می‌شود (و مرخصی برمی‌گردد).</span>
+              </label>
+              {form.autoLeaveNeedsRequest && (
+                <Field label="مهلت ثبت درخواست برای مرخصی خودکار (روز)"><input type="number" min={0} className={inputCls + " max-w-[200px]"} value={form.autoLeaveRequestDeadlineDays ?? ""} onChange={e => setF("autoLeaveRequestDeadlineDays", +e.target.value)} /></Field>
+              )}
             </div>
           </Section>
           <Section title="شیفت شبانه" icon={Timer}>
