@@ -73,7 +73,6 @@ export const MENU: MenuItem[] = [
 
   // ── ارتباطات ─────────────────────────────────────────────
   { id: 'messaging', title: 'پیام‌رسانی', page: '/dashboard/messaging', icon: MessageCircle, section: 'ارتباطات' },
-  { id: 'messaging.monitor', title: 'نظارت بر گفتگوها', page: '/dashboard/messaging/monitor', icon: Eye, roles: ['ADMIN'] as Role[] },
   { id: 'announcements', title: 'اطلاعیه‌ها', page: '/dashboard/announcements', icon: Megaphone },
   {
     id: 'notifications',
@@ -166,6 +165,7 @@ export const MENU: MenuItem[] = [
       { id: 'admin.settings',   title: 'تنظیمات سامانه',   page: '/dashboard/settings',          icon: SlidersHorizontal },
       { id: 'admin.sessions',   title: 'مدیریت نشست‌ها',   page: '/dashboard/security/sessions', icon: ShieldCheck },
       { id: 'admin.logs',       title: 'لاگ سیستم',        page: '/dashboard/system-logs',       icon: ScrollText },
+      { id: 'messaging.monitor', title: 'نظارت بر گفتگوها', page: '/dashboard/messaging/monitor', icon: Eye },
       { id: 'admin.aiSettings', title: 'هوش مصنوعی',       page: '/dashboard/ai-settings',       icon: Cpu },
       { id: 'admin.agents',     title: 'عوامل هوشمند',     page: '/dashboard/agents',            icon: Bot },
       { id: 'admin.knowledge',  title: 'پایگاه دانش',      page: '/dashboard/knowledge',         icon: BookOpen },
