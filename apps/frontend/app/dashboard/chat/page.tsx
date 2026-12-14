@@ -201,6 +201,7 @@ function ChatPageInner() {
   const providersRef = React.useRef<Provider[]>([]);
   React.useEffect(() => { providersRef.current = providers; }, [providers]);
   const abortRef = React.useRef<AbortController | null>(null);
+  const stopUrlRef = React.useRef<string | null>(null);
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const stickRef = React.useRef(true);
   const inputRef = React.useRef<HTMLTextAreaElement | null>(null);
@@ -330,6 +331,7 @@ function ChatPageInner() {
     stickRef.current = true; setStreaming(true);
 
     const ctl = new AbortController(); abortRef.current = ctl;
+    stopUrlRef.current = `${API}/chat-history/conversations/${convId}/stop`;
     const patchLive = (fn: (m: Message) => Message) => setAll(prev => prev.map(m => (m.id === live ? fn(m) : m)));
     const t0 = Date.now(); let thinkStart = 0;
     let finished = false;
@@ -374,7 +376,12 @@ function ChatPageInner() {
       requestAnimationFrame(() => inputRef.current?.focus());
     }
   };
-  const stop = () => abortRef.current?.abort();
+  // Stop asks the server to end the reply (a closed page or logout does not stop it on the server).
+  const stop = () => {
+    const url = stopUrlRef.current;
+    if (url) fetch(url, { method: "POST", headers: hj() }).catch(() => undefined);
+    abortRef.current?.abort();
+  };
 
   const copyMsg = async (m: Message) => {
     try { await navigator.clipboard.writeText(m.content); setCopiedId(m.id); setTimeout(() => setCopiedId(null), 1500); } catch { /* */ }

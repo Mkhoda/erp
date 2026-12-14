@@ -17,6 +17,27 @@ const catFa: Record<string, string> = { image: 'تصویر', document: 'سند',
 
 @Injectable()
 export class ChatHistoryService {
+  // Replies being generated, per user+conversation. A reply keeps generating when the browser
+  // disconnects (logout, page change); only an explicit stop aborts it.
+  private readonly activeRuns = new Map<string, AbortController>();
+
+  beginRun(userId: string, convId: string): AbortController {
+    const ctl = new AbortController();
+    this.activeRuns.set(`${userId}:${convId}`, ctl);
+    return ctl;
+  }
+
+  endRun(userId: string, convId: string, ctl: AbortController) {
+    if (this.activeRuns.get(`${userId}:${convId}`) === ctl) this.activeRuns.delete(`${userId}:${convId}`);
+  }
+
+  stopRun(userId: string, convId: string): boolean {
+    const ctl = this.activeRuns.get(`${userId}:${convId}`);
+    if (!ctl) return false;
+    ctl.abort();
+    return true;
+  }
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly ai: AiSettingsService,

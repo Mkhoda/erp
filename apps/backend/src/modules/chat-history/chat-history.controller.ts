@@ -89,8 +89,8 @@ export class ChatHistoryController {
   ) {
     const userId = this.uid(req);
     const ctx = await this.svc.beginStream(userId, id, body); // validation errors are ordinary HTTP errors
-    const ctl = new AbortController();
-    res.on('close', () => { if (!res.writableFinished) ctl.abort(); });
+    // No abort on client disconnect: the reply finishes and is saved even if the user logs out or leaves the page.
+    const ctl = this.svc.beginRun(userId, id);
     res.status(200).set({ 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     res.flushHeaders?.();
     const emit = (event: string, data: any) => { if (!res.writableEnded && !res.destroyed) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
@@ -102,8 +102,15 @@ export class ChatHistoryController {
       emit('error', { message: e?.message || 'خطای ناشناخته' });
     } finally {
       clearInterval(beat);
+      this.svc.endRun(userId, id, ctl);
       if (!res.writableEnded) res.end();
     }
+  }
+
+  // The Stop button: aborts the reply in progress (a plain disconnect does not).
+  @Post('conversations/:id/stop')
+  stopReply(@Req() req: any, @Param('id') id: string) {
+    return { stopped: this.svc.stopRun(this.uid(req), id) };
   }
 
   @Post('conversations/:id/compact')
