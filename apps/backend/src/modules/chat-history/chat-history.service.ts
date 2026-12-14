@@ -595,7 +595,7 @@ ${text.substring(0, 3000)}`,
     const { conv, provider, messages } = ctx;
     const started = Date.now();
     let servedModel: string | null = null;
-    let content = '', reasoning = '', usage = { promptTokens: 0, completionTokens: 0, totalTokens: 0 }, stopped = false, errorMsg: string | undefined;
+    let content = '', reasoning = '', usage = { promptTokens: 0, completionTokens: 0, totalTokens: 0 }, stopped = false, truncated = false, errorMsg: string | undefined;
     try {
       if (ctx.caps.stream) {
         const r = await this.streamSvc.stream(provider, messages, {
@@ -603,6 +603,8 @@ ${text.substring(0, 3000)}`,
           onDelta: (t) => emit('delta', { t }), onReasoning: (t) => emit('reasoning', { t }),
         });
         content = r.content; reasoning = r.reasoning; stopped = r.aborted; servedModel = r.servedModel;
+        // finish_reason "length" means the model hit max_tokens mid-answer: say so instead of saving it as complete.
+        truncated = !stopped && r.finishReason === 'length';
         usage = { promptTokens: r.promptTokens, completionTokens: r.completionTokens, totalTokens: r.totalTokens };
       } else {
         // Provider without a streaming dialect (Gemini / Anthropic / Agnes): one round trip, shown as a single chunk.
@@ -620,7 +622,8 @@ ${text.substring(0, 3000)}`,
     if (ctx.caps.stream) await this.streamSvc.record(userId, servedModel ? { ...provider, model: servedModel } : provider, ctx.prompt, usage, latencyMs, !errorMsg, errorMsg);
 
     const failed = !!errorMsg;
-    const reply = failed ? `${ERROR_PREFIX} از ${provider.name}: ${errorMsg}` : content;
+    const notice = truncated ? '\n\n> ⚠️ پاسخ به سقف طول خروجی مدل رسید و کامل نیست. برای ادامه بنویسید «ادامه بده».' : '';
+    const reply = failed ? `${ERROR_PREFIX} از ${provider.name}: ${errorMsg}` : content + notice;
     const saved = await this.prisma.conversationMessage.create({
       data: { conversationId: conv.id, parentId: ctx.replyParentId, role: 'assistant', content: reply, model: servedModel, latencyMs, reasoning: failed ? null : reasoning || null, promptTokens: usage.promptTokens || null, completionTokens: usage.completionTokens || null, stopped },
     });
