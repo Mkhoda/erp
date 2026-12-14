@@ -69,6 +69,12 @@ export class TicketsController {
   @Get('inbox')
   inbox(@Request() req: any) { return this.tickets.inbox(req.user); }
 
+  // Sidebar badge: open tickets in the same scope as the ticket lists.
+  @Get('open-count')
+  openCount(@Request() req: any) {
+    return this.tickets.openCount(req.user);
+  }
+
   @Get('notifications')
   getNotifications(@Request() req: any) {
     return this.tickets.getMyNotifications(req.user.id);

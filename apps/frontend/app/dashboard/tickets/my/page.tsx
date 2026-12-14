@@ -108,7 +108,8 @@ export default function MyTicketsPage() {
   // "dept" tab: dept's tickets (managers only — fetches /tickets with role filtering)
   const [deptRows, setDeptRows] = React.useState<TicketRow[]>([]);
   const [deptTotal, setDeptTotal] = React.useState(0);
-  const [deptLoading, setDeptLoading] = React.useState(false);
+  // Starts true so the tab shows a spinner, not "no tickets", until its first response.
+  const [deptLoading, setDeptLoading] = React.useState(true);
   const [deptPage, setDeptPage] = React.useState(1);
   const [deptSearch, setDeptSearch] = React.useState("");
   const [deptStatus, setDeptStatus] = React.useState("");
@@ -116,7 +117,13 @@ export default function MyTicketsPage() {
   const [activeTab, setActiveTab] = React.useState<"my" | "dept">("my");
   const pageSize = 25;
 
+  // Each load gets a number; only the newest one may write to the state, so a slow earlier
+  // response (e.g. after changing a filter) can't overwrite the list the user is looking at.
+  const myReq = React.useRef(0);
+  const deptReq = React.useRef(0);
+
   const loadMy = React.useCallback(async () => {
+    const reqId = ++myReq.current;
     setMyLoading(true);
     try {
       const params = new URLSearchParams();
@@ -135,16 +142,19 @@ export default function MyTicketsPage() {
       }
       const endpoint = isManager ? `${API}/tickets?${params}` : `${API}/tickets/my?${params}`;
       const res = await fetch(endpoint, { headers: h });
+      if (reqId !== myReq.current) return;
       if (!res.ok) { toast.error("خطا در دریافت تیکت‌ها"); return; }
       const data = await res.json();
+      if (reqId !== myReq.current) return;
       setMyRows(data.rows ?? []);
       setMyTotal(data.total ?? 0);
-    } finally { setMyLoading(false); }
+    } finally { if (reqId === myReq.current) setMyLoading(false); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myPage, mySearch, myStatus, isManager]);
 
   const loadDept = React.useCallback(async () => {
     if (!isManager) return;
+    const reqId = ++deptReq.current;
     setDeptLoading(true);
     try {
       const params = new URLSearchParams();
@@ -155,11 +165,13 @@ export default function MyTicketsPage() {
       // /tickets/my forces requesterId for admins (their own tickets only); /tickets applies the
       // department scope for managers and no restriction for admins.
       const res = await fetch(`${API}/tickets?${params}`, { headers: h });
+      if (reqId !== deptReq.current) return;
       if (!res.ok) { toast.error("خطا در دریافت تیکت‌های دپارتمان"); return; }
       const data = await res.json();
+      if (reqId !== deptReq.current) return;
       setDeptRows(data.rows ?? []);
       setDeptTotal(data.total ?? 0);
-    } finally { setDeptLoading(false); }
+    } finally { if (reqId === deptReq.current) setDeptLoading(false); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deptPage, deptSearch, deptStatus, isManager]);
 
@@ -168,12 +180,6 @@ export default function MyTicketsPage() {
   React.useEffect(() => {
     fetch(`${API}/tickets/notifications/read-all`, { method: "PATCH", headers: h as any }).catch(() => undefined);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  React.useEffect(() => {
-    if (isManager && activeTab === "dept" && deptRows.length === 0 && !deptLoading) {
-      loadDept();
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, isManager]);
   React.useEffect(() => { if (activeTab === "dept") loadDept(); }, [loadDept, activeTab]);
 
   const myPageCount = Math.max(1, Math.ceil(myTotal / pageSize));

@@ -43,7 +43,8 @@ export class TicketsService {
     private push: PushService,
   ) {}
 
-  async findAll(filter: TicketFilterDto, requestUser: { id: string; role: Role; departmentId?: string | null }) {
+  /** Which tickets this user may see. Shared by the lists and the open-ticket badge. */
+  async scopeWhere(requestUser: { id: string; role: Role; departmentId?: string | null }): Promise<any> {
     const where: any = {};
 
     // Departments whose tickets this user may see through the per-department access list
@@ -63,6 +64,18 @@ export class TicketsService {
         ],
       }];
     }
+    return where;
+  }
+
+  /** Tickets still being handled (not resolved, closed, cancelled or rejected) within the user's scope. */
+  async openCount(requestUser: { id: string; role: Role; departmentId?: string | null }) {
+    const where = await this.scopeWhere(requestUser);
+    where.status = { notIn: ['RESOLVED', 'CLOSED', 'CANCELLED', 'REJECTED'] };
+    return { count: await this.prisma.ticket.count({ where }) };
+  }
+
+  async findAll(filter: TicketFilterDto, requestUser: { id: string; role: Role; departmentId?: string | null }) {
+    const where: any = await this.scopeWhere(requestUser);
 
     if (filter.departmentId) where.departmentId = filter.departmentId;
     if (filter.categoryId) where.categoryId = filter.categoryId;

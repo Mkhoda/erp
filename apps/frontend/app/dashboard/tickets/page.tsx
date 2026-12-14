@@ -86,7 +86,10 @@ export default function TicketsPage() {
     return { open, overSlaCount, resolved };
   }, [rows]);
 
+  // Only the newest request may write to the state (a slow earlier response must not overwrite the list).
+  const loadReq = React.useRef(0);
   const load = React.useCallback(async () => {
+    const reqId = ++loadReq.current;
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -101,11 +104,13 @@ export default function TicketsPage() {
       if (overSla === "true") params.set("isOverSla", "true");
 
       const res = await fetch(`${API}/tickets?${params}`, { headers: h });
+      if (reqId !== loadReq.current) return;
       if (!res.ok) { toast.error("خطا در دریافت تیکت‌ها"); return; }
       const data = await res.json();
+      if (reqId !== loadReq.current) return;
       setRows(data.rows ?? []);
       setTotal(data.total ?? 0);
-    } finally { setLoading(false); }
+    } finally { if (reqId === loadReq.current) setLoading(false); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, search, deptId, categoryId, status, priority, assigneeId, overSla]);
 
