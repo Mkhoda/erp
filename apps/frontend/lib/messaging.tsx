@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import { io, Socket } from "socket.io-client";
+import { kickToLogin } from "./session";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
 
@@ -254,6 +255,12 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
     });
 
     socket.on("disconnect", () => patch({ isConnected: false }));
+    // The server rejects the socket (and disconnects it) when the session was revoked; without a
+    // redirect the socket never reconnects and live updates silently stop.
+    socket.on("error", (e: { message?: string } | string) => {
+      const msg = typeof e === "string" ? e : e?.message;
+      if (msg === "Unauthorized") kickToLogin();
+    });
 
     socket.on("connected", (data: { userId: string; onlineCount: number; onlineUserIds?: string[] }) => {
       const presencePatch: Record<string, "ONLINE" | "OFFLINE"> = {};

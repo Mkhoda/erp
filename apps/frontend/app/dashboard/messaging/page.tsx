@@ -1,12 +1,12 @@
 "use client";
-import { hoverTime } from "../../../lib/push";
+import { hoverTime, enablePush, pushSupported } from "../../../lib/push";
 import React from "react";
 import Link from "next/link";
 import {
   Search, Send, Paperclip, ArrowRight, Check, CheckCheck,
   MoreHorizontal, Trash2, Pencil, X, Users, MessageSquare,
   Smile, Download, Shield, Share2, Play, Music, ExternalLink,
-  AlertCircle, RefreshCw,
+  AlertCircle, RefreshCw, BellRing,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useMessaging, type Conversation, type ChatMessage } from "../../../lib/messaging";
@@ -302,6 +302,15 @@ function MessageBubble({
 export default function MessagingPage() {
   const ctx = useMessaging();
   const toast = useToast();
+  // Browser notification permission for this device; "unsupported" hides the button entirely.
+  const [pushPerm, setPushPerm] = React.useState<"unsupported" | NotificationPermission>("unsupported");
+  React.useEffect(() => { setPushPerm(pushSupported() ? Notification.permission : "unsupported"); }, []);
+  const askPush = async () => {
+    const r = await enablePush();
+    setPushPerm(pushSupported() ? Notification.permission : "unsupported");
+    if (r === "granted") toast.success("اعلان‌های مرورگر فعال شد");
+    else if (r === "denied") toast.error("اجازه داده نشد؛ از آیکن قفل کنار آدرس مرورگر فعالش کنید");
+  };
   const [myId, setMyId] = React.useState<string | null>(null);
   const [myRole, setMyRole] = React.useState<string | null>(null);
   const [search, setSearch] = React.useState("");
@@ -446,6 +455,16 @@ export default function MessagingPage() {
             />
           </div>
           <div className="flex items-center gap-1">
+            {pushPerm === "default" && (
+              <button
+                onClick={askPush}
+                title="دریافت اعلان پیام‌ها روی این دستگاه"
+                className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold btn-theme-primary"
+              >
+                <BellRing className="w-3.5 h-3.5" />
+                فعال‌سازی اعلان
+              </button>
+            )}
             <button
               onClick={handleRefresh}
               disabled={refreshing}

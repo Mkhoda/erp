@@ -14,6 +14,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import TwoLayerSidebar from "../components/TwoLayerSidebar";
 import PushPrompt from "../components/PushPrompt";
+import { kickToLogin } from "../../lib/session";
 import CommandPalette from "../components/CommandPalette";
 import { MessagingProvider, useMessagingOptional } from "../../lib/messaging";
 import ChatWidget from "../components/messaging/ChatWidget";
@@ -575,7 +576,7 @@ function SidebarWithCounts({ baseCounts, ...props }: React.ComponentProps<typeof
     if (!token) return;
     const API = process.env.NEXT_PUBLIC_API_URL || "/api";
     const load = () => fetch(`${API}/tickets/notifications`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : [])
+      .then(r => { if (r.status === 401) { kickToLogin(); return []; } return r.ok ? r.json() : []; })
       .then((rows: any[]) => setTicketUnread(Array.isArray(rows) ? rows.filter(n => !n.isRead).length : 0))
       .catch(() => undefined);
     load();
@@ -605,6 +606,7 @@ function NotificationBell() {
       const r = await fetch(`${API}/notifications/recent`, {
         headers: { Authorization: `Bearer ${token}` },
       });
+      if (r.status === 401) { kickToLogin(); return; }
       if (r.ok) {
         const data = await r.json();
         setRecent(data.rows ?? []);
