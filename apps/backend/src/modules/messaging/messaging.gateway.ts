@@ -115,14 +115,15 @@ export class MessagingGateway implements OnGatewayConnection, OnGatewayDisconnec
       replyToId: data.replyToId,
     });
     this.server.to(`conv:${data.conversationId}`).emit('message:new', msg);
-    this.pushToOfflineMembers(data.conversationId, socket.data.userId, msg).catch(() => undefined);
+    this.pushToMembers(data.conversationId, socket.data.userId, msg).catch(() => undefined);
     return { ok: true, message: msg };
   }
 
-  // Members who have no live socket get a push; the service worker also skips it when a tab is focused.
-  private async pushToOfflineMembers(conversationId: string, senderId: string, msg: any) {
+  // Every other member gets a push, even with the app open in a background tab (a live socket is not
+  // the same as the person looking at the screen). The service worker skips it when a tab is focused.
+  private async pushToMembers(conversationId: string, senderId: string, msg: any) {
     const members = await this.prisma.chatMember.findMany({ where: { conversationId, userId: { not: senderId } }, select: { userId: true } });
-    const offline = members.map((m) => m.userId).filter((id) => !this.presence.isOnline(id));
+    const offline = members.map((m) => m.userId);
     if (!offline.length) return;
     const sender = await this.prisma.user.findUnique({ where: { id: senderId }, select: { firstName: true, lastName: true } });
     const name = [sender?.firstName, sender?.lastName].filter(Boolean).join(' ') || 'پیام جدید';
