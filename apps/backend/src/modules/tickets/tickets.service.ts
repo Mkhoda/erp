@@ -414,6 +414,14 @@ export class TicketsService {
     });
   }
 
+  // Opening a ticket counts as seeing its updates, so they stop adding to the sidebar badge.
+  async markTicketNotificationsRead(ticketId: string, userId: string) {
+    return this.prisma.ticketNotification.updateMany({
+      where: { ticketId, userId, isRead: false },
+      data: { isRead: true },
+    });
+  }
+
   async markAllNotificationsRead(userId: string) {
     return this.prisma.ticketNotification.updateMany({
       where: { userId, isRead: false },

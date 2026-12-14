@@ -79,6 +79,11 @@ export class TicketsController {
     return this.tickets.markAllNotificationsRead(req.user.id);
   }
 
+  @Patch(':id/notifications/read')
+  markTicketRead(@Param('id') id: string, @Request() req: any) {
+    return this.tickets.markTicketNotificationsRead(id, req.user.id);
+  }
+
   @Patch('notifications/:id/read')
   markRead(@Param('id') id: string, @Request() req: any) {
     return this.tickets.markNotificationRead(id, req.user.id);

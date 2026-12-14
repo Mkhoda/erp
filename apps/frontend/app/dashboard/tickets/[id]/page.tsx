@@ -129,6 +129,11 @@ export default function TicketDetailPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  // Opening a ticket counts as seeing its updates (clears its sidebar badge contribution).
+  React.useEffect(() => {
+    fetch(`${API}/tickets/${id}/notifications/read`, { method: "PATCH", headers: h as any }).catch(() => undefined);
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   React.useEffect(() => {
     const isStaffRole = ["ADMIN", "MANAGER", "EXPERT"].includes(myRole);
     setLoading(true);

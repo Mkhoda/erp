@@ -164,6 +164,10 @@ export default function MyTicketsPage() {
   }, [deptPage, deptSearch, deptStatus, isManager]);
 
   React.useEffect(() => { loadMy(); }, [loadMy]);
+  // Viewing the ticket lists counts as seeing the updates; clears the sidebar badge.
+  React.useEffect(() => {
+    fetch(`${API}/tickets/notifications/read-all`, { method: "PATCH", headers: h as any }).catch(() => undefined);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     if (isManager && activeTab === "dept" && deptRows.length === 0 && !deptLoading) {
       loadDept();
