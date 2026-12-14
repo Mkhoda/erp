@@ -455,11 +455,11 @@ export default function MessagingPage() {
             />
           </div>
           <div className="flex items-center gap-1">
-            {pushPerm === "default" && (
+            {pushPerm !== "unsupported" && pushPerm !== "granted" && (
               <button
                 onClick={askPush}
-                title="دریافت اعلان پیام‌ها روی این دستگاه"
-                className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold btn-theme-primary"
+                title={pushPerm === "denied" ? "اعلان‌ها در مرورگر بسته است؛ از آیکن قفل آدرس‌بار فعالش کنید" : "دریافت اعلان پیام‌ها روی این دستگاه"}
+                className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold ${pushPerm === "denied" ? "bg-theme-hover text-theme-secondary" : "btn-theme-primary"}`}
               >
                 <BellRing className="w-3.5 h-3.5" />
                 فعال‌سازی اعلان
