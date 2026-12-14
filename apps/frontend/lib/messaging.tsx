@@ -290,12 +290,13 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
       if (
         msg.senderId !== myIdRef.current &&
         typeof document !== "undefined" &&
-        document.hidden
+        (document.hidden || !document.hasFocus())
       ) {
-        if (Notification.permission === "granted") {
+        if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+          // Same tag as the server push, so the browser shows one notification, not two.
           new Notification(
             `${msg.sender.firstName} ${msg.sender.lastName}`.trim() || "پیام جدید",
-            { body: msg.content ?? "فایل ضمیمه", icon: "/favicon.ico", tag: msg.conversationId },
+            { body: msg.content ?? "فایل ضمیمه", icon: "/favicon.ico", tag: `chat-${msg.conversationId}` },
           );
         } else if (Notification.permission === "default") {
           Notification.requestPermission().catch(() => {});
@@ -326,7 +327,8 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
             return {
               ...c,
               messages: [msg],
-              unreadCount: isActive ? 0 : c.unreadCount + 1,
+              // Your own messages (the server echoes them back) never count as unread.
+              unreadCount: isActive ? 0 : msg.senderId === myIdRef.current ? c.unreadCount : c.unreadCount + 1,
               updatedAt: msg.createdAt,
             };
           })
