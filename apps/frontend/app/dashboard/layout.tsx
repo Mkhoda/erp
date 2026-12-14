@@ -14,6 +14,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import TwoLayerSidebar from "../components/TwoLayerSidebar";
 import PushPrompt from "../components/PushPrompt";
+import IncomingAlerts from "../components/messaging/IncomingAlerts";
 import { kickToLogin } from "../../lib/session";
 import CommandPalette from "../components/CommandPalette";
 import { MessagingProvider, useMessagingOptional } from "../../lib/messaging";
@@ -293,6 +294,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <MessagingProvider>
     <PushPrompt />
+    <IncomingAlerts />
     <div className="flex bg-theme-base h-dvh overflow-hidden" dir="rtl">
       {/* Command Palette */}
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />

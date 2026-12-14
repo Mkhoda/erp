@@ -358,15 +358,30 @@ export default function MessagingPage() {
     ctx.markRead(convId);
   }, [ctx]);
 
-  // Scroll to bottom on new messages
+  // The list is newest-first in state: index 0 is the newest message, the last one the oldest.
+  const newestId = activeMessages[0]?.id;
+  const oldestId = activeMessages[activeMessages.length - 1]?.id;
+  // Height of the list before older messages were requested, to keep the view in place afterwards.
+  const heightBeforeOlderRef = React.useRef<number | null>(null);
+
+  // Scroll to bottom only when a new message arrives at the bottom, not when older ones are prepended.
   React.useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [activeMessages.length]);
+  }, [newestId]);
 
-  // Infinite scroll
+  React.useEffect(() => {
+    const el = scrollRef.current;
+    if (el && heightBeforeOlderRef.current !== null) {
+      el.scrollTop = el.scrollHeight - heightBeforeOlderRef.current;
+      heightBeforeOlderRef.current = null;
+    }
+  }, [oldestId]);
+
+  // Infinite scroll: near the top (touch devices rarely land on exactly 0)
   const handleScroll = React.useCallback(() => {
     if (!scrollRef.current || !activeConvId) return;
-    if (scrollRef.current.scrollTop === 0 && hasMore[activeConvId] && !loadingMore[activeConvId]) {
+    if (scrollRef.current.scrollTop <= 40 && hasMore[activeConvId] && !loadingMore[activeConvId]) {
+      heightBeforeOlderRef.current = scrollRef.current.scrollHeight;
       ctx.loadMoreMessages(activeConvId);
     }
   }, [activeConvId, hasMore, loadingMore, ctx]);

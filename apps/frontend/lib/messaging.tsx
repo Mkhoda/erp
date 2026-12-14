@@ -190,7 +190,11 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
     try {
       const url = `${API}/messaging/conversations/${convId}/messages${cursor ? `?cursor=${cursor}` : ""}`;
       const r = await fetch(url, { headers: authHeader() });
-      if (!r.ok) return;
+      if (!r.ok) {
+        // Reset the flag too, or older messages stay blocked for this conversation until reload.
+        setState((s) => ({ ...s, loadingMore: { ...s.loadingMore, [convId]: false } }));
+        return;
+      }
       const msgs: ChatMessage[] = await r.json();
       setState((s) => {
         const existing = cursor ? (s.messages[convId] ?? []) : [];
@@ -219,6 +223,10 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
     fetchUsers();
     fetchNotifCount();
   }, [fetchConversations, fetchUsers, fetchNotifCount]);
+
+  // Read by socket handlers, which can't see the latest state directly.
+  const activeConvRef = React.useRef<string | null>(null);
+  React.useEffect(() => { activeConvRef.current = state.activeConvId; }, [state.activeConvId]);
 
   // ── Socket setup ───────────────────────────────────────────────
 
@@ -291,6 +299,16 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
           );
         } else if (Notification.permission === "default") {
           Notification.requestPermission().catch(() => {});
+        }
+      }
+      // In-app popup (with sound) unless the reader is already looking at this conversation.
+      if (msg.senderId !== myIdRef.current) {
+        const reading = !document.hidden && activeConvRef.current === msg.conversationId;
+        if (!reading) {
+          const who = `${msg.sender?.firstName ?? ""} ${msg.sender?.lastName ?? ""}`.trim() || "پیام جدید";
+          window.dispatchEvent(new CustomEvent("erp:incoming", {
+            detail: { title: who, body: msg.type && msg.type !== "TEXT" ? "فایل/رسانه ارسال کرد" : String(msg.content ?? ""), url: "/dashboard/messaging", conversationId: msg.conversationId },
+          }));
         }
       }
       setState((s) => {
