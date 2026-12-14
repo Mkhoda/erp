@@ -152,7 +152,9 @@ export default function MyTicketsPage() {
       params.set("limit", String(pageSize));
       if (deptSearch) params.set("search", deptSearch);
       if (deptStatus) params.set("status", deptStatus);
-      const res = await fetch(`${API}/tickets/my?${params}`, { headers: h });
+      // /tickets/my forces requesterId for admins (their own tickets only); /tickets applies the
+      // department scope for managers and no restriction for admins.
+      const res = await fetch(`${API}/tickets?${params}`, { headers: h });
       if (!res.ok) { toast.error("خطا در دریافت تیکت‌های دپارتمان"); return; }
       const data = await res.json();
       setDeptRows(data.rows ?? []);
