@@ -11,17 +11,30 @@ function b64ToUint8(b64: string) {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
+function sameKey(current: ArrayBuffer | null | undefined, expected: Uint8Array) {
+  if (!current) return false;
+  const a = new Uint8Array(current);
+  return a.length === expected.length && a.every((v, i) => v === expected[i]);
+}
+
 /** Registers the worker and (re)sends the subscription to the server. Needs permission already granted. */
 export async function syncPushSubscription(): Promise<boolean> {
   if (!pushSupported() || Notification.permission !== "granted") return false;
   const reg = await navigator.serviceWorker.register("/sw.js");
   await navigator.serviceWorker.ready;
+  const r = await fetch(`${API}/push/public-key`, { headers: auth() });
+  if (!r.ok) return false;
+  const { publicKey } = await r.json();
+  const key = b64ToUint8(publicKey);
   let sub = await reg.pushManager.getSubscription();
+  // A subscription made with an older VAPID key can never receive pushes (the server's signature is
+  // rejected), and the browser keeps returning it. Drop it and subscribe again with the current key.
+  if (sub && !sameKey(sub.options?.applicationServerKey, key)) {
+    await sub.unsubscribe();
+    sub = null;
+  }
   if (!sub) {
-    const r = await fetch(`${API}/push/public-key`, { headers: auth() });
-    if (!r.ok) return false;
-    const { publicKey } = await r.json();
-    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToUint8(publicKey) });
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key as BufferSource });
   }
   const res = await fetch(`${API}/push/subscribe`, { method: "POST", headers: auth(), body: JSON.stringify(sub.toJSON()) });
   return res.ok;

@@ -77,6 +77,9 @@ export class PushService {
           // 404/410 = the browser dropped the subscription
           if (e?.statusCode === 404 || e?.statusCode === 410) {
             await this.prisma.pushSubscription.deleteMany({ where: { endpoint: s.endpoint } });
+          } else {
+            // e.g. 403 = VAPID key mismatch, 413/429/5xx = push service trouble: keep the row but say so
+            this.logger.warn(`push to subscription ${s.id} failed: status ${e?.statusCode ?? '?'} ${String(e?.body ?? e?.message ?? '').slice(0, 200)}`);
           }
         }
       }),
