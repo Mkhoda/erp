@@ -69,7 +69,7 @@ export default function PersonReport({ data }: { data: any }) {
           <HBars data={(data.byCategory as any[]).map(c => ({ name: c.name, value: hrs(c.minutes) }))} valueLabel="ساعت" fmt={v => `${faNum(v)} ساعت`} />
         </ChartCard>
         <ChartCard title="بیشترین زمان به تفکیک وظیفه" subtitle="ساعت" table={{ head: ["وظیفه", "دسته", "ساعت", "روز", "رکورد"], rows: (data.byTask as any[]).map(t => [t.title, t.category, hrs(t.minutes), t.days, t.entries]) }}>
-          <HBars data={(data.byTask as any[]).map(t => ({ name: t.title, value: hrs(t.minutes) }))} valueLabel="ساعت" fmt={v => `${faNum(v)} ساعت`} limit={12} />
+          <HBars data={(data.byTask as any[]).map(t => ({ name: t.title, value: hrs(t.minutes) }))} valueLabel="ساعت" fmt={v => `${faNum(v)} ساعت`} />
         </ChartCard>
       </div>
 

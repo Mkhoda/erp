@@ -220,15 +220,14 @@ function TreeCell(p: any) {
 
 // Ranked single-series chart. Switchable between bars, donut, 3D pie, radar and treemap; a click on any
 // element opens the surrounding ChartCard's full-data modal.
-export function HBars({ data, valueLabel, fmt, limit = 10, kind: initialKind = "bar" }: { data: { name: string; value: number }[]; valueLabel: string; fmt?: (v: number) => string; limit?: number; kind?: Kind }) {
+export function HBars({ data, valueLabel, fmt, kind: initialKind = "bar" }: { data: { name: string; value: number }[]; valueLabel: string; fmt?: (v: number) => string; kind?: Kind }) {
   const { series, ink } = useChartTheme();
   const open = useChartDetail();
   const [kind, setKind] = React.useState<Kind>(initialKind);
-  const sorted = [...data].sort((a, b) => b.value - a.value);
-  const top = sorted.slice(0, limit);
-  if (sorted.length > limit) top.push({ name: "سایر", value: sorted.slice(limit).reduce((s, x) => s + x.value, 0) });
+  // Every item is shown as-is: small items are never folded into an aggregate "other" bucket.
+  const top = [...data].sort((a, b) => b.value - a.value);
   const h = Math.max(120, top.length * 30 + 30);
-  const pick = (n?: string) => open?.(n === "سایر" ? undefined : n);
+  const pick = (n?: string) => open?.(n);
   const eff: Kind = kind === "radar" && top.length < 3 ? "bar" : kind;
   const switcher = top.length >= 2 && (
     <div className="flex justify-end gap-0.5 mb-1" dir="ltr">
@@ -280,10 +279,10 @@ export function HBars({ data, valueLabel, fmt, limit = 10, kind: initialKind = "
 }
 
 // Two-pool horizontal stacked bars (e.g. annual vs sick leave hours per person), one colour per pool.
-export function HBarsStack({ data, labels, fmt, limit = 10 }: { data: { name: string; a: number; b: number }[]; labels: [string, string]; fmt?: (v: number) => string; limit?: number }) {
+export function HBarsStack({ data, labels, fmt }: { data: { name: string; a: number; b: number }[]; labels: [string, string]; fmt?: (v: number) => string }) {
   const { series, ink } = useChartTheme();
   const open = useChartDetail();
-  const top = [...data].sort((x, y) => y.a + y.b - (x.a + x.b)).slice(0, limit);
+  const top = [...data].sort((x, y) => y.a + y.b - (x.a + x.b));
   const h = Math.max(140, top.length * 30 + 56);
   return (
     <div dir="ltr" style={{ height: h }}>
