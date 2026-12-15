@@ -8,7 +8,7 @@ import {
 import Modal from "../../../components/ui/Modal";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import JalaliPeriodPicker from "../../../components/ui/JalaliPeriodPicker";
-import DayDetailModal from "../../../components/attendance/DayDetailModal";
+import DayDetailModal, { sickNoteRequired } from "../../../components/attendance/DayDetailModal";
 import Link from "next/link";
 import { usePagePerms } from "../../../../lib/permissions";
 
@@ -231,7 +231,8 @@ export default function AttendanceRecordsPage() {
 
   async function saveOverride() {
     if (!detail) return;
-    if (ov.isSickLeave && !ov.attachment) { alert("برای مرخصی استعلاجی، بارگذاری تصویر برگه مرخصی (گواهی پزشک) الزامی است"); return; }
+    const sick = sickNoteRequired(ov);
+    if (sick && !ov.attachment) { alert("برای مرخصی استعلاجی، بارگذاری تصویر برگه مرخصی (گواهی پزشک) الزامی است"); return; }
     setOvSaving(true);
     try {
       const body = {
@@ -243,8 +244,8 @@ export default function AttendanceRecordsPage() {
         clearCheckOut: ov.clearCheckOut || undefined,
         forceStatus: ov.status || undefined,
         leaveMinutes: ov.leaveHours ? Math.round(Number(ov.leaveHours) * 60) : undefined,
-        isSickLeave: ov.isSickLeave || undefined,
-        attachment: ov.isSickLeave ? ov.attachment : undefined,
+        isSickLeave: sick || undefined,
+        attachment: sick ? ov.attachment : undefined,
         reason: ov.reason || "اصلاح توسط مدیر",
       };
       const res = await fetch(`${API}/attendance/overrides`, { method: "POST", headers: h, body: JSON.stringify(body) });

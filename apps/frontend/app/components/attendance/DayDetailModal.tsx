@@ -49,6 +49,11 @@ function conversionNote(row: any): string | null {
 
 export type DayDetail = { row: any; punches?: any[]; override?: any; shiftDay?: any };
 
+/** A day is sick leave when the "استعلاجی" box is ticked OR the status is set to استعلاجی — both need the doctor's note. */
+export function sickNoteRequired(ov: { isSickLeave?: boolean; status?: string }) {
+  return !!ov.isSickLeave || ov.status === "SICK_LEAVE";
+}
+
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
 
 // روز شیفت: work on this day carried on past midnight. Saved immediately (PUT /attendance/shift-days,
@@ -284,7 +289,7 @@ export default function DayDetailModal({ open, onClose, detail, allowOverride, o
                     استعلاجی (از موجودی جدا کسر شود)
                   </label>
                 </div>
-                {ov.isSickLeave && (
+                {sickNoteRequired(ov) && (
                   <div className="sm:col-span-2">
                     <label className="block mb-1 text-theme-secondary text-xs">
                       برگه مرخصی / گواهی پزشک <span className="text-red-500">* الزامی</span>
@@ -312,7 +317,7 @@ export default function DayDetailModal({ open, onClose, detail, allowOverride, o
                   <input value={ov.reason} onChange={e => setOv(s => ({ ...s, reason: e.target.value }))} className="input-theme text-sm" placeholder="دلیل اصلاح" />
                 </div>
               </div>
-              <button onClick={onSaveOverride} disabled={ovSaving || (ov.isSickLeave && !ov.attachment)} className="mt-3 w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-sm disabled:opacity-50">
+              <button onClick={onSaveOverride} disabled={ovSaving || (sickNoteRequired(ov) && !ov.attachment)} className="mt-3 w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-sm disabled:opacity-50">
                 <Pencil className="w-4 h-4" /> ذخیره اصلاح
               </button>
               <p className="mt-1 text-[11px] text-theme-muted">این اصلاح ثبت می‌شود و در پایش مجدد از بین نمی‌رود.</p>
