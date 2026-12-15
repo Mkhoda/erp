@@ -60,6 +60,62 @@ function rangeMinutes(start?: string, end?: string): number | null {
 // prefixed, NOT the API base (which is .../api and has no static mount there).
 const attachmentUrl = (raw: string) => raw.startsWith("http") ? raw : `${typeof window !== "undefined" ? window.location.origin : ""}${raw}`;
 
+const LEAVE_SRC_FA: Record<string, string> = { REQUEST: "ضمیمه درخواست", OVERRIDE: "ثبت توسط مدیر", SELF: "بارگذاری توسط شما" };
+const jStr = (j: { jYear: number; jMonth: number; jDay: number }) =>
+  toFa(`${j.jYear}/${String(j.jMonth).padStart(2, "0")}/${String(j.jDay).padStart(2, "0")}`);
+
+/** Every leave / sick day of the Jalali year with its documents. Documents are view-only, except that a
+ *  sick day without any document can get one uploaded (once). */
+function LeaveDaysSection({ ledger, uploading, onUpload }: {
+  ledger: any; uploading: string | null; onUpload: (date: string, file: File) => void;
+}) {
+  const days: any[] = ledger.days || [];
+  return (
+    <div className="border border-theme rounded-xl overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-2.5 bg-theme-secondary border-b border-theme">
+        <span className="text-theme-primary font-semibold text-sm">روزهای مرخصی و استعلاجی سال {toFa(String(ledger.jYear))}</span>
+        <span className="text-theme-muted text-xs">{faNum(days.length)} روز</span>
+      </div>
+      {days.length === 0 ? (
+        <p className="p-4 text-sm text-theme-muted text-center">روز مرخصی یا استعلاجی در این سال ثبت نشده است</p>
+      ) : (
+        <div className="divide-y divide-theme">
+          {days.map((d) => (
+            <div key={d.date} className="p-3 flex flex-wrap items-start gap-3">
+              <div className="min-w-[8rem]">
+                <div className="text-theme-primary text-sm font-semibold">{jStr(d.jalali)}</div>
+                <span className={`inline-block mt-0.5 text-[11px] px-1.5 py-0.5 rounded ${d.kind === "SICK" ? "bg-rose-500/10 text-rose-600" : "bg-blue-500/10 text-blue-600"}`}>
+                  {d.kind === "SICK" ? "استعلاجی" : "مرخصی"} {d.fullDay ? "روزانه" : "ساعتی"}
+                </span>
+              </div>
+              <div className="text-xs text-theme-muted min-w-[5rem] pt-1">{fmtMin(d.minutes)}</div>
+              <div className="flex flex-wrap items-center gap-2 flex-1">
+                {d.attachments.map((a: any) => (
+                  <a key={a.url} href={attachmentUrl(a.url)} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-0.5">
+                    <img src={attachmentUrl(a.url)} alt="برگه" className="h-16 w-16 object-cover rounded border border-theme hover:opacity-80" />
+                    <span className="text-[10px] text-theme-muted">{LEAVE_SRC_FA[a.source]}{a.status === "PENDING" ? " · در انتظار تایید" : ""}</span>
+                  </a>
+                ))}
+                {d.canUpload && (
+                  <label className={`flex items-center gap-1.5 border-2 border-dashed border-rose-300 dark:border-rose-800 rounded-lg px-3 py-2 text-xs text-theme-muted ${uploading === d.date ? "opacity-60" : "cursor-pointer hover:bg-theme-hover"}`}>
+                    {uploading === d.date ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                    {uploading === d.date ? "در حال بارگذاری..." : "بارگذاری برگه استعلاجی"}
+                    <input type="file" accept="image/*" className="hidden" disabled={!!uploading}
+                      onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onUpload(d.date, f); }} />
+                  </label>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="px-4 py-2 text-[11px] text-theme-muted bg-theme-secondary border-t border-theme">
+        برگه‌های ثبت‌شده قابل ویرایش یا حذف نیستند. برای روز استعلاجی که برگه ندارد، می‌توانید یک تصویر بارگذاری کنید.
+      </p>
+    </div>
+  );
+}
+
 /** Required doctor's-note image for sick-leave requests: pick → upload → preview. */
 function SickNoteField({ value, uploading, onPick, onClear }: {
   value: string; uploading: boolean;
@@ -105,6 +161,8 @@ export default function MyAttendancePage() {
   const [summary, setSummary] = React.useState<any>(null);
   const [myReqs, setMyReqs] = React.useState<any[]>([]);
   const [leave, setLeave] = React.useState<any>(null);
+  const [ledger, setLedger] = React.useState<any>(null);
+  const [docUploading, setDocUploading] = React.useState<string | null>(null);
   const [jYear, setJYear] = React.useState(() => currentJalali().jYear);
   const [jMonth, setJMonth] = React.useState(() => currentJalali().jMonth);
   const [jDay, setJDay] = React.useState(0);
@@ -167,18 +225,33 @@ export default function MyAttendancePage() {
   const load = React.useCallback(async () => {
     setLoading(true);
     try {
-      const [d, s, r, lb] = await Promise.all([
+      const [d, s, r, lb, lg] = await Promise.all([
         fetch(`${API}/attendance/me/days?${qs()}`, { headers: h }).then(x => x.ok ? x.json() : []),
         fetch(`${API}/attendance/me/summary?${qs()}`, { headers: h }).then(x => x.ok ? x.json() : null),
         fetch(`${API}/attendance/me/requests`, { headers: h }).then(x => x.ok ? x.json() : []),
         fetch(`${API}/attendance/me/leave-balance${jYear ? `?jYear=${jYear}` : ""}`, { headers: h }).then(x => x.ok ? x.json() : null),
+        fetch(`${API}/attendance/me/leave-ledger${jYear ? `?jYear=${jYear}` : ""}`, { headers: h }).then(x => x.ok ? x.json() : null),
       ]);
-      setRows(Array.isArray(d) ? d : []); setSummary(s); setMyReqs(Array.isArray(r) ? r : []); setLeave(lb);
+      setRows(Array.isArray(d) ? d : []); setSummary(s); setMyReqs(Array.isArray(r) ? r : []); setLeave(lb); setLedger(lg);
     } finally { setLoading(false); }
     // eslint-disable-next-line
   }, [jYear, jMonth, jDay]);
 
   React.useEffect(() => { load(); }, [load]);
+
+  // Adds the doctor's note to a sick day that has none yet. The server refuses a second one; no edit/delete.
+  async function uploadLeaveDoc(date: string, file: File) {
+    setDocUploading(date);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("date", date);
+      const res = await fetch(`${API}/attendance/me/leave-documents`, { method: "POST", headers: { Authorization: `Bearer ${localStorage.getItem("token") || ""}` }, body: fd });
+      if (!res.ok) { const e2 = await res.json().catch(() => ({})); alert(e2.message || "خطا در بارگذاری برگه"); return; }
+      await load();
+    } catch { alert("خطا در بارگذاری برگه"); }
+    finally { setDocUploading(null); }
+  }
 
   function openLeaveModal() {
     const { jy, jm, jd } = todayJ();
@@ -371,6 +444,8 @@ export default function MyAttendancePage() {
           </div>
         </div>
       )}
+
+      {ledger && <LeaveDaysSection ledger={ledger} uploading={docUploading} onUpload={uploadLeaveDoc} />}
 
       {summary && (
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">
