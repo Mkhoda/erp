@@ -24,6 +24,8 @@ import { HolidaysService } from './holidays/holidays.service';
 import { HolidaysController } from './holidays/holidays.controller';
 import { GuardShiftsService } from './guard-shifts/guard-shifts.service';
 import { GuardShiftsController } from './guard-shifts/guard-shifts.controller';
+import { LeavesService } from './leaves/leaves.service';
+import { LeavesController } from './leaves/leaves.controller';
 
 // Attendance & Workforce Management.
 // Slices 1-2: schema + integration/sync.  Slice 3: calc engine + records,
@@ -41,6 +43,7 @@ import { GuardShiftsController } from './guard-shifts/guard-shifts.controller';
     MyAttendanceController,
     HolidaysController,
     GuardShiftsController,
+    LeavesController,
   ],
   providers: [
     MssqlProvider,
@@ -57,6 +60,7 @@ import { GuardShiftsController } from './guard-shifts/guard-shifts.controller';
     AutoLeaveScheduler,
     HolidaysService,
     GuardShiftsService,
+    LeavesService,
   ],
   exports: [SourcesService, SyncService, RecomputeService, CalcService],
 })

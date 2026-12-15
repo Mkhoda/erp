@@ -89,6 +89,7 @@ model User {
   pagePermissions          UserPagePermission[]     @relation("UserPagePermissionUser")
   pagePermissionsGranted   UserPagePermission[]     @relation("UserPagePermissionGrantor")
   shiftDays                AttendanceShiftDay[]     @relation("ShiftDayUser")
+  leaveDocuments           AttendanceLeaveDocument[] @relation("AttnLeaveDocUser")
   createdAt                DateTime                 @default(now())
   updatedAt                DateTime                 @updatedAt
 }
@@ -1829,6 +1830,20 @@ model AttendanceShiftDay {
   note        String?
   createdById String?
   createdAt   DateTime @default(now())
+
+  @@unique([userId, gregDate])
+}
+
+// Supporting document (e.g. doctor's note) for a leave day that has none yet — uploaded by the
+// employee from "حضور من". Append-only: employees can't edit or delete it; admins only view it.
+model AttendanceLeaveDocument {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation("AttnLeaveDocUser", fields: [userId], references: [id], onDelete: Cascade)
+  gregDate     DateTime
+  url          String
+  uploadedById String?
+  createdAt    DateTime @default(now())
 
   @@unique([userId, gregDate])
 }
