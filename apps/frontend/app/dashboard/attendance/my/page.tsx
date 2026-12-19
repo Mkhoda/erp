@@ -174,6 +174,7 @@ export default function MyAttendancePage() {
   const [reqForm, setReqForm] = React.useState<any>({ kind: "FIX", fixIn: false, inTime: "", delIn: false, fixOut: false, outTime: "", delOut: false, description: "", attachment: "" });
   const [sending, setSending] = React.useState(false);
   const [reqUploading, setReqUploading] = React.useState(false);
+  const [recordsOpen, setRecordsOpen] = React.useState(false);
   const [leaveModal, setLeaveModal] = React.useState(false);
   const [leaveForm, setLeaveForm] = React.useState({ jy: 0, jm: 0, jd: 0, type: "LEAVE", leaveStart: "", leaveEnd: "", description: "", attachment: "" });
   const [leaveSending, setLeaveSending] = React.useState(false);
@@ -474,6 +475,21 @@ export default function MyAttendancePage() {
         ) : null;
       })()}
 
+      <button onClick={() => setRecordsOpen(true)}
+        className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-theme-card border border-theme hover:bg-theme-hover transition-colors text-right">
+        <span className="flex items-center gap-3">
+          <span className="w-9 h-9 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center"><Fingerprint className="w-5 h-5" /></span>
+          <span>
+            <span className="block text-sm font-semibold text-theme-primary">حضور و غیاب روزانه</span>
+            <span className="block text-xs text-theme-muted">{loading ? "در حال بارگذاری…" : `${faNum(rows.length)} روز در بازه‌ی انتخاب‌شده — برای مشاهده جدول، ثبت درخواست و جزئیات کلیک کنید`}</span>
+          </span>
+        </span>
+        <Eye className="w-4 h-4 text-theme-muted shrink-0" />
+      </button>
+
+      <Modal open={recordsOpen} onClose={() => setRecordsOpen(false)} size="full"
+        title="حضور و غیاب روزانه" subtitle={`${faNum(rows.length)} روز`}>
+      <div className="space-y-3">
       {selected.size > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-blue-500/10 border border-blue-500/30 text-sm">
           <span className="text-theme-primary">{faNum(selected.size)} روز انتخاب شده (فقط روزهای ماه جاری)</span>
@@ -569,6 +585,8 @@ export default function MyAttendancePage() {
           </div>
         )}
       </div>
+      </div>
+      </Modal>
 
       {/* My requests */}
       <div className="bg-theme-card border border-theme rounded-xl p-4">
