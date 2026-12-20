@@ -1,21 +1,46 @@
 // Task routing for the OmniRoute provider. When the chat is on "auto", the message decides which
-// OmniRoute combo answers: coding, reasoning, or general chat. A model picked by hand is never
-// overridden. Combo ids come from OmniRoute's own /v1/models list (owned_by "combo").
+// model behind the router answers. A model picked by hand is never overridden.
+//
+// The router's own list (GET /v1/models) is the source of truth: each task kind has an ordered list
+// of preferred ids, and the first one the gateway actually lists is used. Ids the gateway does not
+// list are never sent, so a missing combo cannot break a request — we fall back to the router's
+// own "auto" instead.
 
-export const AUTO_COMBOS = {
-  coding: 'auto/best-coding',
-  reasoning: 'auto/best-reasoning',
-  chat: 'auto/best-chat',
-} as const;
+export type TaskKind = 'document' | 'coding' | 'image' | 'reasoning' | 'chat';
 
+// Ordered preferences per task. For the fastest answer to plain chat, the fast profiles come first.
+export const ROUTE_PREFERENCES: Record<TaskKind, string[]> = {
+  document: ['auto/best-coding', 'ops-coding', 'auto/best-reasoning', 'ops-architect'],
+  coding: ['auto/best-coding', 'ops-coding', 'ops-debug', 'auto/best-reasoning'],
+  image: ['ops-vision', 'auto/best-vision', 'auto/best-image', 'auto/best-chat'],
+  reasoning: ['auto/best-reasoning', 'ops-architect', 'ops-review', 'auto/best-coding'],
+  chat: ['ops-fast', 'auto/best-chat', 'ops-chat', 'auto'],
+};
+
+// Office files and documents: presentations, Word, Excel, PDF, reports (English and Persian).
+const DOCUMENT = /\b(pptx?|powerpoint|slides?|deck|docx?|word|xlsx?|excel|spreadsheet|pdf|report)\b|پاورپوینت|پاور ?پوینت|اسلاید|ورد|اکسل|صفحه‌گسترده|گزارش|سند|نامه|فایل/i;
 // Code blocks, programming words (English and Persian).
-const CODE = /```|\b(code|function|class|bug|stack ?trace|typescript|javascript|python|sql|regex|compile|debug|refactor|api|endpoint|error)\b|کد|باگ|تابع|اسکریپت|برنامه‌نویسی|خطای برنامه/i;
+const CODE = /```|\b(code|function|class|bug|stack ?trace|typescript|javascript|python|sql|regex|compile|debug|refactor|api|endpoint|error|script)\b|کد|باگ|تابع|اسکریپت|برنامه‌نویسی|خطای برنامه/i;
+// Asking for a picture/graphic to be made (not just mentioned).
+const IMAGE = /\b(image|picture|photo|logo|illustration|poster|diagram|drawing)\b|تصویر|عکس|نقاشی|لوگو|پوستر|نمودار/i;
+const MAKE = /\b(make|create|generate|draw|design)\b|بساز|بکش|تولید|طراحی|ایجاد/i;
 // Proofs, calculations, step-by-step analysis.
 const REASON = /\b(prove|proof|solve|step by step|analy[sz]e|math|equation|calculate|logic)\b|حل کن|اثبات|تحلیل|محاسبه|معادله|منطق/i;
 
-export function routeAuto(text: string): string {
+/** The kind of task a message asks for. Office files come first: they are built by code, so they go to the coding models. */
+export function classifyTask(text: string, opts: { hasImage?: boolean } = {}): TaskKind {
   const t = (text || '').slice(0, 4000);
-  if (CODE.test(t)) return AUTO_COMBOS.coding;
-  if (REASON.test(t)) return AUTO_COMBOS.reasoning;
-  return AUTO_COMBOS.chat;
+  if (DOCUMENT.test(t)) return 'document';
+  if (CODE.test(t)) return 'coding';
+  if (IMAGE.test(t) && MAKE.test(t)) return 'image';
+  if (REASON.test(t)) return 'reasoning';
+  if (opts.hasImage) return 'image';
+  return 'chat';
+}
+
+/** The first preferred model the gateway lists; "auto" (the router's own choice) when none match or the list is unknown. */
+export function pickModel(kind: TaskKind, available: Iterable<string>): string {
+  const ids = new Set(available);
+  if (!ids.size) return 'auto';
+  return ROUTE_PREFERENCES[kind].find((id) => ids.has(id)) ?? 'auto';
 }
