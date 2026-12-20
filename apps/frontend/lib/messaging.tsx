@@ -104,7 +104,7 @@ type MessagingActions = {
   setActiveConv: (convId: string | null) => void;
   sendMessage: (convId: string, content: string, type?: string, replyToId?: string) => void;
   sendTyping: (convId: string, isTyping: boolean) => void;
-  uploadFile: (convId: string, file: File) => Promise<void>;
+  uploadFile: (convId: string, file: File, onProgress?: (pct: number) => void) => Promise<void>;
   markRead: (convId: string) => void;
   deleteMessage: (messageId: string, forAll?: boolean) => void;
   editMessage: (messageId: string, content: string) => void;
@@ -545,23 +545,32 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const uploadFile = React.useCallback(async (convId: string, file: File) => {
+  const uploadFile = React.useCallback(async (convId: string, file: File, onProgress?: (pct: number) => void) => {
     const fd = new FormData();
     fd.append("file", file);
     const token = localStorage.getItem("token") || "";
-    const r = await fetch(`${API}/messaging/conversations/${convId}/upload`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-      body: fd,
+    // XHR (not fetch) so the browser can report how much of the body has been sent.
+    const { status, body } = await new Promise<{ status: number; body: string }>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `${API}/messaging/conversations/${convId}/upload`);
+      xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
+      };
+      xhr.onload = () => resolve({ status: xhr.status, body: xhr.responseText });
+      xhr.onerror = () => reject(new Error("خطا در ارتباط با سرور"));
+      xhr.onabort = () => reject(new Error("آپلود لغو شد"));
+      xhr.send(fd);
     });
-    if (!r.ok) {
+    if (status < 200 || status >= 300) {
       // Show the real reason: 413 = over the upload limit, otherwise the server's own message when it has one.
-      if (r.status === 413) throw new Error("حجم فایل بیش از حد مجاز است (حداکثر ۵۰ مگابایت)");
+      if (status === 413) throw new Error("حجم فایل بیش از حد مجاز است (حداکثر ۵۰ مگابایت)");
       let detail = "";
-      try { const j = await r.json(); detail = typeof j?.message === "string" ? j.message : Array.isArray(j?.message) ? j.message.join("، ") : ""; } catch {}
-      throw new Error(detail && /[\u0600-\u06FF]/.test(detail) ? detail : `آپلود فایل ناموفق بود (کد ${r.status})`);
+      try { const j = JSON.parse(body); detail = typeof j?.message === "string" ? j.message : Array.isArray(j?.message) ? j.message.join("، ") : ""; } catch {}
+      throw new Error(detail && /[\u0600-\u06FF]/.test(detail) ? detail : `آپلود فایل ناموفق بود (کد ${status})`);
     }
-    const msg: ChatMessage = await r.json();
+    if (onProgress) onProgress(100);
+    const msg: ChatMessage = JSON.parse(body);
     // The gateway also broadcasts this same message over the socket (message:new),
     // which usually arrives around the same time — skip if it's already in state
     // (same dedup-by-id the message:new handler itself does) so it isn't rendered twice.

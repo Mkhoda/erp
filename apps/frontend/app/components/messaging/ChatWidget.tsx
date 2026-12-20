@@ -236,6 +236,7 @@ function ChatView({
   const [replyTo, setReplyTo] = React.useState<ChatMessage | null>(null);
   const [showEmoji, setShowEmoji] = React.useState<string | null>(null); // messageId
   const fileRef = React.useRef<HTMLInputElement>(null);
+  const [uploadPct, setUploadPct] = React.useState<number | null>(null);
   const bottomRef = React.useRef<HTMLDivElement>(null);
   const typingTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -275,10 +276,13 @@ function ChatView({
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploadPct(0);
     try {
-      await ctx.uploadFile(conv.id, file);
+      await ctx.uploadFile(conv.id, file, (pct) => setUploadPct(pct));
     } catch (err: any) {
       toast.error(err?.message || "آپلود فایل ناموفق بود");
+    } finally {
+      setUploadPct(null);
     }
     if (fileRef.current) fileRef.current.value = "";
   }
@@ -434,6 +438,14 @@ function ChatView({
       </AnimatePresence>
 
       {/* Input */}
+      {uploadPct !== null && (
+        <div className="px-3 pt-1 flex items-center gap-2" dir="ltr">
+          <div className="flex-1 h-1 rounded-full bg-white/10 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadPct} aria-label="پیشرفت آپلود">
+            <div className="h-full bg-blue-400 transition-[width] duration-150" style={{ width: `${uploadPct}%` }} />
+          </div>
+          <span className="text-[10px] text-white/60 tabular-nums w-8 text-right">{uploadPct}%</span>
+        </div>
+      )}
       <div className="px-3 pb-3 pt-1 flex items-center gap-2">
         <button
           onClick={() => fileRef.current?.click()}

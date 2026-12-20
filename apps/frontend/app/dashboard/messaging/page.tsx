@@ -323,7 +323,7 @@ export default function MessagingPage() {
   const bottomRef = React.useRef<HTMLDivElement>(null);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const scrollRef = React.useRef<HTMLDivElement>(null);
-  const [uploadProgress, setUploadProgress] = React.useState(false);
+  const [uploadProgress, setUploadProgress] = React.useState<number | null>(null);
   const [mediaView, setMediaView] = React.useState<{ url: string; type: "IMAGE" | "VIDEO" | "AUDIO" | "DOCUMENT"; name: string } | null>(null);
   const [forwardMsg, setForwardMsg] = React.useState<ChatMessage | null>(null);
   const [forwardTargets, setForwardTargets] = React.useState<Set<string>>(new Set());
@@ -406,13 +406,13 @@ export default function MessagingPage() {
     if (!activeConvId) return;
     const file = e.target.files?.[0];
     if (!file) return;
-    setUploadProgress(true);
+    setUploadProgress(0);
     try {
-      await ctx.uploadFile(activeConvId, file);
+      await ctx.uploadFile(activeConvId, file, (pct) => setUploadProgress(pct));
     } catch (err: any) {
       toast.error(err?.message || "آپلود فایل ناموفق بود");
     } finally {
-      setUploadProgress(false);
+      setUploadProgress(null);
       if (fileRef.current) fileRef.current.value = "";
     }
   }
@@ -747,12 +747,19 @@ export default function MessagingPage() {
                 className="p-2.5 rounded-xl hover:bg-theme-hover text-theme-muted hover:text-theme-secondary transition-colors shrink-0"
                 title="آپلود فایل"
               >
-                {uploadProgress ? (
-                  <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                {uploadProgress !== null ? (
+                  <span className="text-[10px] font-bold text-blue-500 tabular-nums w-8 text-center" dir="ltr">
+                    {uploadProgress}%
+                  </span>
                 ) : (
                   <Paperclip className="w-4 h-4" />
                 )}
               </button>
+              {uploadProgress !== null && (
+                <div className="flex-1 min-w-[60px] max-w-[160px] h-1.5 rounded-full bg-theme-hover overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadProgress} aria-label="پیشرفت آپلود">
+                  <div className="h-full bg-blue-500 transition-[width] duration-150" style={{ width: `${uploadProgress}%` }} />
+                </div>
+              )}
               <input ref={fileRef} type="file" className="hidden" onChange={handleFile} />
               <input
                 value={input}
