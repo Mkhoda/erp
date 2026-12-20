@@ -8,7 +8,9 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import * as fs from 'fs';
 import { join } from 'path';
 import { randomBytes } from 'crypto';
-import PDFDocument from 'pdfkit';
+// pdfkit is a CommonJS module; the compiled build has no default-import interop, so it is required.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const PDFDocument: new (opts?: any) => any = require('pdfkit');
 import * as ExcelJS from 'exceljs';
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } from 'docx';
 // pptxgenjs exports the class itself (module.exports), so it is required rather than default-imported.
