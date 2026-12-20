@@ -15,6 +15,8 @@ const STREAMING_TYPES = new Set(['openrouter', 'openai', 'groq', 'deepseek', 'om
 const MODELS_TTL_MS = 6 * 3600_000;
 const FIRST_TOKEN_TIMEOUT_MS = 90_000;
 const IDLE_TIMEOUT_MS = 120_000;
+// Hard cap for the whole reply: a router that keeps sending keep-alives without content must not hang the chat.
+const TOTAL_TIMEOUT_MS = 240_000;
 
 export type Part = { type: string; [k: string]: any };
 export type ChatMsg = { role: 'system' | 'user' | 'assistant'; content: string | Part[] };
@@ -156,6 +158,7 @@ export class AiStreamService {
     let timer: NodeJS.Timeout | undefined;
     let timedOut = false;
     const arm = (ms: number) => { clearTimeout(timer); timer = setTimeout(() => { timedOut = true; ctl.abort(); }, ms); };
+    const total = setTimeout(() => { timedOut = true; ctl.abort(); }, TOTAL_TIMEOUT_MS);
     const result: StreamResult = { servedModel: null, content: '', reasoning: '', promptTokens: 0, completionTokens: 0, totalTokens: 0, finishReason: null, aborted: false };
 
     try {
@@ -198,6 +201,7 @@ export class AiStreamService {
       throw e;
     } finally {
       clearTimeout(timer);
+      clearTimeout(total);
       o.signal?.removeEventListener('abort', onAbort);
     }
   }
