@@ -1,15 +1,12 @@
 "use client";
 import React from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { pageTitle } from "../../lib/branding";
 import TicketInboxCard from "../components/tickets/TicketInboxCard";
 import Modal from "../components/ui/Modal";
-import { readError } from "../../lib/http";
 import {
-  ArrowLeft, Boxes, Users, Handshake, Building, BarChart3, Plus, Activity, ArrowUpRight,
-  Loader2, Check, Trash2, ChevronLeft, ChevronRight, CalendarDays, Fingerprint, Bell, Ticket,
-  ListTodo, PieChart, Trophy,
+  ArrowLeft, Boxes, Users, Handshake, Activity, Loader2, Check, Trash2, Plus, CalendarDays,
+  Fingerprint, Bell, ListTodo, ChevronRight, ChevronLeft, Ticket, StickyNote,
 } from "lucide-react";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
@@ -17,6 +14,7 @@ const API = process.env.NEXT_PUBLIC_API_URL || "/api";
 // ── Helpers ────────────────────────────────────────────────────────────────
 const toFa   = (s: string) => s.replace(/[0-9]/g, d => "۰۱۲۳۴۵۶۷۸۹"[+d]);
 const faNum  = (n: number) => (n ?? 0).toLocaleString("fa-IR");
+const pad2 = (n: number) => String(n).padStart(2, "0");
 
 function splitDaysHours(days: number): { d: number; h: number } {
   const d = Math.floor(days);
@@ -71,7 +69,38 @@ function currentJYear(): number {
   return toJalali(t.getFullYear(), t.getMonth()+1, t.getDate()).jy;
 }
 
-// ── Todo Widget ──────────────────────────────────────────────────────────
+// ── Constants ────────────────────────────────────────────────────────────
+const ROLE_FA: Record<string, string>  = { ADMIN: "مدیر سیستم", MANAGER: "مدیر", USER: "کاربر", EXPERT: "کارشناس" };
+const STATUS_FA: Record<string, string> = { PRESENT: "حاضر", LATE: "تاخیر", EARLY_LEAVE: "تعجیل", ABSENT: "غیبت", INCOMPLETE: "ناقص", LEAVE: "مرخصی", SICK_LEAVE: "استعلاجی", MISSION: "ماموریت", REMOTE_WORK: "دورکاری", HOLIDAY: "تعطیل", COMPANY_HOLIDAY: "تعطیل شرکت", WEEKEND: "تعطیل", OFF_DUTY: "استراحت" };
+const OFF_STATUS = new Set(["WEEKEND", "HOLIDAY", "COMPANY_HOLIDAY", "OFF_DUTY", "LEAVE", "SICK_LEAVE"]);
+const REPORT_STATE: Record<string, { label: string; cls: string; dot: string }> = {
+  SUBMITTED: { label: "ثبت شده", cls: "text-green-600", dot: "bg-green-500" },
+  LATE: { label: "ثبت شده با تأخیر", cls: "text-amber-600", dot: "bg-amber-500" },
+  MISSING: { label: "ثبت نشده", cls: "text-red-600", dot: "bg-red-500" },
+  PENDING: { label: "هنوز ثبت نشده", cls: "text-blue-600", dot: "bg-blue-400" },
+  NOT_REQUIRED: { label: "الزامی نیست", cls: "text-theme-muted", dot: "bg-transparent" },
+};
+const faClock = (iso?: string | null) => iso ? new Date(iso).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Tehran" }) : "—";
+const isoOf = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const faLongDate = (iso: string) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  const j = toJalali(y, m, d);
+  const dow = new Date(y, m - 1, d).toLocaleDateString("fa-IR", { weekday: "long" });
+  return `${dow}، ${toFa(String(j.jd))} ${J_MONTH_NAMES[j.jm - 1]} ${toFa(String(j.jy))}`;
+};
+const faShortTime = (iso: string) => new Date(iso).toLocaleString("fa-IR", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Tehran" });
+
+// Small coloured pill used on calendar days (hidden on phones).
+const DAY_BADGE = {
+  violet: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
+  blue: "bg-blue-500/15 text-blue-700 dark:text-blue-300",
+  orange: "bg-orange-500/15 text-orange-700 dark:text-orange-300",
+} as const;
+function DayBadge({ tone, children }: { tone: keyof typeof DAY_BADGE; children: React.ReactNode }) {
+  return <span className={`text-[10px] leading-none px-1 py-0.5 rounded ${DAY_BADGE[tone]}`}>{children}</span>;
+}
+
+// ── Personal notes (inline) ───────────────────────────────────────────────
 type Todo = { id: string; title: string; done: boolean };
 
 function TodoWidget({ token }: { token: string }) {
@@ -105,179 +134,159 @@ function TodoWidget({ token }: { token: string }) {
   };
 
   const done = todos.filter(t => t.done).length;
-  const total = todos.length;
+  const shown = todos.slice(0, 4);
 
   return (
-    <div className="p-4 card-theme" dir="rtl">
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="font-bold text-theme-muted text-xs uppercase tracking-wider flex items-center gap-1.5">
-          <Activity className="w-3.5 h-3.5" /> یادداشت‌های من
-        </h3>
-        {total > 0 && (
-          <span className="text-[10px] text-theme-muted">{toFa(String(done))}/{toFa(String(total))}</span>
-        )}
+    <div className="card-theme p-4 h-full flex flex-col overflow-hidden" dir="rtl">
+      <div className="flex items-center justify-between mb-2">
+        <h2 className="font-semibold text-theme-primary text-sm flex items-center gap-1.5"><StickyNote className="w-4 h-4 text-amber-500" /> یادداشت‌ها</h2>
+        {todos.length > 0 && <span className="text-[11px] text-theme-muted">{faNum(done)}/{faNum(todos.length)} انجام شده</span>}
       </div>
-
-      {/* Progress bar */}
-      {total > 0 && (
-        <div className="h-1 bg-theme-secondary rounded-full mb-3 overflow-hidden">
-          <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${(done/total)*100}%` }} />
-        </div>
-      )}
-
-      <div className="flex gap-1.5 mb-3">
+      <div className="flex gap-1.5 mb-2">
         <input
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={e => e.key === "Enter" && add()}
-          placeholder="اضافه کردن وظیفه..."
+          placeholder="یادداشت جدید بنویسید و Enter بزنید"
           className="flex-1 bg-theme-secondary border border-theme rounded-lg px-2.5 py-1.5 text-xs text-theme-primary placeholder:text-theme-muted outline-none focus:border-blue-500 transition-colors"
         />
-        <button onClick={add} disabled={!input.trim() || adding}
-          className="flex items-center justify-center w-7 h-7 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 transition-colors shrink-0">
-          {adding ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}
+        <button onClick={add} disabled={!input.trim() || adding} aria-label="افزودن یادداشت"
+          className="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 transition-colors shrink-0">
+          {adding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
         </button>
       </div>
-
       {todos.length === 0 ? (
-        <p className="text-center text-theme-muted text-xs py-3">هیچ وظیفه‌ای ندارید</p>
+        <p className="text-xs text-theme-muted py-2">هنوز یادداشتی ندارید.</p>
       ) : (
-        <div className="space-y-1.5 max-h-44 overflow-y-auto">
-          {todos.map(t => (
-            <div key={t.id} className={`flex items-center gap-2 group rounded-lg px-1.5 py-1 transition-colors ${t.done ? "bg-emerald-500/5" : "hover:bg-theme-hover"}`}>
-              <button onClick={() => toggle(t.id)}
+        <ul className="space-y-1">
+          {shown.map(t => (
+            <li key={t.id} className={`flex items-center gap-2 group rounded-lg px-1.5 py-1 transition-colors ${t.done ? "bg-emerald-500/5" : "hover:bg-theme-hover"}`}>
+              <button onClick={() => toggle(t.id)} aria-label={t.done ? "برگرداندن" : "انجام شد"}
                 className={`flex items-center justify-center w-4 h-4 rounded border shrink-0 transition-all ${t.done ? "bg-emerald-500 border-emerald-500 text-white" : "border-theme hover:border-blue-400"}`}>
                 {t.done && <Check className="w-2.5 h-2.5" />}
               </button>
-              <span className={`flex-1 text-xs leading-snug transition-all ${t.done ? "line-through text-theme-primary opacity-50" : "text-theme-secondary"}`}>
-                {t.title}
-              </span>
-              <button onClick={() => remove(t.id)} className="opacity-0 group-hover:opacity-100 text-theme-muted hover:text-red-500 transition-all shrink-0">
+              <span className={`flex-1 truncate text-xs transition-all ${t.done ? "line-through text-theme-primary opacity-50" : "text-theme-secondary"}`}>{t.title}</span>
+              <button onClick={() => remove(t.id)} aria-label="حذف یادداشت" className="opacity-0 group-hover:opacity-100 text-theme-muted hover:text-red-500 transition-all shrink-0">
                 <Trash2 className="w-3 h-3" />
               </button>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
+      {todos.length > shown.length && <div className="text-[11px] text-theme-muted mt-1">و {faNum(todos.length - shown.length)} یادداشت دیگر</div>}
     </div>
   );
 }
 
-// ── Leave Balance Card ────────────────────────────────────────────────────
-function LeaveCard({ leave }: { leave: any }) {
-  const used = leave.usedDays || 0;
-  const total = leave.entitlement || 30;
-  const remaining = leave.remainingDays || 0;
-  const usedPct = Math.min(100, (used / total) * 100);
-
+// ── Latest notifications (inline) ─────────────────────────────────────────
+function NotificationsCard({ token }: { token: string }) {
+  const [rows, setRows] = React.useState<any[] | null>(null);
+  const [unread, setUnread] = React.useState(0);
+  React.useEffect(() => {
+    if (!token) return;
+    fetch(`${API}/notifications/recent`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { setRows(d?.rows ?? []); setUnread(d?.unreadCount ?? 0); })
+      .catch(() => setRows([]));
+  }, [token]);
+  const shown = (rows || []).slice(0, 4);
   return (
-    <div className="card-theme p-4" dir="rtl">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-blue-500/15 flex items-center justify-center">
-            <CalendarDays className="w-4 h-4 text-blue-500" />
-          </div>
-          <span className="font-semibold text-theme-primary text-sm">مرخصی سال {toFa(String(leave.jYear))}</span>
-        </div>
-        <Link href="/dashboard/attendance/my" className="text-blue-500 text-xs hover:underline flex items-center gap-0.5">
-          جزئیات <ArrowLeft className="w-3 h-3" />
-        </Link>
+    <div className="card-theme p-4 h-full flex flex-col overflow-hidden" dir="rtl">
+      <div className="flex items-center justify-between mb-2">
+        <h2 className="font-semibold text-theme-primary text-sm flex items-center gap-1.5">
+          <Bell className="w-4 h-4 text-rose-500" /> آخرین اعلان‌ها
+          {unread > 0 && <span className="text-[10px] px-1.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300">{faNum(unread)} جدید</span>}
+        </h2>
+        <Link href="/dashboard/notifications" className="text-blue-600 dark:text-blue-400 text-xs hover:underline flex items-center gap-1">همه <ArrowLeft className="w-3 h-3" /></Link>
       </div>
+      {rows === null ? <div className="flex justify-center py-4"><Loader2 className="w-4 h-4 animate-spin text-blue-500" /></div>
+        : shown.length === 0 ? <p className="text-xs text-theme-muted py-2">اعلانی ندارید.</p>
+        : (
+          <ul className="divide-y divide-theme">
+            {shown.map(n => (
+              <li key={n.id}>
+                <Link href={typeof n.link === "string" && n.link.startsWith("/") ? n.link : "/dashboard/notifications"}
+                  className="block py-2 px-1 rounded-lg hover:bg-theme-hover">
+                  <div className="flex items-center gap-2">
+                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${n.isRead ? "bg-transparent" : "bg-blue-500"}`} />
+                    <span className="flex-1 truncate text-sm text-theme-primary">{n.title}</span>
+                    <span className="text-[10px] text-theme-muted shrink-0">{faShortTime(n.createdAt)}</span>
+                  </div>
+                  <div className="truncate text-[11px] text-theme-muted mt-0.5 pr-3.5">{n.body}</div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+    </div>
+  );
+}
 
-      {/* Balance display */}
-      {(() => {
-        const { d, h } = splitDaysHours(remaining);
-        return (
-          <div className="flex items-end justify-between mb-2">
-            <div className="flex items-baseline gap-1 flex-wrap">
-              <span className="text-2xl font-bold text-blue-600">{faNum(d)}</span>
-              <span className="text-theme-muted text-sm">روز</span>
-              {h > 0 && (
-                <>
-                  <span className="text-theme-muted text-xs">و</span>
-                  <span className="text-base font-semibold text-blue-500">{faNum(h)}</span>
-                  <span className="text-theme-muted text-xs">ساعت</span>
-                </>
-              )}
-              <span className="text-theme-muted text-sm">مانده</span>
-            </div>
-            <span className="text-xs text-theme-muted shrink-0">از {faNum(total)} روز</span>
-          </div>
-        );
-      })()}
+// ── Tickets (inline, same two tabs as before) ─────────────────────────────
+function TicketsCard({ data, role }: { data: any; role?: string }) {
+  return (
+    <div className="card-theme p-4 h-full flex flex-col overflow-hidden">
+      {data ? <TicketInboxCard data={data} role={role} compact /> : <Loader2 className="w-4 h-4 animate-spin text-blue-500 mx-auto" />}
+    </div>
+  );
+}
 
-      {/* Progress bar: remaining = blue, consumed = segmented */}
-      <div className="h-2.5 bg-theme-secondary rounded-full overflow-hidden mb-3 flex gap-px">
-        {/* Leaves taken */}
-        {leave.fullDays > 0 && (
-          <div className="h-full bg-blue-400 rounded-r-full" style={{ width: `${(leave.fullDays/total)*100}%` }} title="مرخصی روزانه" />
-        )}
-        {/* Absences */}
-        {(leave.absentDays||0) > 0 && (
-          <div className="h-full bg-red-400" style={{ width: `${((leave.absentDays||0)/total)*100}%` }} title="غیبت" />
-        )}
-        {/* Tardy */}
-        {leave.tardyMinutes > 0 && (
-          <div className="h-full bg-amber-400" style={{ width: `${Math.max(1,(leave.tardyMinutes/(leave.dailyReq||500))/total*100)}%` }} title="تاخیر/تعجیل" />
-        )}
-        {/* Remaining */}
-        <div className="h-full bg-emerald-400 flex-1 rounded-l-full" />
+// ── Leave summary (inline, clicks through to my attendance) ───────────────
+function LeaveSummary({ leave }: { leave: any }) {
+  const { d, h } = splitDaysHours(leave.remainingDays || 0);
+  const total = leave.entitlement || 1;
+  const usedPct = Math.min(100, ((leave.usedDays || 0) / total) * 100);
+  return (
+    <Link href="/dashboard/attendance/my" className="card-theme p-4 h-full flex flex-col gap-2 overflow-hidden hover:border-blue-500/50">
+      <div className="flex items-center justify-between text-xs text-theme-secondary">
+        <span className="flex items-center gap-1.5"><CalendarDays className="w-4 h-4 text-blue-500" /> مرخصی {toFa(String(leave.jYear))}</span>
+        <ArrowLeft className="w-3.5 h-3.5 text-theme-muted" />
       </div>
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        <span className="text-2xl font-semibold text-theme-primary leading-tight">{faNum(d)} روز</span>
+        {h > 0 && <span className="text-sm text-theme-muted">و {faNum(h)} ساعت</span>}
+        <span className="text-xs text-theme-muted">مانده از {faNum(leave.entitlement || 0)}</span>
+      </div>
+      <div className="h-2 rounded-full bg-theme-secondary overflow-hidden"><div className="h-full bg-blue-500 rounded-full" style={{ width: `${usedPct}%` }} /></div>
+      <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-theme-muted">
+        <span>مصرف: <b className="text-theme-primary">{faNum(leave.usedDays || 0)} روز</b></span>
+        <span>ساعتی: <b className="text-theme-primary" dir="ltr">{fmtMin(leave.hourlyLeaveMinutes || 0)}</b></span>
+        <span>استعلاجی مانده: <b className="text-theme-primary">{faNum(leave.sickRemainingDays || 0)} روز</b></span>
+      </div>
+    </Link>
+  );
+}
 
-      {/* Legend row */}
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-blue-400 shrink-0" />مرخصی: <b className="text-blue-600">{faNum(leave.fullDays)} روز</b></span>
-        {(leave.absentDays||0) > 0 && <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-red-400 shrink-0" />غیبت: <b className="text-red-600">{faNum(leave.absentDays)} روز</b></span>}
-        {leave.tardyMinutes > 0 && <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-amber-400 shrink-0" />کسر تاخیر: <b className="text-amber-600">{fmtMin(leave.tardyMinutes)}</b></span>}
-        {(() => { const { d, h } = splitDaysHours(remaining); return (
-          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-emerald-400 shrink-0" />مانده: <b className="text-emerald-600">{faNum(d)} روز{h > 0 ? ` و ${faNum(h)} ساعت` : ""}</b></span>
-        ); })()}
+// ── Organisation snapshot (management access only) ────────────────────────
+function OrgSummary({ org }: { org: any }) {
+  const wl = org.workLogToday;
+  const items = [
+    { l: "حاضر امروز", v: faNum(org.attendanceToday?.present || 0) },
+    { l: "غایب", v: faNum(org.attendanceToday?.statuses?.ABSENT || 0) },
+    { l: "گزارش عملکرد", v: wl?.required ? `${faNum(Math.round(((wl.submitted + wl.late) / wl.required) * 100))}٪` : "—" },
+    { l: "تیکت‌های باز", v: `${faNum(org.tickets?.open || 0)}${org.tickets?.overdue ? ` (${faNum(org.tickets.overdue)} دیرکرد)` : ""}` },
+    { l: "درخواست حضور", v: faNum(org.attendanceRequestsPending || 0) },
+  ];
+  return (
+    <div className="card-theme p-4 h-full flex flex-col gap-2 overflow-hidden">
+      <div className="flex items-center justify-between">
+        <h2 className="font-semibold text-theme-primary text-sm flex items-center gap-1.5"><Activity className="w-4 h-4 text-emerald-500" /> وضعیت امروز سازمان</h2>
+        <Link href="/dashboard/analytics" className="text-blue-600 dark:text-blue-400 text-xs hover:underline flex items-center gap-1">داشبورد <ArrowLeft className="w-3 h-3" /></Link>
+      </div>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+        {items.map(x => (
+          <div key={x.l} className="flex items-baseline justify-between gap-2 border-b border-theme/60 pb-1">
+            <span className="text-[11px] text-theme-muted">{x.l}</span>
+            <span className="font-semibold text-theme-primary">{x.v}</span>
+          </div>
+        ))}
       </div>
     </div>
   );
 }
 
-// ── Types ──────────────────────────────────────────────────────────────────
-type Stats = { totalUsers: number; totalDepartments: number; unreadNotifications: number; myOpenTickets: number };
-
-const ROLE_FA: Record<string, string>  = { ADMIN: "مدیر سیستم", MANAGER: "مدیر", USER: "کاربر", EXPERT: "کارشناس" };
-const STATUS_FA: Record<string, string> = { PRESENT: "حاضر", LATE: "تاخیر", EARLY_LEAVE: "تعجیل", ABSENT: "غیبت", INCOMPLETE: "ناقص", LEAVE: "مرخصی", SICK_LEAVE: "استعلاجی", MISSION: "ماموریت", REMOTE_WORK: "دورکاری", HOLIDAY: "تعطیل", COMPANY_HOLIDAY: "تعطیل شرکت", WEEKEND: "تعطیل", OFF_DUTY: "استراحت" };
-const OFF_STATUS = new Set(["WEEKEND", "HOLIDAY", "COMPANY_HOLIDAY", "OFF_DUTY", "LEAVE", "SICK_LEAVE"]);
-const REPORT_STATE: Record<string, { label: string; cls: string; dot: string }> = {
-  SUBMITTED: { label: "گزارش ثبت شده", cls: "text-green-600", dot: "bg-green-500" },
-  LATE: { label: "گزارش با تأخیر ثبت شده", cls: "text-amber-600", dot: "bg-amber-500" },
-  MISSING: { label: "گزارش ثبت نشده", cls: "text-red-600", dot: "bg-red-500" },
-  PENDING: { label: "گزارش هنوز ثبت نشده", cls: "text-blue-600", dot: "bg-blue-400" },
-  NOT_REQUIRED: { label: "گزارش الزامی نیست", cls: "text-theme-muted", dot: "bg-transparent" },
-};
-const faClock = (iso?: string | null) => iso ? new Date(iso).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Tehran" }) : "—";
-const pad2 = (n: number) => String(n).padStart(2, "0");
-const isoOf = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-const faLongDate = (iso: string) => {
-  const [y, m, d] = iso.split("-").map(Number);
-  const j = toJalali(y, m, d);
-  const dow = new Date(y, m - 1, d).toLocaleDateString("fa-IR", { weekday: "long" });
-  return `${dow}، ${toFa(String(j.jd))} ${J_MONTH_NAMES[j.jm - 1]} ${toFa(String(j.jy))}`;
-};
-
-// ── A dashboard tile: a number, one line of context, click for the details modal ──
-function Tile({ title, icon: Icon, value, sub, onClick, tone = "text-blue-500" }: {
-  title: string; icon: any; value: React.ReactNode; sub?: React.ReactNode; onClick: () => void; tone?: string;
-}) {
-  return (
-    <button type="button" onClick={onClick}
-      className="card-theme p-3.5 flex flex-col gap-1 text-right min-h-0 overflow-hidden hover:border-blue-500/50 focus-visible:outline-2 focus-visible:outline-blue-500">
-      <span className="flex items-center justify-between text-xs font-medium text-theme-secondary">
-        {title}<Icon className={`w-4 h-4 ${tone}`} />
-      </span>
-      <span className="text-2xl font-semibold text-theme-primary leading-tight mt-1 truncate">{value}</span>
-      <span className="text-[11px] text-theme-muted truncate">{sub}</span>
-      <span className="mt-auto text-[11px] text-blue-600 dark:text-blue-400 flex items-center gap-1">جزئیات <ArrowLeft className="w-3 h-3" /></span>
-    </button>
-  );
-}
-
-// ── Work-log calendar: each day shaded by logged time, dotted by report state ──
+// ── Work-log calendar: the main card. Shading = logged time; dot = report state;
+//    on sm+ screens each day also shows entry/exit, overtime, leave and shortfall.
 function WorkCalendar({ token, board, onOpenDay }: { token: string; board: any; onOpenDay: (iso: string) => void }) {
   const t = new Date();
   const todayJ = toJalali(t.getFullYear(), t.getMonth() + 1, t.getDate());
@@ -310,7 +319,7 @@ function WorkCalendar({ token, board, onOpenDay }: { token: string; board: any; 
   const missing = days.filter(d => d.state === "MISSING").length;
 
   return (
-    <div className="card-theme p-4 flex flex-col min-h-0 h-full">
+    <div className="card-theme p-4 flex flex-col min-h-0 h-full overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         <div className="flex items-center gap-1">
           <button onClick={prev} aria-label="ماه قبل" className="p-1.5 rounded-lg hover:bg-theme-hover text-theme-muted"><ChevronRight className="w-4 h-4" /></button>
@@ -322,7 +331,7 @@ function WorkCalendar({ token, board, onOpenDay }: { token: string; board: any; 
           {!isCurrent && <button onClick={() => { setVy(todayJ.jy); setVm(todayJ.jm); }} className="text-xs text-blue-600 dark:text-blue-400 hover:underline mr-2">امروز</button>}
         </div>
         <div className="flex items-center gap-4 text-xs text-theme-secondary">
-          <span>جمع ثبت‌شده: <b className="text-theme-primary" dir="ltr">{fmtMin(totalMin)}</b></span>
+          <span>ثبت‌شده: <b className="text-theme-primary" dir="ltr">{fmtMin(totalMin)}</b></span>
           <span>بدون گزارش: <b className={missing ? "text-red-600" : "text-theme-primary"}>{faNum(missing)} روز</b></span>
         </div>
       </div>
@@ -338,7 +347,7 @@ function WorkCalendar({ token, board, onOpenDay }: { token: string; board: any; 
           const iso = isoOf(jalaliToGregorian(vy, vm, day));
           const isToday = isCurrent && day === todayJ.jd;
           const future = isCurrent ? day > todayJ.jd : (vy > todayJ.jy || (vy === todayJ.jy && vm > todayJ.jm));
-          const off = d && OFF_STATUS.has(d.status) && !(d.loggedMinutes > 0);
+          const off = !!d && OFF_STATUS.has(d.status) && !(d.loggedMinutes > 0);
           const mins = d?.loggedMinutes || 0;
           const alpha = mins > 0 ? 0.14 + 0.38 * Math.min(1, mins / 480) : 0;
           const rs = d ? REPORT_STATE[d.state] : null;
@@ -346,16 +355,26 @@ function WorkCalendar({ token, board, onOpenDay }: { token: string; board: any; 
             <button key={i} type="button" onClick={() => onOpenDay(iso)} disabled={future && !isToday}
               title={future ? "" : `${faLongDate(iso)}${d ? ` — ${fmtMin(mins)} ثبت‌شده` : ""}`}
               style={alpha ? { backgroundColor: `rgba(59,130,246,${alpha})` } : undefined}
-              className={`relative flex flex-col items-center justify-between rounded-xl border px-1 py-1.5 min-h-0 overflow-hidden transition-colors
+              className={`relative flex flex-col justify-between rounded-xl border px-1.5 py-1 min-h-0 overflow-hidden text-right transition-colors
                 ${isToday ? "border-blue-600 ring-2 ring-blue-600/40" : d?.state === "MISSING" ? "border-red-500/50" : "border-theme"}
                 ${off ? "bg-theme-secondary/60" : !alpha ? "bg-theme-card" : ""}
                 ${future ? "opacity-40 cursor-default" : "hover:border-blue-500 cursor-pointer"}`}>
-              <span className="flex items-center justify-between w-full px-1">
+              <span className="flex items-center justify-between">
                 <span className={`text-sm font-semibold leading-none ${off ? "text-theme-muted" : "text-theme-primary"}`}>{toFa(String(day))}</span>
                 {rs && d.state !== "NOT_REQUIRED" && <span className={`w-2 h-2 rounded-full ${rs.dot}`} title={rs.label} />}
               </span>
-              <span className="text-[11px] leading-none text-theme-secondary" dir="ltr">
-                {off ? <span className="text-theme-muted" dir="rtl">{STATUS_FA[d.status] || ""}</span> : mins > 0 ? fmtMin(mins) : ""}
+              {off
+                ? <span className="text-[10px] leading-none text-theme-muted truncate">{STATUS_FA[d.status] || ""}</span>
+                : d?.in
+                  ? <span className="hidden sm:block text-[10px] leading-none text-theme-secondary" dir="ltr">{faClock(d.in)}–{faClock(d.out)}</span>
+                  : null}
+              <span className="flex flex-col gap-0.5 min-w-0">
+                {mins > 0 && <span className="text-[11px] leading-none font-medium text-theme-primary" dir="ltr">{fmtMin(mins)}</span>}
+                <span className="hidden sm:flex flex-wrap gap-0.5">
+                  {d?.overtimeMinutes > 0 && <DayBadge tone="violet">+{fmtMin(d.overtimeMinutes)}</DayBadge>}
+                  {d?.leaveMinutes > 0 && <DayBadge tone="blue">مرخصی {fmtMin(d.leaveMinutes)}</DayBadge>}
+                  {d?.deficitMinutes > 0 && <DayBadge tone="orange">کسری {fmtMin(d.deficitMinutes)}</DayBadge>}
+                </span>
               </span>
             </button>
           );
@@ -363,11 +382,11 @@ function WorkCalendar({ token, board, onOpenDay }: { token: string; board: any; 
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 mt-2 text-[11px] text-theme-muted">
-        <span className="flex items-center gap-3">
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-green-500" />ثبت شده</span>
           <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500" />با تأخیر</span>
           <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500" />ثبت نشده</span>
-          <span>رنگ آبی = مقدار زمان ثبت‌شده</span>
+          <span className="hidden sm:inline">ورود–خروج · <DayBadge tone="violet">اضافه‌کار</DayBadge> <DayBadge tone="blue">مرخصی</DayBadge> <DayBadge tone="orange">کسری</DayBadge></span>
         </span>
         <Link href="/dashboard/work-log/my" className="text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">گزارش کامل عملکرد <ArrowLeft className="w-3 h-3" /></Link>
       </div>
@@ -432,19 +451,13 @@ function DayModal({ iso, token, onClose }: { iso: string | null; token: string; 
 }
 
 // ── Main Page ──────────────────────────────────────────────────────────────
-type Panel = "today" | "tickets" | "tasks" | "leave" | "org" | null;
-
 export default function WorkspacePage() {
   const [me, setMe] = React.useState<any>(null);
-  const [stats, setStats] = React.useState<Stats>({ totalUsers:0, totalDepartments:0, unreadNotifications:0, myOpenTickets:0 });
-  const [statsLoading, setStatsLoading] = React.useState(true);
+  const [unread, setUnread] = React.useState<number | null>(null);
   const [leave, setLeave] = React.useState<any>(null);
-  // Today at a glance: my attendance + work log (one call), and — for whoever can see the
-  // management dashboard — an organisation snapshot.
   const [board, setBoard] = React.useState<any>(null);
   const [org, setOrg] = React.useState<any>(null);
   const [tickets, setTickets] = React.useState<any>(null);
-  const [panel, setPanel] = React.useState<Panel>(null);
   const [dayIso, setDayIso] = React.useState<string | null>(null);
   const todayStr = React.useMemo(() => todayJalaliStr(), []);
 
@@ -455,109 +468,65 @@ export default function WorkspacePage() {
   React.useEffect(() => {
     if (!token) return;
     const h = { Authorization: `Bearer ${token}` };
-
     Promise.all([
       fetch(`${API}/auth/me`,       { headers: h }).then(r => r.ok ? r.json() : null),
-      fetch(`${API}/users`,         { headers: h }).then(r => r.ok ? r.json() : []),
-      fetch(`${API}/departments`,   { headers: h }).then(r => r.ok ? r.json() : []),
       fetch(`${API}/attendance/me/leave-balance?jYear=${currentJYear()}`, { headers: h }).then(r => r.ok ? r.json() : null),
       fetch(`${API}/notifications/unread-count`, { headers: h }).then(r => r.ok ? r.json() : { count: 0 }),
       fetch(`${API}/tickets/inbox`, { headers: h }).then(r => r.ok ? r.json() : null),
-    ]).then(([meData, users, depts, lb, notifCount, inbox]) => {
-      setTickets(inbox);
+    ]).then(([meData, lb, notifCount, inbox]) => {
       setMe(meData);
       setLeave(lb);
-      setStats({
-        totalUsers:           Array.isArray(users) ? users.length : (users?.data?.length ?? 0),
-        totalDepartments:     Array.isArray(depts) ? depts.length : (depts?.data?.length ?? 0),
-        unreadNotifications:  notifCount?.count ?? 0,
-        myOpenTickets:        inbox?.counts?.mine ?? 0,
-      });
-    }).catch(console.error).finally(() => setStatsLoading(false));
+      setUnread(notifCount?.count ?? 0);
+      setTickets(inbox);
+    }).catch(console.error);
     fetch(`${API}/work-log/me/board`, { headers: h }).then(r => r.ok ? r.json() : null).then(setBoard).catch(() => {});
-    // 403 for people without the management dashboard — the tile simply stays hidden.
+    // 403 for people without the management dashboard — the card simply stays hidden.
     fetch(`${API}/analytics/overview`, { headers: h }).then(r => r.ok ? r.json() : null).then(setOrg).catch(() => {});
   }, [token]);
 
   const role = me?.role;
-  const isAdminOrManager = role === "ADMIN" || role === "MANAGER";
-  const isPrivileged     = role === "ADMIN" || role === "MANAGER" || role === "EXPERT";
+  const isPrivileged = role === "ADMIN" || role === "MANAGER" || role === "EXPERT";
 
   const quickActions = [
-    { title: "ثبت عملکرد",     href: "/dashboard/work-log/my",        icon: ListTodo },
-    { title: "حضور من",        href: "/dashboard/attendance/my",      icon: Fingerprint },
-    { title: "تیکت جدید",      href: "/dashboard/tickets/new",        icon: Ticket },
+    { title: "ثبت عملکرد", href: "/dashboard/work-log/my",        icon: ListTodo },
+    { title: "حضور من",    href: "/dashboard/attendance/my",      icon: Fingerprint },
+    { title: "تیکت جدید",  href: "/dashboard/tickets/new",        icon: Ticket },
     isPrivileged && { title: "دارایی‌ها",    href: "/dashboard/assets",             icon: Boxes },
     isPrivileged && { title: "واگذاری جدید", href: "/dashboard/assets/assignments", icon: Handshake },
     role === "ADMIN" && { title: "کاربران", href: "/dashboard/users",              icon: Users },
   ].filter(Boolean) as Array<{ title: string; href: string; icon: any }>;
 
-  // My open tasks: overdue first, then by deadline.
-  const openTasks = ((board?.tasks || []) as any[]).filter(t => !t.done && !t.archived)
-    .sort((a, b) => Number(b.overdue) - Number(a.overdue) || String(a.deadline || "9").localeCompare(String(b.deadline || "9")));
-  const overdueCount = openTasks.filter(t => t.overdue).length;
   const att = board?.attendance;
   const rs = board ? REPORT_STATE[board.state] : null;
-  const wl = org?.workLogToday;
-  const tc = tickets?.counts;
-  const leaveSplit = leave ? splitDaysHours(leave.remainingDays || 0) : null;
-  const orgRows = org ? [
-    { l: "حاضر امروز", v: faNum(org.attendanceToday?.present || 0) },
-    { l: "غایب", v: faNum(org.attendanceToday?.statuses?.ABSENT || 0) },
-    { l: "گزارش عملکرد ثبت‌شده", v: wl?.required ? `${faNum(Math.round(((wl.submitted + wl.late) / wl.required) * 100))}٪` : "—" },
-    { l: "تیکت‌های باز", v: `${faNum(org.tickets?.open || 0)}${org.tickets?.overdue ? ` (${faNum(org.tickets.overdue)} دیرکرد)` : ""}` },
-    { l: "درخواست حضور در انتظار", v: faNum(org.attendanceRequestsPending || 0) },
-  ] : [];
-
-  const tiles: React.ReactNode[] = [
-    <Tile key="today" title="امروز من" icon={Fingerprint} tone="text-cyan-500" onClick={() => setPanel("today")}
-      value={board ? <span dir="ltr">{fmtMin(board.capacity?.used || 0)}</span> : "—"}
-      sub={board ? `${att ? (att.firstCheckIn && !att.lastCheckOut ? "در حال کار" : STATUS_FA[att.status] || att.status) : "حضور ثبت نشده"} · ${rs?.label || ""}` : ""} />,
-    <Tile key="tickets" title="تیکت‌ها" icon={Ticket} tone="text-amber-500" onClick={() => setPanel("tickets")}
-      value={tc ? faNum((tc.inbox || 0) + (tc.mine || 0)) : "—"}
-      sub={tc ? `کارتابل ${faNum(tc.inbox || 0)} · ثبت‌شده ${faNum(tc.mine || 0)}` : ""} />,
-    <Tile key="tasks" title="کارها و یادداشت‌ها" icon={ListTodo} tone="text-violet-500" onClick={() => setPanel("tasks")}
-      value={board ? faNum(openTasks.length) : "—"}
-      sub={board ? (overdueCount ? `${faNum(overdueCount)} کار عقب‌افتاده` : "وظیفه‌ی باز") : ""} />,
-    <Tile key="leave" title={leave ? `مرخصی ${toFa(String(leave.jYear))}` : "مرخصی"} icon={CalendarDays} tone="text-blue-500" onClick={() => setPanel("leave")}
-      value={leaveSplit ? `${faNum(leaveSplit.d)} روز` : "—"}
-      sub={leave ? `مانده از ${faNum(leave.entitlement || 0)} روز` : ""} />,
-    orgRows.length > 0 && <Tile key="org" title="وضعیت امروز سازمان" icon={Activity} tone="text-emerald-500" onClick={() => setPanel("org")}
-      value={orgRows[0].v} sub={`حاضر · ${orgRows[1].v} غایب`} />,
-    <Link key="notif" href="/dashboard/notifications"
-      className="card-theme p-3.5 flex flex-col gap-1 text-right min-h-0 overflow-hidden hover:border-blue-500/50">
-      <span className="flex items-center justify-between text-xs font-medium text-theme-secondary">اعلان‌ها<Bell className="w-4 h-4 text-rose-500" /></span>
-      <span className="text-2xl font-semibold text-theme-primary leading-tight mt-1">{statsLoading ? "—" : faNum(stats.unreadNotifications)}</span>
-      <span className="text-[11px] text-theme-muted">خوانده‌نشده</span>
-      <span className="mt-auto text-[11px] text-blue-600 dark:text-blue-400 flex items-center gap-1">مرکز اعلان‌ها <ArrowLeft className="w-3 h-3" /></span>
-    </Link>,
-  ].filter(Boolean) as React.ReactNode[];
-
-  const panelFooter = (href: string, label: string) => (
-    <>
-      <button onClick={() => setPanel(null)} className="btn-theme-secondary text-sm">بستن</button>
-      <Link href={href} className="btn-theme-primary text-sm flex items-center gap-1">{label} <ArrowLeft className="w-3.5 h-3.5" /></Link>
-    </>
-  );
+  const attLabel = att ? (att.firstCheckIn && !att.lastCheckOut ? "در حال کار" : STATUS_FA[att.status] || att.status) : "ثبت نشده";
 
   return (
-    <div className="flex flex-col gap-3 lg:h-[calc(100vh-88px)] lg:overflow-hidden" dir="rtl">
+    <div className="flex flex-col gap-3 lg:h-[calc(100vh-7.5rem)] lg:overflow-hidden" dir="rtl">
 
-      {/* ── Greeting + quick actions ── */}
-      <div className="card-theme px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      {/* ── Header: greeting, today's facts, quick actions ── */}
+      <div className="card-theme px-4 py-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center font-semibold text-base shrink-0">
             {me?.firstName?.[0] || "؟"}
           </div>
           <div className="min-w-0">
             <h1 className="text-base font-semibold text-theme-primary leading-tight truncate">
-              {statsLoading ? <span className="block w-36 h-5 skeleton rounded" /> : `سلام، ${me?.firstName || ""} ${me?.lastName || ""}`}
+              {me ? `سلام، ${me.firstName || ""} ${me.lastName || ""}` : <span className="block w-36 h-5 skeleton rounded" />}
             </h1>
             <div className="text-xs text-theme-muted truncate">
               {todayStr}{role ? ` · ${ROLE_FA[role] || role}` : ""}{me?.department?.name ? ` · ${me.department.name}` : ""}
             </div>
           </div>
         </div>
+
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+          <div className="flex flex-col"><span className="text-[11px] text-theme-muted">حضور امروز</span><span className="font-semibold text-theme-primary">{board ? attLabel : "—"}</span></div>
+          <div className="flex flex-col"><span className="text-[11px] text-theme-muted">ورود / خروج</span><span className="font-semibold text-theme-primary" dir="ltr">{faClock(att?.firstCheckIn)} — {faClock(att?.lastCheckOut)}</span></div>
+          <div className="flex flex-col"><span className="text-[11px] text-theme-muted">زمان ثبت‌شده</span><span className="font-semibold text-theme-primary" dir="ltr">{board ? `${fmtMin(board.capacity?.used || 0)}${board.capacity?.allowed != null ? ` / ${fmtMin(board.capacity.allowed)}` : ""}` : "—"}</span></div>
+          <div className="flex flex-col"><span className="text-[11px] text-theme-muted">گزارش امروز</span><span className={`font-semibold ${rs?.cls || "text-theme-primary"}`}>{rs?.label || "—"}</span></div>
+          {unread !== null && unread > 0 && <div className="flex flex-col"><span className="text-[11px] text-theme-muted">اعلان خوانده‌نشده</span><span className="font-semibold text-rose-600">{faNum(unread)}</span></div>}
+        </div>
+
         <div className="flex flex-wrap items-center gap-1.5">
           {quickActions.map(qa => (
             <Link key={qa.title} href={qa.href}
@@ -568,77 +537,27 @@ export default function WorkspacePage() {
         </div>
       </div>
 
-      {/* ── Calendar (the main thing) + tiles ── */}
+      {/* ── Body ── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:flex-1 lg:min-h-0">
-        <div className="lg:col-span-7 min-h-[26rem] lg:min-h-0">
-          {token && <WorkCalendar token={token} board={board} onOpenDay={setDayIso} />}
+        <div className="lg:col-span-8 flex flex-col gap-3 min-h-0">
+          <div className="flex-1 min-h-[28rem] lg:min-h-0">
+            {token && <WorkCalendar token={token} board={board} onOpenDay={setDayIso} />}
+          </div>
+          {(leave || org) && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 shrink-0 lg:h-44">
+              {leave && <LeaveSummary leave={leave} />}
+              {org && <OrgSummary org={org} />}
+            </div>
+          )}
         </div>
-        <div className="lg:col-span-5 grid grid-cols-2 auto-rows-fr gap-3 min-h-0">
-          {tiles.map((t, i) => (
-            <div key={i} className={`min-h-0 flex flex-col [&>*]:flex-1 ${i === tiles.length - 1 && tiles.length % 2 === 1 ? "col-span-2" : ""}`}>{t}</div>
-          ))}
+        <div className="lg:col-span-4 flex flex-col gap-3 min-h-0">
+          <div className="flex-1 min-h-[12rem] lg:min-h-0"><NotificationsCard token={token} /></div>
+          <div className="flex-[1.3] min-h-[16rem] lg:min-h-0"><TicketsCard data={tickets} role={role} /></div>
+          <div className="flex-1 min-h-[12rem] lg:min-h-0">{token && <TodoWidget token={token} />}</div>
         </div>
       </div>
 
       <DayModal iso={dayIso} token={token} onClose={() => setDayIso(null)} />
-
-      <Modal open={panel === "today"} onClose={() => setPanel(null)} size="lg" title="امروز من" subtitle={todayStr}
-        footer={panelFooter("/dashboard/attendance/my", "حضور من")}>
-        {board && (
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              <div className="bg-theme-secondary/50 rounded-xl px-3 py-2"><div className="text-[11px] text-theme-muted">حضور</div><div className="font-semibold text-theme-primary">{att ? (att.firstCheckIn && !att.lastCheckOut ? "در حال کار" : STATUS_FA[att.status] || att.status) : "ثبت نشده"}</div></div>
-              <div className="bg-theme-secondary/50 rounded-xl px-3 py-2"><div className="text-[11px] text-theme-muted">ورود / خروج</div><div className="font-semibold text-theme-primary" dir="ltr">{faClock(att?.firstCheckIn)} — {faClock(att?.lastCheckOut)}</div></div>
-              <div className="bg-theme-secondary/50 rounded-xl px-3 py-2"><div className="text-[11px] text-theme-muted">زمان ثبت‌شده امروز</div><div className="font-semibold text-theme-primary" dir="ltr">{fmtMin(board.capacity?.used || 0)}{board.capacity?.allowed != null ? ` / ${fmtMin(board.capacity.allowed)}` : ""}</div></div>
-              <div className="bg-theme-secondary/50 rounded-xl px-3 py-2"><div className="text-[11px] text-theme-muted">گزارش کار روزانه</div><div className={`font-semibold text-xs mt-0.5 ${rs?.cls || ""}`}>{rs?.label}</div></div>
-            </div>
-            <button onClick={() => { setPanel(null); setDayIso(board.date); }} className="text-xs text-blue-600 dark:text-blue-400 hover:underline">مشاهده کارهای ثبت‌شده‌ی امروز</button>
-          </div>
-        )}
-      </Modal>
-
-      <Modal open={panel === "tickets"} onClose={() => setPanel(null)} size="xl" title="تیکت‌ها"
-        footer={panelFooter(role === "ADMIN" ? "/dashboard/tickets" : "/dashboard/tickets/my", "همه‌ی تیکت‌ها")}>
-        {tickets && <TicketInboxCard data={tickets} role={role} />}
-      </Modal>
-
-      <Modal open={panel === "tasks"} onClose={() => setPanel(null)} size="lg" title="کارها و یادداشت‌ها"
-        footer={panelFooter("/dashboard/work-log/my", "عملکرد من")}>
-        <div className="space-y-4">
-          <div>
-            <div className="text-xs text-theme-muted mb-1.5">وظایف باز من</div>
-            {openTasks.length === 0 ? <div className="text-sm text-theme-muted">وظیفه‌ی بازی ندارید</div> : (
-              <ul className="space-y-1">
-                {openTasks.slice(0, 12).map(t => (
-                  <li key={t.id} className="flex items-center gap-2 text-sm">
-                    <span className="w-2 h-2 rounded-full shrink-0" style={{ background: t.category?.color || "#94a3b8" }} />
-                    <span className="flex-1 truncate text-theme-primary">{t.title}</span>
-                    {t.deadline && <span className={`text-[11px] ${t.overdue ? "text-red-600" : "text-theme-muted"}`}>مهلت {new Date(t.deadline).toLocaleDateString("fa-IR", { timeZone: "UTC" })}{t.overdue ? " (گذشته)" : ""}</span>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          {token && <TodoWidget token={token} />}
-        </div>
-      </Modal>
-
-      <Modal open={panel === "leave"} onClose={() => setPanel(null)} size="lg" title="مرخصی"
-        footer={panelFooter("/dashboard/attendance/my", "حضور من")}>
-        {leave && <LeaveCard leave={leave} />}
-      </Modal>
-
-      <Modal open={panel === "org"} onClose={() => setPanel(null)} size="lg" title="وضعیت امروز سازمان"
-        footer={panelFooter("/dashboard/analytics", "داشبورد مدیریتی")}>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm">
-          {orgRows.map(x => (
-            <div key={x.l} className="bg-theme-secondary/50 rounded-xl px-3 py-2">
-              <div className="text-[11px] text-theme-muted">{x.l}</div>
-              <div className="font-semibold text-theme-primary">{x.v}</div>
-            </div>
-          ))}
-        </div>
-      </Modal>
     </div>
   );
 }

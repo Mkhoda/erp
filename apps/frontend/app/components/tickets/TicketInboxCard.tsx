@@ -14,13 +14,14 @@ const PRIORITY: Record<string, { l: string; c: string }> = { HIGH: { l: "اول�
 const REASON: Record<string, string> = { ASSIGNED: "ارجاع به من", WAITING: "منتظر پاسخ من", QUEUE: "بدون مسئول" };
 const fa = (n: number) => (n ?? 0).toLocaleString("fa-IR", { useGrouping: false });
 
-export default function TicketInboxCard({ data, role }: { data: any; role?: string }) {
+export default function TicketInboxCard({ data, role, compact = false }: { data: any; role?: string; compact?: boolean }) {
   const [tab, setTab] = React.useState<"inbox" | "mine">(data.counts.inbox > 0 || !data.counts.mine ? "inbox" : "mine");
   const c = data.counts;
-  const rows = (tab === "inbox" ? data.inbox : data.mine) as any[];
+  const all = (tab === "inbox" ? data.inbox : data.mine) as any[];
+  const rows = compact ? all.slice(0, 3) : all;
   const total = tab === "inbox" ? c.inbox : c.mine;
   return (
-    <div className="card-theme p-4 space-y-3">
+    <div className={compact ? "space-y-3" : "card-theme p-4 space-y-3"}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold text-theme-primary text-sm flex items-center gap-1.5"><Ticket className="w-4 h-4 text-amber-500" /> تیکت‌ها</h2>
         <div className="flex items-center gap-3">
@@ -45,7 +46,7 @@ export default function TicketInboxCard({ data, role }: { data: any; role?: stri
       {rows.length === 0 ? (
         <div className="text-xs text-theme-muted py-2">{tab === "inbox" ? "تیکتی در کارتابل شما نیست" : "تیکت بازی ثبت نکرده‌اید"}</div>
       ) : (
-        <ul className="max-h-72 overflow-y-auto">
+        <ul className={compact ? "" : "max-h-72 overflow-y-auto"}>
           {rows.map(t => (
             <li key={t.id} className="border-b border-theme last:border-b-0">
               <Link href={`/dashboard/tickets/${t.id}`} className="flex items-center gap-2 py-2 px-1 rounded-lg hover:bg-theme-hover">

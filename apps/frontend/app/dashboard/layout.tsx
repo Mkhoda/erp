@@ -488,7 +488,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         )}
 
         {/* Page content */}
-        <main className="flex-1 p-4 pb-20 md:pb-4 overflow-auto">
+        <main className={`flex-1 p-4 pb-20 md:pb-4 overflow-auto ${pathname === "/dashboard" ? "lg:overflow-hidden" : ""}`}>
           <>
             <AnnouncementCenter />
             {allowedPages === null ? (

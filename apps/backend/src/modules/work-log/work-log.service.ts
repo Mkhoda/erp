@@ -246,7 +246,7 @@ export class WorkLogService {
       }),
       this.prisma.dailyWorkReport.findUnique({ where: { userId_gregDate: { userId, gregDate: date } } }),
       this.prisma.workTaskCompletion.findMany({ where: { userId } }),
-      this.prisma.attendanceDay.findMany({ where: { userId, gregDate: { gte: monthStart, lt: monthEnd } }, select: { gregDate: true, status: true, workedMinutes: true } }),
+      this.prisma.attendanceDay.findMany({ where: { userId, gregDate: { gte: monthStart, lt: monthEnd } }, select: { gregDate: true, status: true, workedMinutes: true, firstCheckIn: true, lastCheckOut: true, overtimeMinutes: true, holidayOvertimeMinutes: true, leaveMinutes: true, deficitMinutes: true } }),
       this.prisma.dailyWorkReport.findMany({ where: { userId, gregDate: { gte: monthStart, lt: monthEnd } }, select: { gregDate: true, isLate: true } }),
       this.prisma.workTaskEntry.groupBy({ by: ['gregDate'], where: { userId, gregDate: { gte: monthStart, lt: monthEnd } }, _sum: { minutes: true } }),
       this.capacity(userId, date, settings.capByAttendance),
@@ -294,6 +294,13 @@ export class WorkLogService {
       days.push({
         date: isoDate(d), jDay: toJalaliParts(d).jDay,
         status: att?.status ?? null,
+        // Attendance facts for the calendar badges (entry/exit, overtime, leave, shortfall).
+        in: early ? null : att?.firstCheckIn ?? null,
+        out: early ? null : att?.lastCheckOut ?? null,
+        workedMinutes: early ? 0 : att?.workedMinutes ?? 0,
+        overtimeMinutes: early ? 0 : (att?.overtimeMinutes ?? 0) + (att?.holidayOvertimeMinutes ?? 0),
+        leaveMinutes: early ? 0 : att?.leaveMinutes ?? 0,
+        deficitMinutes: early ? 0 : att?.deficitMinutes ?? 0,
         loggedMinutes: early ? 0 : logMap.get(t) ?? 0,
         required,
         state: this.stateOf(early ? null : repMap.get(t), required, d, settings.lateGraceMinutes),
