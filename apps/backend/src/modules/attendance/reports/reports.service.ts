@@ -102,69 +102,104 @@ export class ReportsService {
     return wb;
   }
 
-  // ── PDF (RTL, IRANSans font, reshaped glyphs) ─────────────────────────────
+  // ── PDF: portrait A4. Summary cards first (for the filtered data), then the day table
+  // without the name column, with a totals row. Long periods continue on the next page
+  // with the header repeated; every page is numbered.
   buildPdf(rows: ReportRow[], meta: ReportMeta): PDFKit.PDFDocument {
-    const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 30 });
+    const doc = new PDFDocument({
+      size: 'A4', margin: 30, bufferPages: true, info: { Title: meta.title },
+    });
     const fontPath = findPersianFont();
     if (fontPath) {
       doc.registerFont('fa', fontPath);
       doc.font('fa');
     }
 
-    const pageW = doc.page.width - 60;
+    const L = 30;
+    const W = doc.page.width - 60;
+    const R = L + W;
+    const pageH = doc.page.height;
 
-    // Title
+    // ── Letterhead
     let sub = meta.jYear && meta.jMonth ? `${jMonthName(meta.jMonth)} ${meta.jYear}` : '';
-    if (meta.departmentName) sub += `  -  ${meta.departmentName}`;
-    if (meta.personName) sub += `  -  ${meta.personName}`;
-    doc.fontSize(15).text(fa(meta.title), 30, 30, { width: pageW, align: 'center' });
-    if (sub) doc.fontSize(10).fillColor('#555').text(fa(sub), 30, 52, { width: pageW, align: 'center' });
-    doc.fillColor('#000');
+    if (meta.departmentName) sub += `  |  ${meta.departmentName}`;
+    if (meta.personName) sub += `  |  ${meta.personName}`;
+    doc.fillColor('#111827').fontSize(16).text(fa(meta.title), L, 28, { width: W, align: 'center', lineBreak: false });
+    if (sub) doc.fillColor('#4b5563').fontSize(9.5).text(fa(sub), L, 50, { width: W, align: 'center', lineBreak: false });
+    doc.moveTo(L, 70).lineTo(R, 70).lineWidth(1.5).strokeColor('#1e3a8a').stroke();
+    doc.lineWidth(1);
 
-    // Table — columns laid out right-to-left
-    const cols = [
-      { key: 'status', w: 60, label: 'وضعیت' },
-      { key: 'night', w: 50, label: 'شب‌کاری' },
-      { key: 'early', w: 50, label: 'تعجیل' },
-      { key: 'delay', w: 50, label: 'تاخیر' },
-      { key: 'ot', w: 55, label: 'اضافه‌کار' },
-      { key: 'worked', w: 55, label: 'کارکرد' },
-      { key: 'out', w: 50, label: 'خروج' },
-      { key: 'in', w: 50, label: 'ورود' },
-      { key: 'date', w: 70, label: 'تاریخ' },
-      { key: 'dept', w: 90, label: 'دپارتمان' },
-      { key: 'name', w: 130, label: 'نام' },
+    // ── Summary cards (computed from the same rows the table shows)
+    const sum = (k: keyof ReportRow) => rows.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+    const countStatus = (s: string) => rows.filter((r) => r.status === s).length;
+    const cards: { label: string; value: string }[] = [
+      { label: 'روزهای ثبت‌شده', value: String(rows.length) },
+      { label: 'روزهای حضور', value: String(rows.filter((r) => r.workedMinutes > 0).length) },
+      { label: 'کارکرد کل', value: minutesToHHMM(sum('workedMinutes')) },
+      { label: 'اضافه‌کار کل', value: minutesToHHMM(sum('overtimeMinutes')) },
+      { label: 'تاخیر کل', value: minutesToHHMM(sum('delayMinutes')) },
+      { label: 'تعجیل کل', value: minutesToHHMM(sum('earlyLeaveMinutes')) },
+      { label: 'شب‌کاری کل', value: minutesToHHMM(sum('nightMinutes')) },
+      { label: 'غیبت', value: String(countStatus('ABSENT')) },
     ];
-    const rowH = 18;
-    let y = 78;
+    const cardGap = 8;
+    const cardW = (W - 3 * cardGap) / 4;
+    const cardH = 44;
+    const cardTop = 80;
+    cards.forEach((c, i) => {
+      const col = i % 4;
+      const row = Math.floor(i / 4);
+      const x = R - (col + 1) * cardW - col * cardGap;
+      const y = cardTop + row * (cardH + cardGap);
+      doc.roundedRect(x, y, cardW, cardH, 5).lineWidth(0.8).strokeColor('#cbd5e1').stroke();
+      doc.lineWidth(1);
+      doc.fillColor('#6b7280').fontSize(8).text(fa(c.label), x, y + 7, { width: cardW, align: 'center', lineBreak: false });
+      doc.fillColor('#111827').fontSize(13).text(fa(c.value), x, y + 21, { width: cardW, align: 'center', lineBreak: false });
+    });
 
-    // Columns run right-to-left: the first one in `cols` is the rightmost, and the table is centred.
-    const tableW = cols.reduce((t, c) => t + c.w, 0);
-    const drawRow = (cells: Record<string, string>, opts: { header?: boolean } = {}) => {
-      let x = 30 + (pageW + tableW) / 2;
-      doc.fontSize(opts.header ? 9 : 8);
-      for (const c of [...cols].reverse()) {
+    // ── Day table (no name column; the name is in the subtitle)
+    const cols = [
+      { key: 'date', w: 75, label: 'تاریخ' },
+      { key: 'status', w: 70, label: 'وضعیت' },
+      { key: 'in', w: 55, label: 'ورود' },
+      { key: 'out', w: 55, label: 'خروج' },
+      { key: 'worked', w: 62, label: 'کارکرد' },
+      { key: 'ot', w: 62, label: 'اضافه‌کار' },
+      { key: 'delay', w: 52, label: 'تاخیر' },
+      { key: 'early', w: 52, label: 'تعجیل' },
+      { key: 'night', w: 52, label: 'شب‌کاری' },
+    ];
+    const headH = 18;
+    const rowH = 15;
+    const tableTop = cardTop + 2 * (cardH + cardGap) + 10;
+    const bottomLimit = pageH - 70;
+
+    const drawRow = (cells: Record<string, string>, kind: 'header' | 'body' | 'total', y: number) => {
+      const h = kind === 'header' ? headH : rowH;
+      let x = R;
+      for (const c of cols) {
         x -= c.w;
-        if (opts.header) doc.rect(x, y, c.w, rowH).fill('#eef2ff').fillColor('#000');
-        doc.fillColor(opts.header ? '#1e3a8a' : '#000')
-          .text(fa(cells[c.key] ?? ''), x + 2, y + 4, { width: c.w - 4, align: 'center', lineBreak: false });
+        const fill = kind === 'header' ? '#eef2ff' : kind === 'total' ? '#f3f4f6' : '#ffffff';
+        doc.rect(x, y, c.w, h).fillAndStroke(fill, '#d1d5db');
+        doc.fillColor(kind === 'header' ? '#1e3a8a' : '#111827')
+          .fontSize(kind === 'header' ? 8.5 : 8)
+          .text(fa(cells[c.key] ?? ''), x + 2, y + (kind === 'header' ? 5 : 4), {
+            width: c.w - 4, align: 'center', lineBreak: false,
+          });
       }
-      doc.fillColor('#000');
-      y += rowH;
+      return y + h;
     };
+    const headerCells = Object.fromEntries(cols.map((c) => [c.key, c.label]));
 
-    drawRow(Object.fromEntries(cols.map((c) => [c.key, c.label])), { header: true });
-
+    let y = drawRow(headerCells, 'header', tableTop);
     for (const r of rows) {
-      if (y > doc.page.height - 40) {
+      if (y + rowH > bottomLimit) {
         doc.addPage();
-        y = 30;
-        drawRow(Object.fromEntries(cols.map((c) => [c.key, c.label])), { header: true });
+        y = drawRow(headerCells, 'header', 30);
       }
-      drawRow({
-        name: r.user ? `${r.user.firstName} ${r.user.lastName}` : '—',
-        dept: r.user?.department?.name || '—',
+      y = drawRow({
         date: formatJalali(r.gregDate),
+        status: STATUS_FA[r.status] || r.status,
         in: timeOf(r.firstCheckIn),
         out: timeOf(r.lastCheckOut),
         worked: minutesToHHMM(r.workedMinutes),
@@ -172,8 +207,27 @@ export class ReportsService {
         delay: minutesToHHMM(r.delayMinutes),
         early: minutesToHHMM(r.earlyLeaveMinutes),
         night: minutesToHHMM(r.nightMinutes),
-        status: STATUS_FA[r.status] || r.status,
-      });
+      }, 'body', y);
+    }
+    if (y + rowH > bottomLimit) {
+      doc.addPage();
+      y = drawRow(headerCells, 'header', 30);
+    }
+    drawRow({
+      date: 'جمع',
+      worked: minutesToHHMM(sum('workedMinutes')),
+      ot: minutesToHHMM(sum('overtimeMinutes')),
+      delay: minutesToHHMM(sum('delayMinutes')),
+      early: minutesToHHMM(sum('earlyLeaveMinutes')),
+      night: minutesToHHMM(sum('nightMinutes')),
+    }, 'total', y);
+
+    // ── Page numbers on every page
+    const range = doc.bufferedPageRange();
+    for (let i = range.start; i < range.start + range.count; i++) {
+      doc.switchToPage(i);
+      doc.fillColor('#6b7280').fontSize(8)
+        .text(fa(`صفحه ${i - range.start + 1} از ${range.count}`), L, pageH - 50, { width: W, align: 'center', lineBreak: false });
     }
 
     // Caller pipes to the response and invokes doc.end().
