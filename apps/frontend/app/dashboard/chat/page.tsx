@@ -79,7 +79,7 @@ function ModelPicker({ providers, value, onChange }: { providers: Provider[]; va
     <div className="relative" ref={ref}>
       <button onClick={() => setOpen(o => !o)} className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl hover:bg-theme-hover transition-colors max-w-[300px]">
         <span className="w-1.5 h-1.5 bg-green-500 rounded-full shrink-0" />
-        <span className="text-sm font-medium text-theme-primary truncate" dir="ltr">{value.model || value.name}</span>
+        <span className="text-sm font-medium text-theme-primary truncate" dir="ltr">{value.model === "auto" ? value.name : value.model || value.name}</span>
         <ChevronDown className={`w-3.5 h-3.5 text-theme-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       <AnimatePresence>
