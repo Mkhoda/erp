@@ -14,19 +14,29 @@ html, body { background: #e5e7eb !important; color-scheme: light !important; mar
 .wl-doc, .wl-doc * { box-sizing: border-box; }
 .wl-doc { width: 210mm; max-width: 100%; margin: 16px auto; background: #fff; color: #1f2937; font-size: 10.5px; line-height: 1.75; box-shadow: 0 2px 16px rgba(0,0,0,.15); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .wl-page { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.wl-page > thead td, .wl-page > tfoot td { height: 12mm; padding: 0; }
+.wl-page > thead td, .wl-page > tfoot td { padding: 0; }
+.wl-runhead, .wl-runfoot { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 9px; color: #6b7280; padding: 4px 12mm; }
+.wl-runhead { border-bottom: 1px solid #cbd5e1; margin-bottom: 4mm; }
+.wl-runfoot { border-top: 1px solid #cbd5e1; margin-top: 4mm; }
 .wl-page > tbody > tr > td { padding: 0 12mm; vertical-align: top; }
-.wl-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 2px solid #1d4ed8; padding-bottom: 8px; margin-bottom: 12px; }
+.wl-head { display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: center; gap: 14px; border-top: 3px double #1e3a8a; border-bottom: 3px double #1e3a8a; padding: 10px 0; margin-bottom: 14px; }
+.wl-head .brand { font-size: 15px; font-weight: 800; color: #1e3a8a; }
+.wl-head .brand small { display: block; font-size: 9px; font-weight: 400; color: #6b7280; margin-top: 2px; }
+.wl-head .title { text-align: center; }
 .wl-head h1 { font-size: 18px; font-weight: 800; margin: 0; color: #111827; }
-.wl-head .sub { color: #4b5563; font-size: 11px; }
-.wl-head .meta { color: #6b7280; font-size: 10px; text-align: left; white-space: nowrap; }
+.wl-head .sub { color: #4b5563; font-size: 11px; margin-top: 2px; }
+.wl-head .meta { color: #4b5563; font-size: 9.5px; text-align: left; white-space: nowrap; line-height: 1.8; }
+.wl-head .meta b { color: #111827; }
 .wl-kpis { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid #d1d5db; border-radius: 6px; overflow: hidden; margin-bottom: 14px; break-inside: avoid; }
 .wl-kpis > div { padding: 6px 10px; border-left: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
 .wl-kpis > div:nth-child(4n) { border-left: 0; }
 .wl-kpis > div:nth-child(n+5) { border-bottom: 0; }
 .wl-kpis .l { color: #6b7280; font-size: 9.5px; }
 .wl-kpis .v { font-size: 14px; font-weight: 800; color: #111827; }
-.wl-sec { margin-bottom: 14px; }
+.wl-sec { margin-bottom: 12px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px 10px; break-inside: auto; }
+.wl-sign { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 18px; text-align: center; font-size: 10px; color: #374151; }
+.wl-sign .line { height: 34px; border-bottom: 1px dotted #6b7280; margin-top: 6px; }
+.wl-sign .stamp { border: 1px dashed #9ca3af; border-radius: 6px; height: 56px; margin-top: 0; }
 .wl-sec > h2 { font-size: 12px; font-weight: 700; color: #111827; margin: 0 0 6px; padding-right: 7px; border-right: 3px solid #1d4ed8; line-height: 1.4; break-after: avoid; }
 .wl-sec > h2 small { font-weight: 400; color: #6b7280; font-size: 9.5px; margin-right: 6px; }
 .wl-keep { break-inside: avoid; }
@@ -111,15 +121,16 @@ export default function PrintReport({ data }: { data: any }) {
       <style>{CSS}</style>
       <div className="wl-tools"><button type="button" onClick={() => window.print()}>چاپ / ذخیره PDF</button></div>
       <table className="wl-page">
-        <thead><tr><td /></tr></thead>
-        <tfoot><tr><td /></tr></tfoot>
+        <thead><tr><td><div className="wl-runhead"><span>{getSystemName()}</span><span>گزارش عملکرد {name}</span></div></td></tr></thead>
+        <tfoot><tr><td><div className="wl-runfoot"><span>{getSystemName()}</span><span>تاریخ تهیه: {new Date().toLocaleDateString("fa-IR")}</span></div></td></tr></tfoot>
         <tbody><tr><td>
           <header className="wl-head">
-            <div>
+            <div className="brand">{getSystemName()}<small>واحد ثبت عملکرد</small></div>
+            <div className="title">
               <h1>گزارش عملکرد {name}</h1>
               <div className="sub">{data.user?.department?.name ? `${data.user.department.name}  |  ` : ""}گزارش {PERIOD_LABEL[data.period as PeriodKind]}: {periodTitle(data.period, data.index, data.jYear)}</div>
             </div>
-            <div className="meta"><div>{getSystemName()}</div><div>بازه: {faDate(data.from)} تا {faDate(data.to)}</div><div>تاریخ تهیه: {new Date().toLocaleDateString("fa-IR")}</div></div>
+            <div className="meta"><div>بازه: <b>{faDate(data.from)}</b> تا <b>{faDate(data.to)}</b></div><div>تاریخ تهیه: <b>{new Date().toLocaleDateString("fa-IR")}</b></div><div>تعداد گزارش‌ها: <b>{faNum(reports.length)}</b></div></div>
           </header>
 
           <div className="wl-kpis">{kpis.map(([l, v]) => <div key={l}><div className="l">{l}</div><div className="v">{v}</div></div>)}</div>
@@ -198,6 +209,11 @@ export default function PrintReport({ data }: { data: any }) {
                 </article>
               );
             })}
+          </section>
+          <section className="wl-sign wl-keep">
+            <div><div>تهیه‌کننده</div><div className="line" /></div>
+            <div><div>تأیید مدیر واحد</div><div className="line" /></div>
+            <div><div>مهر و امضا</div><div className="stamp" /></div>
           </section>
         </td></tr></tbody>
       </table>
