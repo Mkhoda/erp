@@ -554,7 +554,13 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
       headers: { Authorization: `Bearer ${token}` },
       body: fd,
     });
-    if (!r.ok) throw new Error("آپلود فایل ناموفق بود");
+    if (!r.ok) {
+      // Show the real reason: 413 = over the upload limit, otherwise the server's own message when it has one.
+      if (r.status === 413) throw new Error("حجم فایل بیش از حد مجاز است (حداکثر ۵۰ مگابایت)");
+      let detail = "";
+      try { const j = await r.json(); detail = typeof j?.message === "string" ? j.message : Array.isArray(j?.message) ? j.message.join("، ") : ""; } catch {}
+      throw new Error(detail && /[\u0600-\u06FF]/.test(detail) ? detail : `آپلود فایل ناموفق بود (کد ${r.status})`);
+    }
     const msg: ChatMessage = await r.json();
     // The gateway also broadcasts this same message over the socket (message:new),
     // which usually arrives around the same time — skip if it's already in state

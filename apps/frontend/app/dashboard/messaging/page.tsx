@@ -409,8 +409,8 @@ export default function MessagingPage() {
     setUploadProgress(true);
     try {
       await ctx.uploadFile(activeConvId, file);
-    } catch {
-      toast.error("آپلود فایل ناموفق بود");
+    } catch (err: any) {
+      toast.error(err?.message || "آپلود فایل ناموفق بود");
     } finally {
       setUploadProgress(false);
       if (fileRef.current) fileRef.current.value = "";

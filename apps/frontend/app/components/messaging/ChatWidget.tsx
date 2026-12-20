@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useMessagingOptional, type Conversation, type ChatMessage } from "../../../lib/messaging";
+import { useToast } from "../ui/Toast";
 
 const EMOJI_LIST = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
@@ -230,6 +231,7 @@ function ChatView({
   onClose: () => void;
 }) {
   const ctx = useMessagingOptional()!;
+  const toast = useToast();
   const [input, setInput] = React.useState("");
   const [replyTo, setReplyTo] = React.useState<ChatMessage | null>(null);
   const [showEmoji, setShowEmoji] = React.useState<string | null>(null); // messageId
@@ -275,7 +277,9 @@ function ChatView({
     if (!file) return;
     try {
       await ctx.uploadFile(conv.id, file);
-    } catch {}
+    } catch (err: any) {
+      toast.error(err?.message || "آپلود فایل ناموفق بود");
+    }
     if (fileRef.current) fileRef.current.value = "";
   }
 
