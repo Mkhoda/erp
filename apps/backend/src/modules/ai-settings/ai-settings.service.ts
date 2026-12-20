@@ -145,7 +145,9 @@ export class AiSettingsService {
     if (provider.type !== 'omni') return [];
     const map = await this.streamSvc.routerModels(provider);
     const rank = (m: any) => (m.id === 'auto' ? 0 : String(m.id).startsWith('auto/') ? 1 : 2);
+    // Families the gateway cannot serve here (browser scraping / agent bridges not configured) are hidden.
     return Array.from(map.values())
+      .filter((m: any) => !/^(cfp|ddgw|cxa|dva)\//.test(String(m.id)))
       .map((m: any) => ({
         id: m.id as string, group: rank(m) < 2 ? 'auto' : 'models',
         contextLength: m.context_length ?? null,

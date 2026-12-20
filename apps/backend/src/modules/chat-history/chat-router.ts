@@ -10,13 +10,16 @@ export type TaskKind = 'document' | 'coding' | 'image' | 'reasoning' | 'chat';
 
 // Ordered preferences per task. For the fastest answer to plain chat, the fast profiles come first.
 export const ROUTE_PREFERENCES: Record<TaskKind, string[]> = {
-  // Office files and code are the work where quality matters most: a strong, mid-tier model first.
-  document: ['dva/claude-sonnet-4-6', 'auto/best-coding', 'ops-coding', 'auto/best-reasoning'],
-  coding: ['dva/claude-sonnet-4-6', 'auto/best-coding', 'ops-coding', 'ops-debug'],
-  image: ['ops-vision', 'auto/best-vision', 'auto/best-chat'],
-  reasoning: ['dva/claude-sonnet-4-6', 'auto/best-reasoning', 'ops-architect', 'ops-review'],
-  chat: ['ops-fast', 'auto/best-chat', 'ops-chat', 'auto'],
+  // The gateway's auto/* combos are the ones that answer; they fall back to free upstream models.
+  document: ['auto/best-coding', 'auto/pro-coding', 'auto/coding', 'auto/best-reasoning'],
+  coding: ['auto/best-coding', 'auto/pro-coding', 'auto/coding:reliable', 'auto/coding'],
+  image: ['auto/best-vision', 'auto/multimodal', 'auto/best-chat'],
+  reasoning: ['auto/best-reasoning', 'auto/pro-reasoning', 'auto/reasoning:pro', 'auto/reasoning'],
+  chat: ['auto/best-fast', 'auto/fast', 'auto/best-chat', 'auto'],
 };
+
+// Gateway model families that always fail here (browser scraping, agent bridges not configured). Never picked.
+const UNAVAILABLE_PREFIXES = ['cfp/', 'ddgw/', 'cxa/', 'dva/'];
 
 // Office files and documents: presentations, Word, Excel, PDF, reports (English and Persian).
 const DOCUMENT = /\b(pptx?|powerpoint|slides?|deck|docx?|word|xlsx?|excel|spreadsheet|pdf|report)\b|پاورپوینت|پاور ?پوینت|اسلاید|ورد|اکسل|صفحه‌گسترده|گزارش|سند|نامه|فایل/i;
@@ -41,7 +44,7 @@ export function classifyTask(text: string, opts: { hasImage?: boolean } = {}): T
 
 /** The first preferred model the gateway lists; "auto" (the router's own choice) when none match or the list is unknown. */
 export function pickModel(kind: TaskKind, available: Iterable<string>): string {
-  const ids = new Set(available);
+  const ids = new Set([...available].filter((id) => !UNAVAILABLE_PREFIXES.some((p) => id.startsWith(p))));
   if (!ids.size) return 'auto';
   return ROUTE_PREFERENCES[kind].find((id) => ids.has(id)) ?? 'auto';
 }

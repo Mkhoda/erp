@@ -11,7 +11,9 @@ import { randomBytes } from 'crypto';
 import PDFDocument from 'pdfkit';
 import * as ExcelJS from 'exceljs';
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } from 'docx';
-import PptxGenJS from 'pptxgenjs';
+// pptxgenjs exports the class itself (module.exports), so it is required rather than default-imported.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const PptxGenJS: new () => any = require('pptxgenjs');
 import { fa, findPersianFont } from '../../attendance/reports/persian-pdf.util';
 import { AiStreamService } from '../../ai-settings/ai-stream.service';
 
