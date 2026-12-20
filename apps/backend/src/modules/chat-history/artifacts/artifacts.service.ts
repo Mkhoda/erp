@@ -95,10 +95,19 @@ export class ArtifactsService {
   /** Generates one image with the first available image model of the gateway. */
   async makeImage(userId: string, provider: any, prompt: string): Promise<Artifact> {
     const available = await this.stream.routerModels(provider);
-    const model = IMAGE_PREFERENCES.find((m) => available.has(m));
-    if (!model) throw new BadRequestException('هیچ مدل تولید تصویر روی مسیریاب فعال نیست.');
-    const { buf, ext } = await this.stream.generateImage(provider, model, prompt);
-    return this.save(userId, buf, ext, prompt.slice(0, 40) || 'image', 'image');
+    const models = IMAGE_PREFERENCES.filter((m) => available.has(m));
+    if (!models.length) throw new BadRequestException('هیچ مدل تولید تصویر روی مسیریاب فعال نیست.');
+    // Try each image model in order: one can be out of quota while the next works.
+    let lastError: any = null;
+    for (const model of models) {
+      try {
+        const { buf, ext } = await this.stream.generateImage(provider, model, prompt);
+        return this.save(userId, buf, ext, prompt.slice(0, 40) || 'image', 'image');
+      } catch (e: any) {
+        lastError = e;
+      }
+    }
+    throw lastError;
   }
 
   /** The stored file for the owner only. */
