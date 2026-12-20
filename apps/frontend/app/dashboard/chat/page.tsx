@@ -85,7 +85,7 @@ function ModelPicker({ providers, value, onChange }: { providers: Provider[]; va
       <AnimatePresence>
         {open && (
           <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.12 }}
-            className="absolute z-30 top-full mt-1 start-0 w-[320px] max-h-[60vh] overflow-y-auto bg-theme-card border border-theme rounded-xl shadow-xl p-1">
+            className="absolute z-30 bottom-full mb-2 start-0 w-[320px] max-h-[60vh] overflow-y-auto bg-theme-card border border-theme rounded-2xl shadow-xl p-1">
             {providers.map(p => (
               <button key={p.id} onClick={() => { onChange(p); setOpen(false); }}
                 className={`w-full text-start px-3 py-2 rounded-lg hover:bg-theme-hover transition-colors ${p.id === value.id ? "bg-theme-hover" : ""}`}>
@@ -119,25 +119,37 @@ function RouterModelPicker({ models, value, onChange }: { models: RouterModel[];
   const list = models.filter(m => !term || m.id.toLowerCase().includes(term)).slice(0, 80);
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen(o => !o)} title="انتخاب مدل پشت مسیریاب" className="flex items-center gap-1.5 px-2 py-1.5 rounded-xl border border-theme hover:bg-theme-hover transition-colors max-w-[200px]">
-        <Layers className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-        <span className="text-xs text-theme-primary truncate" dir="ltr">{value || "auto"}</span>
-        <ChevronDown className={`w-3 h-3 text-theme-muted transition-transform ${open ? "rotate-180" : ""}`} />
+      <button onClick={() => setOpen(o => !o)} title="انتخاب مدل" className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-theme-hover transition-colors max-w-[220px]">
+        <Sparkles className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+        <span className="text-sm font-medium text-theme-primary truncate" dir="ltr">{value === "auto" ? "auto" : value}</span>
+        <ChevronDown className={`w-3.5 h-3.5 text-theme-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="absolute z-30 top-full mt-1 start-0 w-[min(320px,86vw)] max-h-[60vh] flex flex-col bg-theme-card border border-theme rounded-xl shadow-xl">
+        <div className="absolute z-30 bottom-full mb-2 start-0 w-[min(340px,88vw)] max-h-[60vh] flex flex-col bg-theme-card border border-theme rounded-2xl shadow-xl">
           <div className="p-2 border-b border-theme"><input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="جستجوی مدل…" dir="ltr" className="input-theme w-full text-xs py-1.5 px-2" /></div>
-          <div className="overflow-y-auto p-1">
-            {list.map(m => (
-              <button key={m.id} onClick={() => { onChange(m.id); setOpen(false); setQ(""); }}
-                className={`w-full text-start px-3 py-1.5 rounded-lg hover:bg-theme-hover text-xs flex items-center gap-2 ${m.id === value ? "bg-theme-hover" : ""}`}>
-                <span className="flex-1 truncate text-theme-primary" dir="ltr">{m.id}</span>
-                {m.id === "auto" && <span className="text-[10px] text-blue-500">خودکار</span>}
-                {m.image && <ImageIcon className="w-3 h-3 text-theme-muted" />}
-                {m.reasoning && <Brain className="w-3 h-3 text-theme-muted" />}
-                {m.id === value && <Check className="w-3 h-3 text-blue-500" />}
-              </button>
-            ))}
+          <div className="overflow-y-auto p-1.5">
+            {(["auto", "models"] as const).map(group => {
+              const items = list.filter(m => m.group === group);
+              if (!items.length) return null;
+              return (
+                <div key={group} className="mb-1">
+                  <div className="px-2.5 pt-2 pb-1 text-[11px] font-medium text-theme-muted">
+                    {group === "auto" ? "خودکار" : "مدل‌ها"}
+                  </div>
+                  {group === "auto" && <div className="px-2.5 pb-1.5 text-[11px] leading-5 text-theme-muted">مسیریاب بر اساس نوع درخواست (سند، کد، تصویر، استدلال یا گفتگوی سریع) بهترین مدل را انتخاب می‌کند.</div>}
+                  {items.map(m => (
+                    <button key={m.id} onClick={() => { onChange(m.id); setOpen(false); setQ(""); }}
+                      className={`w-full text-start px-2.5 py-2 rounded-lg hover:bg-theme-hover text-sm flex items-center gap-2 ${m.id === value ? "bg-theme-hover" : ""}`}>
+                      {group === "auto" ? <Sparkles className="w-3.5 h-3.5 text-blue-500 shrink-0" /> : <span className="w-3.5 shrink-0" />}
+                      <span className="flex-1 truncate text-theme-primary" dir="ltr">{m.id}</span>
+                      {m.image && <ImageIcon className="w-3 h-3 text-theme-muted" />}
+                      {m.reasoning && <Brain className="w-3 h-3 text-theme-muted" />}
+                      {m.id === value && <Check className="w-3.5 h-3.5 text-blue-500" />}
+                    </button>
+                  ))}
+                </div>
+              );
+            })}
             {list.length === 0 && <div className="p-3 text-center text-xs text-theme-muted">مدلی پیدا نشد</div>}
           </div>
         </div>
@@ -478,6 +490,15 @@ function ChatPageInner() {
     "خلاصه‌ای از این سند/تصویر بده", "یک گزارش کاری کوتاه برایم بنویس", "این جدول را تحلیل کن", "متن را ویرایش و روان‌تر کن",
   ];
 
+  const emptyView = (!activeId || messages.length === 0) && !streaming;
+  // The model picker lives in the composer toolbar, as in the canvas.
+  const modelSlot = (
+    <>
+      <ModelPicker providers={providers} value={selectedProvider} onChange={p => { if (!streaming) setSelectedProvider(p); }} />
+      {isRouter && routerModels.length > 0 && <RouterModelPicker models={routerModels} value={routerModel} onChange={id => { if (!streaming) setRouterModel(id); }} />}
+      <CapBadges caps={caps} compact />
+    </>
+  );
   return (
     <div className="flex h-[calc(100dvh-10rem)] md:h-[calc(100vh-88px)] overflow-hidden bg-theme-card border border-theme rounded-xl relative" dir="rtl">
       {/* ── Conversation sidebar ── */}
@@ -557,9 +578,6 @@ function ChatPageInner() {
           <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-1.5 rounded-lg hover:bg-theme-hover text-theme-muted transition-colors" aria-label="نوار کناری">
             {sidebarOpen ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
           </button>
-          <ModelPicker providers={providers} value={selectedProvider} onChange={p => { if (!streaming) setSelectedProvider(p); }} />
-          {isRouter && routerModels.length > 0 && <RouterModelPicker models={routerModels} value={routerModel} onChange={id => { if (!streaming) setRouterModel(id); }} />}
-          <CapBadges caps={caps} compact />
           <div className="flex-1 min-w-0 text-center text-xs text-theme-muted truncate px-2 hidden md:block">{activeConvo?.title || ""}</div>
           <div className="flex items-center gap-2 text-xs text-theme-muted shrink-0 ms-auto">
             {daily && daily.limit > 0 && (() => {
@@ -673,10 +691,16 @@ function ChatPageInner() {
           {(!activeId || messages.length === 0) && !streaming ? (
             <div className="flex flex-col items-center justify-center min-h-full text-center px-4 py-10">
               <div className="relative mb-5"><div className="absolute inset-0 bg-ai-gradient blur-2xl opacity-40 rounded-full" /><div className="relative w-20 h-20 bg-ai-gradient rounded-3xl flex items-center justify-center shadow-xl"><Sparkles className="w-10 h-10 text-white" /></div></div>
-              <h2 className="text-2xl font-bold text-ai-gradient mb-2">دستیار هوشمند {getSystemName()}</h2>
+              <h2 className="text-2xl font-bold text-theme-primary mb-2">امروز چه چیزی بسازیم؟</h2>
               <p className="text-theme-muted text-sm max-w-md mb-6">
-                {providers.length === 0 ? "هیچ مدل AI فعالی تنظیم نشده." : "سؤال بپرسید، تصویر یا سند (PDF، Word، Excel)، صدا و ویدیو بفرستید تا دستیار آن را بررسی کند."}
+                {providers.length === 0 ? "هیچ مدل AI فعالی تنظیم نشده." : `${getSystemName()}: سؤال بپرسید، تصویر یا سند (PDF، Word، Excel) بفرستید، یا پاورپوینت و ورد بخواهید.`}
               </p>
+              {providers.length > 0 && (
+                <div className="w-full mb-6">
+                  <Composer value={input} onChange={setInput} onSend={() => run()} onStop={stop} streaming={streaming} uploads={uploads}
+                    policy={policy} caps={caps} reasoning={reasoning} onToggleReasoning={toggleReasoning} inputRef={inputRef} toolbarStart={modelSlot} />
+                </div>
+              )}
               {providers.length > 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-lg w-full">
                   {quickPrompts.map(q => (
@@ -775,9 +799,9 @@ function ChatPageInner() {
           )}
         </AnimatePresence>
 
-        {providers.length > 0 && (
+        {providers.length > 0 && !emptyView && (
           <Composer value={input} onChange={setInput} onSend={() => run()} onStop={stop} streaming={streaming} uploads={uploads}
-            policy={policy} caps={caps} reasoning={reasoning} onToggleReasoning={toggleReasoning} inputRef={inputRef} />
+            policy={policy} caps={caps} reasoning={reasoning} onToggleReasoning={toggleReasoning} inputRef={inputRef} toolbarStart={modelSlot} />
         )}
         <div className="text-center text-[10px] text-theme-muted/60 pb-2 px-4">هوش مصنوعی ممکن است اشتباه کند؛ اطلاعات مهم را بررسی کنید.</div>
 

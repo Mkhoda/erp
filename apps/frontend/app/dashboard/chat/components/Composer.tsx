@@ -94,6 +94,8 @@ export function Composer(p: {
   value: string; onChange: (v: string) => void; onSend: () => void; onStop: () => void;
   streaming: boolean; uploads: Uploads; policy: FilePolicy | null; caps?: Caps;
   reasoning: boolean; onToggleReasoning: () => void; inputRef: React.RefObject<HTMLTextAreaElement | null>;
+  /** model picker, shown at the start of the toolbar (as in the canvas composer) */
+  toolbarStart?: React.ReactNode;
 }) {
   const fileRef = React.useRef<HTMLInputElement>(null);
   const { uploads: u } = p;
@@ -126,6 +128,7 @@ export function Composer(p: {
             className="w-full bg-transparent outline-none resize-none text-theme-primary placeholder:text-theme-muted text-[15px] leading-7 px-5 pt-4 pb-1 min-h-[52px] max-h-[200px]"
           />
           <div className="flex items-center gap-1.5 px-3 pb-3 pt-1">
+            {p.toolbarStart}
             <input ref={fileRef} type="file" multiple hidden accept={accept} onChange={e => { u.addFiles(Array.from(e.target.files || [])); e.target.value = ""; }} />
             <button type="button" disabled={!anyAttach} onClick={() => fileRef.current?.click()} title={anyAttach ? "پیوست فایل" : "ارسال فایل در دسترس نیست"}
               className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-theme text-xs text-theme-secondary hover:text-blue-500 hover:border-blue-500/40 hover:bg-blue-500/5 disabled:opacity-40 transition-colors">
