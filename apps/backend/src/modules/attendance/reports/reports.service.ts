@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import * as ExcelJS from 'exceljs';
-import PDFDocument from 'pdfkit';
+// pdfkit is CommonJS; the compiled build has no default-import interop, so it is required.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const PDFDocument: new (opts?: any) => PDFKit.PDFDocument = require('pdfkit');
 import { formatJalali, jMonthName, minutesOfDay, minutesToHHMM } from '../engine/jalali.util';
 import { fa, findPersianFont } from './persian-pdf.util';
 

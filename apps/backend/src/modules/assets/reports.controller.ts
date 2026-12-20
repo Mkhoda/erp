@@ -3,7 +3,9 @@ import { JwtAuthGuard } from '../auth/jwt.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { PrismaService } from '../../prisma/prisma.service';
-import PDFDocument from 'pdfkit';
+// pdfkit is CommonJS; the compiled build has no default-import interop, so it is required.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const PDFDocument: new (opts?: any) => any = require('pdfkit');
 import { Response } from 'express';
 import { generateCode128Png, generateQrPng } from './barcode.util';
 
