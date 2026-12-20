@@ -494,7 +494,7 @@ function ChatPageInner() {
   // The model picker lives in the composer toolbar, as in the canvas.
   const modelSlot = (
     <>
-      <ModelPicker providers={providers} value={selectedProvider} onChange={p => { if (!streaming) setSelectedProvider(p); }} />
+      {(!isRouter || providers.length > 1) && <ModelPicker providers={providers} value={selectedProvider} onChange={p => { if (!streaming) setSelectedProvider(p); }} />}
       {isRouter && routerModels.length > 0 && <RouterModelPicker models={routerModels} value={routerModel} onChange={id => { if (!streaming) setRouterModel(id); }} />}
       <CapBadges caps={caps} compact />
     </>
@@ -505,7 +505,7 @@ function ChatPageInner() {
       <AnimatePresence initial={false}>
         {sidebarOpen && (
           <motion.aside initial={{ width: 0, opacity: 0 }} animate={{ width: 272, opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={{ duration: 0.2 }}
-            className="flex flex-col border-l border-theme bg-theme-secondary/70 overflow-hidden shrink-0 max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20 max-md:shadow-2xl">
+            className="flex flex-col border-l border-theme bg-theme-secondary/70 overflow-hidden shrink-0 max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20 max-md:shadow-2xl max-md:bg-theme-card max-md:max-w-[85vw]">
             <div className="flex items-center gap-2 p-3 border-b border-theme">
               <button onClick={newConvo} disabled={!selectedProvider || streaming}
                 className="flex flex-1 items-center justify-center gap-2 bg-ai-gradient hover:shadow-lg hover:shadow-blue-500/25 disabled:opacity-40 px-3 py-2.5 rounded-xl text-white text-sm font-semibold transition-all">
@@ -571,6 +571,7 @@ function ChatPageInner() {
           </motion.aside>
         )}
       </AnimatePresence>
+      {sidebarOpen && <div className="md:hidden absolute inset-0 z-10 bg-black/40" onClick={() => setSidebarOpen(false)} aria-hidden />}
 
       {/* ── Main area ── */}
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden relative bg-gradient-to-b from-theme-card to-theme-secondary/30" {...dragProps}>
