@@ -98,16 +98,16 @@ export class ArtifactsService {
     const models = IMAGE_PREFERENCES.filter((m) => available.has(m));
     if (!models.length) throw new BadRequestException('هیچ مدل تولید تصویر روی مسیریاب فعال نیست.');
     // Try each image model in order: one can be out of quota while the next works.
-    let lastError: any = null;
+    const errors: string[] = [];
     for (const model of models) {
       try {
         const { buf, ext } = await this.stream.generateImage(provider, model, prompt);
         return this.save(userId, buf, ext, prompt.slice(0, 40) || 'image', 'image');
       } catch (e: any) {
-        lastError = e;
+        errors.push(`${model}: ${String(e?.message || e).slice(0, 120)}`);
       }
     }
-    throw lastError;
+    throw new BadRequestException(`تولید تصویر ناموفق بود — ${errors.join(' | ')}`.slice(0, 900));
   }
 
   /** The stored file for the owner only. */
