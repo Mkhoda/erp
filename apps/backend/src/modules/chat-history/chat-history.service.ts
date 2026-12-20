@@ -4,6 +4,7 @@ import { AiSettingsService } from '../ai-settings/ai-settings.service';
 import { AiStreamService, Caps, ChatMsg, Part } from '../ai-settings/ai-stream.service';
 import { ChatFilesService } from './files/files.service';
 import { classifyTask, pickModel } from './chat-router';
+import { ArtifactsService, artifactPrompt, artifactBlock, detectFormat, ArtifactFormat } from './artifacts/artifacts.service';
 
 const AUTO_EXTRACT_THRESHOLD = 12;  // extract memories when messages reach this
 const RECENT_WINDOW = 30;           // most recent messages sent verbatim with every request
@@ -43,6 +44,7 @@ export class ChatHistoryService {
     private readonly ai: AiSettingsService,
     private readonly streamSvc: AiStreamService,
     private readonly files: ChatFilesService,
+    private readonly artifacts: ArtifactsService,
   ) {}
 
   // ── Conversations ────────────────────────────────────────────
@@ -602,12 +604,16 @@ ${text.substring(0, 3000)}`,
     for (const m of h.recent as any[]) {
       recent.push({ role: m.role, content: m.role === 'user' && m.attachments?.length ? await this.userTurn(m.content, m.attachments, caps, userTurns.includes(m.id), state) : String(m.content).substring(0, Math.max(h.budget, 2000)) });
     }
-    const messages: ChatMsg[] = [{ role: 'system', content: h.system }, ...recent, { role: 'user', content: current }];
+    // A file or image request: the model writes a spec (or the picture is generated) and the server builds the file.
+    const artifact: ArtifactFormat | null = body.regenerate ? null : detectFormat(body.content || '');
+    const imageIntent = !artifact && base.type === 'omni' && classifyTask(body.content || '') === 'image';
+    const system = artifact ? `${h.system}\n\n${artifactPrompt(artifact)}` : h.system;
+    const messages: ChatMsg[] = [{ role: 'system', content: system }, ...recent, { role: 'user', content: current }];
 
     return {
       conv, provider, caps, messages, safeMode: body.safeMode ?? false, reasoning: !!body.reasoning && caps.reasoning, replyParentId,
       userMsg: body.regenerate ? null : { id: userMsg.id, parentId: userMsg.parentId ?? null, role: 'user', content: userMsg.content, createdAt: userMsg.createdAt, attachments: (userMsg.attachments || []).map((a: any) => this.files.view(a)) },
-      prompt: userMsg.content || (userMsg.attachments?.[0]?.name ?? ''), isFirst: conv.messages.length === 0, total: history.length + 2,
+      artifact, imageIntent, prompt: userMsg.content || (userMsg.attachments?.[0]?.name ?? ''), isFirst: conv.messages.length === 0, total: history.length + 2,
     };
   }
 
@@ -618,9 +624,14 @@ ${text.substring(0, 3000)}`,
     let servedModel: string | null = null;
     let content = '', reasoning = '', usage = { promptTokens: 0, completionTokens: 0, totalTokens: 0 }, stopped = false, truncated = false, errorMsg: string | undefined;
     try {
-      if (ctx.caps.stream) {
+      if (ctx.imageIntent) {
+        // A picture request goes to the gateway's image model; the card is the answer.
+        const img = await this.artifacts.makeImage(userId, provider, ctx.prompt);
+        content = artifactBlock(img);
+        emit('delta', { t: content });
+      } else if (ctx.caps.stream) {
         const r = await this.streamSvc.stream(provider, messages, {
-          safeMode: ctx.safeMode, reasoning: ctx.reasoning, signal,
+          safeMode: ctx.safeMode, reasoning: ctx.reasoning, signal, maxTokens: ctx.artifact ? 8192 : undefined,
           onDelta: (t) => emit('delta', { t }), onReasoning: (t) => emit('reasoning', { t }),
         });
         content = r.content; reasoning = r.reasoning; stopped = r.aborted; servedModel = r.servedModel;
@@ -643,8 +654,18 @@ ${text.substring(0, 3000)}`,
     if (ctx.caps.stream) await this.streamSvc.record(userId, servedModel ? { ...provider, model: servedModel } : provider, ctx.prompt, usage, latencyMs, !errorMsg, errorMsg);
 
     const failed = !!errorMsg;
+    // A file request: the JSON spec in the reply becomes the real file, shown as a download card.
+    let body = content;
+    if (!failed && !stopped && ctx.artifact) {
+      try {
+        const art = await this.artifacts.fromReply(userId, ctx.artifact, content);
+        body = `${content.replace(/```(?:json)?[\s\S]*?```/gi, '').trim()}\n\n${artifactBlock(art)}`;
+      } catch (e: any) {
+        body = `${content}\n\n> ⚠️ ${e?.message || 'ساخت فایل ناموفق بود.'}`;
+      }
+    }
     const notice = truncated ? '\n\n> ⚠️ پاسخ به سقف طول خروجی مدل رسید و کامل نیست. برای ادامه بنویسید «ادامه بده».' : '';
-    const reply = failed ? `${ERROR_PREFIX} از ${provider.name}: ${errorMsg}` : content + notice;
+    const reply = failed ? `${ERROR_PREFIX} از ${provider.name}: ${errorMsg}` : body + notice;
     const saved = await this.prisma.conversationMessage.create({
       data: { conversationId: conv.id, parentId: ctx.replyParentId, role: 'assistant', content: reply, model: servedModel, latencyMs, reasoning: failed ? null : reasoning || null, promptTokens: usage.promptTokens || null, completionTokens: usage.completionTokens || null, stopped },
     });

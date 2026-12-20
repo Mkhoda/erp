@@ -10,17 +10,18 @@ export type TaskKind = 'document' | 'coding' | 'image' | 'reasoning' | 'chat';
 
 // Ordered preferences per task. For the fastest answer to plain chat, the fast profiles come first.
 export const ROUTE_PREFERENCES: Record<TaskKind, string[]> = {
-  document: ['auto/best-coding', 'ops-coding', 'auto/best-reasoning', 'ops-architect'],
-  coding: ['auto/best-coding', 'ops-coding', 'ops-debug', 'auto/best-reasoning'],
-  image: ['ops-vision', 'auto/best-vision', 'auto/best-image', 'auto/best-chat'],
-  reasoning: ['auto/best-reasoning', 'ops-architect', 'ops-review', 'auto/best-coding'],
+  // Office files and code are the work where quality matters most: a strong, mid-tier model first.
+  document: ['dva/claude-sonnet-4-6', 'auto/best-coding', 'ops-coding', 'auto/best-reasoning'],
+  coding: ['dva/claude-sonnet-4-6', 'auto/best-coding', 'ops-coding', 'ops-debug'],
+  image: ['ops-vision', 'auto/best-vision', 'auto/best-chat'],
+  reasoning: ['dva/claude-sonnet-4-6', 'auto/best-reasoning', 'ops-architect', 'ops-review'],
   chat: ['ops-fast', 'auto/best-chat', 'ops-chat', 'auto'],
 };
 
 // Office files and documents: presentations, Word, Excel, PDF, reports (English and Persian).
 const DOCUMENT = /\b(pptx?|powerpoint|slides?|deck|docx?|word|xlsx?|excel|spreadsheet|pdf|report)\b|پاورپوینت|پاور ?پوینت|اسلاید|ورد|اکسل|صفحه‌گسترده|گزارش|سند|نامه|فایل/i;
 // Code blocks, programming words (English and Persian).
-const CODE = /```|\b(code|function|class|bug|stack ?trace|typescript|javascript|python|sql|regex|compile|debug|refactor|api|endpoint|error|script)\b|کد|باگ|تابع|اسکریپت|برنامه‌نویسی|خطای برنامه/i;
+const CODE = /```|\b(html|css|website|web ?page|landing page|code|function|class|bug|stack ?trace|typescript|javascript|python|sql|regex|compile|debug|refactor|api|endpoint|error|script)\b|کد|باگ|تابع|اسکریپت|برنامه‌نویسی|خطای برنامه|سایت|صفحه وب|صفحه html/i;
 // Asking for a picture/graphic to be made (not just mentioned).
 const IMAGE = /\b(image|picture|photo|logo|illustration|poster|diagram|drawing)\b|تصویر|عکس|نقاشی|لوگو|پوستر|نمودار/i;
 const MAKE = /\b(make|create|generate|draw|design)\b|بساز|بکش|تولید|طراحی|ایجاد/i;

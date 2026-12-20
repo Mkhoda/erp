@@ -1,11 +1,12 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt.guard';
 import { ChatHistoryService } from './chat-history.service';
+import { ArtifactsService } from './artifacts/artifacts.service';
 
 @UseGuards(JwtAuthGuard)
 @Controller('chat-history')
 export class ChatHistoryController {
-  constructor(private readonly svc: ChatHistoryService) {}
+  constructor(private readonly svc: ChatHistoryService, private readonly artifacts: ArtifactsService) {}
 
   private uid(req: any): string {
     return req.user?.sub || req.user?.userId || req.user?.id;
@@ -14,6 +15,17 @@ export class ChatHistoryController {
   // ── Conversations ──────────────────────────────────────────────
   @Get('conversations')
   list(@Req() req: any, @Query("q") q?: string) { return this.svc.listConversations(this.uid(req), q); }
+
+  // A file or image the assistant made for this user (owner only).
+  @Get('artifacts/:file')
+  artifact(@Req() req: any, @Param('file') file: string, @Query('name') name: string, @Res() res: any) {
+    const a = this.artifacts.read(this.uid(req), file);
+    const fname = (name || file).replace(/["\r\n]/g, '').slice(0, 150);
+    res.setHeader('Content-Type', a.mime);
+    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(fname)}`);
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    res.send(a.buf);
+  }
 
   @Get('conversations/recent')
   recent(@Req() req: any, @Query('limit') limit?: string) {

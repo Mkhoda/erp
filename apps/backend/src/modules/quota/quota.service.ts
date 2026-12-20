@@ -1,5 +1,6 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { weightedTotal } from './model-weight';
 
 // Provider fields safe to expose alongside a quota (never the apiKey)
 const PROVIDER_SELECT = { id: true, name: true, type: true, model: true, isActive: true } as const;
@@ -95,10 +96,11 @@ export class QuotaService {
     const [def, override, used] = await Promise.all([
       this.getDefaultDaily(),
       this.prisma.userAiLimit.findUnique({ where: { userId } }),
-      this.prisma.aiUsage.aggregate({ where: { userId, createdAt: { gte: start } }, _sum: { totalTokens: true } }),
+      this.prisma.aiUsage.groupBy({ by: ['model'], where: { userId, createdAt: { gte: start } }, _sum: { totalTokens: true } }),
     ]);
     const limit = override ? override.dailyTokens : def;
-    const usedTokens = used._sum.totalTokens || 0;
+    // Weighted by model tier: a premium answer uses more of the allowance than a free one.
+    const usedTokens = weightedTotal(used.map((r) => ({ model: r.model, tokens: r._sum.totalTokens || 0 })));
     return {
       limit, used: usedTokens, custom: !!override, defaultLimit: def,
       remaining: limit === 0 ? null : Math.max(0, limit - usedTokens),
@@ -119,16 +121,20 @@ export class QuotaService {
     const [def, overrides, usage] = await Promise.all([
       this.getDefaultDaily(),
       this.prisma.userAiLimit.findMany({ include: { user: { select: { id: true, firstName: true, lastName: true, phone: true } } }, orderBy: { updatedAt: 'desc' } }),
-      this.prisma.aiUsage.groupBy({ by: ['userId'], where: { createdAt: { gte: start } }, _sum: { totalTokens: true }, orderBy: { _sum: { totalTokens: 'desc' } }, take: 50 }),
+      this.prisma.aiUsage.groupBy({ by: ['userId', 'model'], where: { createdAt: { gte: start } }, _sum: { totalTokens: true } }),
     ]);
-    const ids = Array.from(new Set([...usage.map(u => u.userId)]));
+    // Weighted per user, then the top consumers
+    const perUser = new Map<string, number>();
+    for (const r of usage) perUser.set(r.userId, (perUser.get(r.userId) || 0) + weightedTotal([{ model: r.model, tokens: r._sum.totalTokens || 0 }]));
+    const top = Array.from(perUser.entries()).sort((a, b) => b[1] - a[1]).slice(0, 50);
+    const ids = top.map(([id]) => id);
     const users = await this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, firstName: true, lastName: true, phone: true } });
     const um = new Map(users.map(u => [u.id, u]));
     const ov = new Map(overrides.map(o => [o.userId, o.dailyTokens]));
     return {
       defaultDailyTokens: def,
       overrides: overrides.map(o => ({ userId: o.userId, user: o.user, dailyTokens: o.dailyTokens })),
-      today: usage.map(u => ({ userId: u.userId, user: um.get(u.userId), used: u._sum.totalTokens || 0, limit: ov.get(u.userId) ?? def, custom: ov.has(u.userId) })),
+      today: top.map(([userId, used]) => ({ userId, user: um.get(userId), used, limit: ov.get(userId) ?? def, custom: ov.has(userId) })),
     };
   }
 

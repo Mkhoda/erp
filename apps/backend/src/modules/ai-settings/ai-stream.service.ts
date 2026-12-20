@@ -118,7 +118,23 @@ export class AiStreamService {
    * Streams a chat completion (OpenAI-compatible SSE). `onDelta` / `onReasoning` receive text as it
    * arrives. Resolves with the totals; if `signal` aborts, resolves with what had arrived (aborted: true).
    */
-  async stream(provider: any, messages: ChatMsg[], o: { safeMode?: boolean; reasoning?: boolean; signal?: AbortSignal; onDelta: (t: string) => void; onReasoning: (t: string) => void }): Promise<StreamResult> {
+  /** An image from the gateway's OpenAI-compatible /images/generations endpoint. */
+  async generateImage(provider: any, model: string, prompt: string): Promise<{ buf: Buffer; ext: string }> {
+    const baseUrl = provider.apiUrl || DEFAULT_URLS[provider.type] || '';
+    if (!baseUrl) throw new BadRequestException('آدرس API این مدل تنظیم نشده است');
+    const headers = { Authorization: `Bearer ${provider.apiKey}`, 'Content-Type': 'application/json' };
+    const res = await this.http.axiosRef.post(`${baseUrl}/images/generations`, { model, prompt, n: 1, size: '1024x1024', response_format: 'b64_json' }, { headers, timeout: 180_000, validateStatus: () => true });
+    if (res.status >= 400) throw new BadRequestException(`تولید تصویر ناموفق بود: ${res.data?.error?.message || `HTTP ${res.status}`}`.slice(0, 300));
+    const item = res.data?.data?.[0];
+    if (item?.b64_json) return { buf: Buffer.from(item.b64_json, 'base64'), ext: 'png' };
+    if (item?.url) {
+      const img = await this.http.axiosRef.get(item.url, { responseType: 'arraybuffer', timeout: 60_000 });
+      return { buf: Buffer.from(img.data), ext: 'png' };
+    }
+    throw new BadRequestException('مدل تصویری برنگرداند.');
+  }
+
+  async stream(provider: any, messages: ChatMsg[], o: { safeMode?: boolean; reasoning?: boolean; maxTokens?: number; signal?: AbortSignal; onDelta: (t: string) => void; onReasoning: (t: string) => void }): Promise<StreamResult> {
     const baseUrl = provider.apiUrl || DEFAULT_URLS[provider.type] || '';
     if (!baseUrl) throw new BadRequestException('آدرس API این مدل تنظیم نشده است');
     const sysText = [...messages.filter((m) => m.role === 'system').map((m) => (typeof m.content === 'string' ? m.content : '')), ...(o.safeMode ? [SAFE_MODE_PROMPT] : [])].filter(Boolean).join('\n\n');
@@ -127,7 +143,7 @@ export class AiStreamService {
     const body: any = {
       model: provider.model || (provider.type === 'openrouter' ? 'openai/gpt-4o-mini' : 'gpt-4o-mini'),
       messages: [...(sysText ? [{ role: 'system', content: sysText }] : []), ...dialogue],
-      stream: true, temperature: o.safeMode ? 0.3 : 0.7, max_tokens: 4096,
+      stream: true, temperature: o.safeMode ? 0.3 : 0.7, max_tokens: o.maxTokens ?? 4096,
     };
     if (provider.type !== 'ollama') body.stream_options = { include_usage: true };
     if (provider.type === 'openrouter' && o.reasoning) body.reasoning = { effort: 'medium' };
