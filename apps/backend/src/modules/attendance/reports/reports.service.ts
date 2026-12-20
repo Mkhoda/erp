@@ -112,7 +112,6 @@ export class ReportsService {
     }
 
     const pageW = doc.page.width - 60;
-    const right = doc.page.width - 30;
 
     // Title
     let sub = meta.jYear && meta.jMonth ? `${jMonthName(meta.jMonth)} ${meta.jYear}` : '';
@@ -139,10 +138,12 @@ export class ReportsService {
     const rowH = 18;
     let y = 78;
 
+    // Columns run right-to-left: the first one in `cols` is the rightmost, and the table is centred.
+    const tableW = cols.reduce((t, c) => t + c.w, 0);
     const drawRow = (cells: Record<string, string>, opts: { header?: boolean } = {}) => {
-      let x = right;
+      let x = 30 + (pageW + tableW) / 2;
       doc.fontSize(opts.header ? 9 : 8);
-      for (const c of cols) {
+      for (const c of [...cols].reverse()) {
         x -= c.w;
         if (opts.header) doc.rect(x, y, c.w, rowH).fill('#eef2ff').fillColor('#000');
         doc.fillColor(opts.header ? '#1e3a8a' : '#000')
