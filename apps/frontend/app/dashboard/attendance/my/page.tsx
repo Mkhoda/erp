@@ -72,14 +72,16 @@ function LeaveDaysSection({ ledger, uploading, onUpload }: {
   const days: any[] = ledger.days || [];
   const [open, setOpen] = React.useState(false);
   return (
-    <div className="border border-theme rounded-xl overflow-hidden">
-      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
-        className={`w-full flex items-center justify-between px-4 py-2.5 bg-theme-secondary hover:bg-theme-hover ${open ? "border-b border-theme" : ""}`}>
+    <>
+      <button type="button" onClick={() => setOpen(true)}
+        className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-theme-card border border-theme hover:bg-theme-hover transition-colors text-right">
         <span className="text-theme-primary font-semibold text-sm">روزهای مرخصی و استعلاجی سال {toFa(String(ledger.jYear))}</span>
-        <span className="flex items-center gap-2 text-theme-muted text-xs">{faNum(days.length)} روز
-          <ChevronDown className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} /></span>
+        <span className="flex items-center gap-2 text-theme-muted text-xs">{faNum(days.length)} روز <Eye className="w-4 h-4" /></span>
       </button>
-      {open && (days.length === 0 ? (
+      <Modal open={open} onClose={() => setOpen(false)} size="xl"
+        title={`روزهای مرخصی و استعلاجی سال ${toFa(String(ledger.jYear))}`} subtitle={`${faNum(days.length)} روز`}>
+        <div className="border border-theme rounded-xl overflow-hidden">
+      {days.length === 0 ? (
         <p className="p-4 text-sm text-theme-muted text-center">روز مرخصی یا استعلاجی در این سال ثبت نشده است</p>
       ) : (
         <div className="divide-y divide-theme">
@@ -111,11 +113,13 @@ function LeaveDaysSection({ ledger, uploading, onUpload }: {
             </div>
           ))}
         </div>
-      ))}
-      {open && <p className="px-4 py-2 text-[11px] text-theme-muted bg-theme-secondary border-t border-theme">
+      )}
+      <p className="px-4 py-2 text-[11px] text-theme-muted bg-theme-secondary border-t border-theme">
         برگه‌های ثبت‌شده قابل ویرایش یا حذف نیستند. برای روز استعلاجی که برگه ندارد، می‌توانید یک تصویر بارگذاری کنید.
-      </p>}
-    </div>
+      </p>
+        </div>
+      </Modal>
+    </>
   );
 }
 
@@ -177,7 +181,6 @@ export default function MyAttendancePage() {
   const [reqForm, setReqForm] = React.useState<any>({ kind: "FIX", fixIn: false, inTime: "", delIn: false, fixOut: false, outTime: "", delOut: false, description: "", attachment: "" });
   const [sending, setSending] = React.useState(false);
   const [reqUploading, setReqUploading] = React.useState(false);
-  const [recordsOpen, setRecordsOpen] = React.useState(false);
   const [leaveModal, setLeaveModal] = React.useState(false);
   const [leaveForm, setLeaveForm] = React.useState({ jy: 0, jm: 0, jd: 0, type: "LEAVE", leaveStart: "", leaveEnd: "", description: "", attachment: "" });
   const [leaveSending, setLeaveSending] = React.useState(false);
@@ -379,7 +382,7 @@ export default function MyAttendancePage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto p-4 space-y-4" dir="rtl">
+    <div className="max-w-[100rem] mx-auto p-4 space-y-4" dir="rtl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-blue-500 flex items-center justify-center"><Fingerprint className="w-5 h-5 text-white" /></div>
@@ -478,21 +481,6 @@ export default function MyAttendancePage() {
         ) : null;
       })()}
 
-      <button onClick={() => setRecordsOpen(true)}
-        className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-theme-card border border-theme hover:bg-theme-hover transition-colors text-right">
-        <span className="flex items-center gap-3">
-          <span className="w-9 h-9 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center"><Fingerprint className="w-5 h-5" /></span>
-          <span>
-            <span className="block text-sm font-semibold text-theme-primary">حضور و غیاب روزانه</span>
-            <span className="block text-xs text-theme-muted">{loading ? "در حال بارگذاری…" : `${faNum(rows.length)} روز در بازه‌ی انتخاب‌شده — برای مشاهده جدول، ثبت درخواست و جزئیات کلیک کنید`}</span>
-          </span>
-        </span>
-        <Eye className="w-4 h-4 text-theme-muted shrink-0" />
-      </button>
-
-      <Modal open={recordsOpen} onClose={() => setRecordsOpen(false)} size="full"
-        title="حضور و غیاب روزانه" subtitle={`${faNum(rows.length)} روز`}>
-      <div className="space-y-3">
       {selected.size > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-blue-500/10 border border-blue-500/30 text-sm">
           <span className="text-theme-primary">{faNum(selected.size)} روز انتخاب شده (فقط روزهای ماه جاری)</span>
@@ -588,8 +576,6 @@ export default function MyAttendancePage() {
           </div>
         )}
       </div>
-      </div>
-      </Modal>
 
       {/* My requests */}
       <div className="bg-theme-card border border-theme rounded-xl p-4">
