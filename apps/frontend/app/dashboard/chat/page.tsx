@@ -505,7 +505,7 @@ function ChatPageInner() {
       <AnimatePresence initial={false}>
         {sidebarOpen && (
           <motion.aside initial={{ width: 0, opacity: 0 }} animate={{ width: 272, opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={{ duration: 0.2 }}
-            className="flex flex-col border-l border-theme bg-theme-secondary/70 overflow-hidden shrink-0 max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20 max-md:shadow-2xl max-md:bg-theme-card max-md:max-w-[85vw]">
+            className="flex flex-col border-l border-theme bg-theme-secondary/70 overflow-hidden shrink-0 max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20 max-md:shadow-2xl max-md:bg-white dark:max-md:bg-slate-900 max-md:max-w-[85vw]">
             <div className="flex items-center gap-2 p-3 border-b border-theme">
               <button onClick={newConvo} disabled={!selectedProvider || streaming}
                 className="flex flex-1 items-center justify-center gap-2 bg-ai-gradient hover:shadow-lg hover:shadow-blue-500/25 disabled:opacity-40 px-3 py-2.5 rounded-xl text-white text-sm font-semibold transition-all">
