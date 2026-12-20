@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { Loader2, Fingerprint, Pencil, AlertTriangle, Send, Hourglass, Eye, Paperclip, Upload, X } from "lucide-react";
+import { Loader2, Fingerprint, Pencil, AlertTriangle, Send, Hourglass, Eye, Paperclip, Upload, X, ChevronDown } from "lucide-react";
 import Modal from "../../../components/ui/Modal";
 import TimeSelect from "../../../components/ui/TimeSelect";
 import JalaliDatePicker from "../../../components/ui/JalaliDatePicker";
@@ -70,13 +70,16 @@ function LeaveDaysSection({ ledger, uploading, onUpload }: {
   ledger: any; uploading: string | null; onUpload: (date: string, file: File) => void;
 }) {
   const days: any[] = ledger.days || [];
+  const [open, setOpen] = React.useState(false);
   return (
     <div className="border border-theme rounded-xl overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-2.5 bg-theme-secondary border-b border-theme">
+      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
+        className={`w-full flex items-center justify-between px-4 py-2.5 bg-theme-secondary hover:bg-theme-hover ${open ? "border-b border-theme" : ""}`}>
         <span className="text-theme-primary font-semibold text-sm">روزهای مرخصی و استعلاجی سال {toFa(String(ledger.jYear))}</span>
-        <span className="text-theme-muted text-xs">{faNum(days.length)} روز</span>
-      </div>
-      {days.length === 0 ? (
+        <span className="flex items-center gap-2 text-theme-muted text-xs">{faNum(days.length)} روز
+          <ChevronDown className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} /></span>
+      </button>
+      {open && (days.length === 0 ? (
         <p className="p-4 text-sm text-theme-muted text-center">روز مرخصی یا استعلاجی در این سال ثبت نشده است</p>
       ) : (
         <div className="divide-y divide-theme">
@@ -108,10 +111,10 @@ function LeaveDaysSection({ ledger, uploading, onUpload }: {
             </div>
           ))}
         </div>
-      )}
-      <p className="px-4 py-2 text-[11px] text-theme-muted bg-theme-secondary border-t border-theme">
+      ))}
+      {open && <p className="px-4 py-2 text-[11px] text-theme-muted bg-theme-secondary border-t border-theme">
         برگه‌های ثبت‌شده قابل ویرایش یا حذف نیستند. برای روز استعلاجی که برگه ندارد، می‌توانید یک تصویر بارگذاری کنید.
-      </p>
+      </p>}
     </div>
   );
 }
