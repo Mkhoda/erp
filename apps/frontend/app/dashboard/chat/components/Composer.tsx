@@ -137,7 +137,7 @@ export function Composer(p: {
             {p.caps?.reasoning && (
               <button type="button" onClick={p.onToggleReasoning} title="نمایش فرایند فکر کردن مدل"
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-full border text-xs transition-colors ${p.reasoning ? "bg-purple-500/15 border-purple-500/40 text-purple-600 dark:text-purple-300" : "border-theme text-theme-secondary hover:bg-theme-hover"}`}>
-                <Brain className="w-3.5 h-3.5" /> تفکر
+                <Brain className="w-3.5 h-3.5" /><span className="hidden sm:inline">تفکر</span>
               </button>
             )}
             <div className="hidden sm:flex items-center gap-0.5 ms-1 px-2 py-1 rounded-full bg-theme-hover/60">
@@ -146,7 +146,6 @@ export function Composer(p: {
                 return <span key={c} title={on ? `${CATEGORY_LABEL[c]}: مجاز` : `${CATEGORY_LABEL[c]}: ${u.ok[c]?.reason || ""}`} className={`p-1 rounded-md ${on ? "text-theme-secondary" : "text-theme-muted/40 line-through"}`}><I className="w-3.5 h-3.5" /></span>;
               })}
             </div>
-            <div className="flex-1" />
             {p.streaming ? (
               <button type="button" onClick={p.onStop} title="توقف"
                 className="flex items-center justify-center w-10 h-10 rounded-full bg-slate-800 dark:bg-white text-white dark:text-slate-900 shadow-lg hover:scale-105 transition-transform">
