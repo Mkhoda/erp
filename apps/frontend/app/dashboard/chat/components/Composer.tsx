@@ -128,7 +128,7 @@ export function Composer(p: {
             className="w-full bg-transparent outline-none resize-none text-theme-primary placeholder:text-theme-muted text-[15px] leading-7 px-5 pt-4 pb-1 min-h-[52px] max-h-[200px]"
           />
           <div className="flex items-center gap-1.5 px-3 pb-3 pt-1 min-w-0">
-            <div className="flex items-center gap-1 min-w-[5.5rem] flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0">{p.toolbarStart}</div>
+            <div className="flex items-center gap-1 px-1 min-w-[5.5rem] flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0">{p.toolbarStart}</div>
             <input ref={fileRef} type="file" multiple hidden accept={accept} onChange={e => { u.addFiles(Array.from(e.target.files || [])); e.target.value = ""; }} />
             <button type="button" disabled={!anyAttach} onClick={() => fileRef.current?.click()} title={anyAttach ? "پیوست فایل" : "ارسال فایل در دسترس نیست"}
               className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-theme text-xs text-theme-secondary hover:text-blue-500 hover:border-blue-500/40 hover:bg-blue-500/5 disabled:opacity-40 transition-colors">
