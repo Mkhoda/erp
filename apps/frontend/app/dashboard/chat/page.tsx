@@ -494,7 +494,7 @@ function ChatPageInner() {
   // The model picker lives in the composer toolbar, as in the canvas.
   const modelSlot = (
     <>
-      {(!isRouter || providers.length > 1) && <ModelPicker providers={providers} value={selectedProvider} onChange={p => { if (!streaming) setSelectedProvider(p); }} />}
+      {(!isRouter || providers.length > 1) && <span className={isRouter ? "hidden sm:inline-flex" : "inline-flex"}><ModelPicker providers={providers} value={selectedProvider} onChange={p => { if (!streaming) setSelectedProvider(p); }} /></span>}
       {isRouter && routerModels.length > 0 && <RouterModelPicker models={routerModels} value={routerModel} onChange={id => { if (!streaming) setRouterModel(id); }} />}
       <span className="hidden sm:inline-flex"><CapBadges caps={caps} compact /></span>
     </>
