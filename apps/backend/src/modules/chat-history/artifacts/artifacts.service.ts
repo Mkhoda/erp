@@ -135,19 +135,64 @@ export class ArtifactsService {
     }));
   }
 
+  // A4 report: coloured header band with the title, section headings with an accent bar,
+  // thin separators between sections and page numbers in the footer.
   private buildPdf(title: string, spec: any): Promise<Buffer> {
     const font = findPersianFont();
-    const doc = new PDFDocument({ size: 'A4', margin: 56, info: { Title: title } });
+    const doc = new PDFDocument({ size: 'A4', margin: 50, bufferPages: true, info: { Title: title } });
     if (font) doc.font(font);
     const chunks: Buffer[] = [];
     doc.on('data', (c: Buffer) => chunks.push(c));
     const done = new Promise<Buffer>((resolve) => doc.on('end', () => resolve(Buffer.concat(chunks))));
-    doc.fontSize(20).text(fa(title), { align: 'right' }).moveDown(0.8);
+
+    const L = 50;
+    const W = doc.page.width - 100;
+    const R = L + W;
+    const H = doc.page.height;
+    const BLUE = '#1e3a8a';
+    const INK = '#1f2937';
+
+    // Header band (first page)
+    doc.rect(0, 0, doc.page.width, 92).fill(BLUE);
+    doc.fillColor('#ffffff').fontSize(20).text(fa(title), L, 26, { width: W, align: 'right', height: 36, ellipsis: true });
+    doc.fillColor(INK);
+    doc.y = 118;
+    doc.x = L;
+
     for (const s of this.sections(spec)) {
-      if (s.heading) doc.fontSize(14).text(fa(s.heading), { align: 'right' }).moveDown(0.3);
-      for (const p of s.paragraphs) doc.fontSize(11).text(fa(p), { align: 'right', lineGap: 4 }).moveDown(0.4);
-      for (const b of s.bullets) doc.fontSize(11).text(fa(`• ${b}`), { align: 'right', lineGap: 3 });
-      doc.moveDown(0.6);
+      if (s.heading) {
+        if (doc.y > H - 140) doc.addPage();
+        const y = doc.y;
+        doc.fillColor(BLUE).fontSize(14).text(fa(s.heading), L, y, { width: W, align: 'right' });
+        const endY = doc.y;
+        doc.rect(R + 6, y + 2, 4, endY - y - 4).fill('#f59e0b');
+        doc.fillColor(INK);
+        doc.moveDown(0.3);
+      }
+      for (const p of s.paragraphs) {
+        doc.fontSize(11).fillColor(INK).text(fa(p), L, doc.y, { width: W, align: 'right', lineGap: 4 });
+        doc.moveDown(0.5);
+      }
+      for (const b of s.bullets) {
+        doc.fontSize(11).fillColor(INK).text(fa(`• ${b}`), L, doc.y, { width: W, align: 'right', lineGap: 3 });
+        doc.moveDown(0.2);
+      }
+      doc.moveDown(0.5);
+      if (doc.y < H - 80) {
+        doc.moveTo(L, doc.y).lineTo(R, doc.y).lineWidth(0.5).strokeColor('#e5e7eb').stroke();
+        doc.moveDown(0.8);
+      }
+    }
+
+    // Page numbers: the footer sits inside the bottom margin, so the margin is lifted while drawing it.
+    const range = doc.bufferedPageRange();
+    for (let i = range.start; i < range.start + range.count; i++) {
+      doc.switchToPage(i);
+      const m = doc.page.margins.bottom;
+      doc.page.margins.bottom = 0;
+      doc.fillColor('#6b7280').fontSize(8)
+        .text(fa(`صفحه ${i - range.start + 1} از ${range.count}`), L, H - 34, { width: W, align: 'center', lineBreak: false });
+      doc.page.margins.bottom = m;
     }
     doc.end();
     return done;
