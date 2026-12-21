@@ -496,7 +496,7 @@ function ChatPageInner() {
     <>
       {(!isRouter || providers.length > 1) && <span className={isRouter ? "hidden sm:inline-flex" : "inline-flex"}><ModelPicker providers={providers} value={selectedProvider} onChange={p => { if (!streaming) setSelectedProvider(p); }} /></span>}
       {isRouter && routerModels.length > 0 && <RouterModelPicker models={routerModels} value={routerModel} onChange={id => { if (!streaming) setRouterModel(id); }} />}
-      <span className="hidden sm:inline-flex"><CapBadges caps={caps} compact /></span>
+      <span className="hidden xl:inline-flex"><CapBadges caps={caps} compact /></span>
     </>
   );
   return (
