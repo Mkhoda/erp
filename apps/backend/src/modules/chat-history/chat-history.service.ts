@@ -546,9 +546,14 @@ ${text.substring(0, 3000)}`,
     }
     // "auto" (or unset) lets the message pick the OmniRoute combo; a model chosen by hand is kept as is.
     // The conversation keeps "auto", so every turn is routed again.
+    // An attached image must reach a vision model when the router chooses the model.
+    const pendingIds = Array.from(new Set(body.attachmentIds || []));
+    const hasImage = pendingIds.length > 0 && (await this.prisma.conversationAttachment.count({
+      where: { id: { in: pendingIds }, userId, messageId: null, category: 'image' },
+    })) > 0;
     const provider = base.type !== 'omni' ? base
       : conv.model && conv.model !== 'auto' ? { ...base, model: conv.model }
-      : { ...base, model: pickModel(classifyTask(body.content || ''), (await this.streamSvc.routerModels(base)).keys()) };
+      : { ...base, model: pickModel(classifyTask(body.content || '', { hasImage }), (await this.streamSvc.routerModels(base)).keys()) };
     const caps = await this.streamSvc.capabilities(provider);
     const policy = await this.files.policy();
 
