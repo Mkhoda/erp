@@ -36,6 +36,7 @@ model User {
   conversations            Conversation[]
   memories                 UserMemory[]
   todos                    Todo[]
+  gameSessions             GameSession[]
   quotas                   UserQuota[]
   // ── Attendance & Workforce ──
   // Card number used to match imported device punches to this user.
@@ -1777,6 +1778,36 @@ model DailyWorkReport {
 
   @@unique([userId, gregDate])
   @@index([jYear, jMonth])
+}
+
+// One play of a timed brain game. `questions` holds the answers and is never sent to the
+// client before the session is finished; `score` etc. are filled on finish (finishedAt set).
+model GameSession {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game       String    // e.g. 'mindwarmup'
+  level      String    // 'easy' | 'medium' | 'hard'
+  questions  Json      // [{ expr: string, answer: number }]
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  timedOut   Boolean   @default(false)
+  score      Int?
+  correct    Int?
+  wrong      Int?
+  skipped    Int?
+  total      Int?
+  durationMs Int?
+
+  @@index([game, finishedAt])
+  @@index([userId, game])
+}
+
+// Singleton: editable config of all mini-games (games/games.config.ts holds the defaults).
+model GameSettings {
+  id        String   @id @default("singleton")
+  config    Json
+  updatedAt DateTime @updatedAt
 }
 
 model WorkLogSettings {

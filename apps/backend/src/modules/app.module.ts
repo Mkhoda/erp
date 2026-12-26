@@ -25,6 +25,7 @@ import { PushModule } from './push/push.module';
 import { WorkLogModule } from './work-log/work-log.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { PerformanceModule } from './performance/performance.module';
+import { GamesModule } from './games/games.module';
 import { SystemInfoModule } from './system-info/system-info.module';
 import { LoggingInterceptor } from '../common/logging.interceptor';
 
@@ -60,6 +61,7 @@ import { LoggingInterceptor } from '../common/logging.interceptor';
     WorkLogModule,
     AnalyticsModule,
     PerformanceModule,
+    GamesModule,
     SystemInfoModule,
   ],
   controllers: [ReportsController],

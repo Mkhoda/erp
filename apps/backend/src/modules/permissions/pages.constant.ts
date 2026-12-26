@@ -23,6 +23,8 @@ export const KNOWN_PAGES: { page: string; label: string; adminOnly?: boolean }[]
   { page: '/dashboard/profile',            label: 'پروفایل' },
   { page: '/dashboard/worldmonitor',       label: 'پایش جهانی' },
   { page: '/dashboard/biosecurity',        label: 'پایش امنیت زیستی' },
+  { page: '/dashboard/games',              label: 'بازی‌ها' },
+  { page: '/dashboard/games/mindwarmup',   label: 'ذهن‌گرم‌کن' },
 
   // ── ERP pages (restricted by dept + role) ──
   { page: '/dashboard/assets',             label: 'دارایی‌ها' },

@@ -14,6 +14,8 @@ const BASE_PAGES = [
   '/dashboard/work-log/my',
   '/dashboard/worldmonitor',
   '/dashboard/biosecurity',
+  '/dashboard/games',
+  '/dashboard/games/mindwarmup',
 ];
 
 @Injectable()

@@ -43,6 +43,7 @@ import {
   FolderTree,
   NotebookPen,
   Compass,
+  Gamepad2,
 } from "lucide-react";
 
 export type Role = 'ADMIN' | 'MANAGER' | 'USER' | 'EXPERT' | 'MANAGEMENT';
@@ -68,6 +69,7 @@ export const MENU: MenuItem[] = [
   // ── شخصی (همه کاربران) ───────────────────────────────────
   { id: 'attendance.my', title: 'حضور من', page: '/dashboard/attendance/my', icon: Fingerprint, section: 'شخصی' },
   { id: 'worklog.my', title: 'عملکرد من', page: '/dashboard/work-log/my', icon: ListTodo },
+  { id: 'games', title: 'بازی‌ها', page: '/dashboard/games', icon: Gamepad2 },
   { id: 'tickets.my', title: 'تیکت‌های من', page: '/dashboard/tickets/my', icon: TicketCheck },
   { id: 'ai.chat', title: 'گفتگو با AI', page: '/dashboard/chat', icon: MessageSquare },
 

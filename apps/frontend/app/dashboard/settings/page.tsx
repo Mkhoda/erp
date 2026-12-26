@@ -4,7 +4,7 @@ import {
   SlidersHorizontal, Globe, Smartphone, Database,
   Save, MessageSquare, Eye, EyeOff, AlertCircle,
   Loader2, Shield, Clock, RefreshCw, Info, Send,
-  CheckCircle, XCircle, Tag, GitCommit, Maximize2, CheckCircle2, History,
+  CheckCircle, XCircle, Tag, GitCommit, Maximize2, CheckCircle2, History, Gamepad2,
 } from "lucide-react";
 import { useToast } from "../../components/ui/Toast";
 import Modal from "../../components/ui/Modal";
@@ -520,6 +520,126 @@ function CommitDetailModal({ commit, isDeployed, onClose }: { commit: any; isDep
   );
 }
 
+// ── Games Tab (بازی‌ها: ذهن‌گرم‌کن) ───────────────────────────────────
+const GAME_OPS = ["+", "-", "×", "÷"] as const;
+const GAME_FIELDS: { key: string; label: string; min: number; max: number }[] = [
+  { key: "steps", label: "تعداد عملگر در هر سوال", min: 1, max: 4 },
+  { key: "operandMin", label: "کوچک‌ترین عدد", min: 1, max: 999 },
+  { key: "operandMax", label: "بزرگ‌ترین عدد", min: 1, max: 999 },
+  { key: "questionCount", label: "تعداد سوال", min: 1, max: 50 },
+  { key: "timeLimitSec", label: "زمان کل (ثانیه)", min: 10, max: 3600 },
+  { key: "pointsPerCorrect", label: "امتیاز هر پاسخ درست", min: 0, max: 1000 },
+  { key: "wrongPenalty", label: "کسر امتیاز هر پاسخ غلط", min: 0, max: 1000 },
+  { key: "timeBonusPerSec", label: "امتیاز هر ثانیه باقی‌مانده", min: 0, max: 100 },
+];
+
+function GamesTab() {
+  const toast = useToast();
+  const [cfg, setCfg] = React.useState<any>(null);
+  const [saving, setSaving] = React.useState(false);
+
+  async function load() {
+    try {
+      const r = await fetch(`${API}/games/settings`, { headers: ah() });
+      if (!r.ok) throw new Error();
+      setCfg(await r.json());
+    } catch { toast.error("خطا در بارگذاری تنظیمات بازی‌ها"); }
+  }
+  React.useEffect(() => { load(); }, []);
+
+  function setLevel(key: string, patch: any) {
+    setCfg((c: any) => ({ ...c, mindwarmup: { ...c.mindwarmup, levels: { ...c.mindwarmup.levels, [key]: { ...c.mindwarmup.levels[key], ...patch } } } }));
+  }
+  function toggleOp(key: string, op: string) {
+    const cur: string[] = cfg.mindwarmup.levels[key].ops;
+    const next = cur.includes(op) ? cur.filter(o => o !== op) : [...cur, op];
+    if (next.length) setLevel(key, { ops: next });
+  }
+
+  async function save() {
+    setSaving(true);
+    try {
+      const r = await fetch(`${API}/games/settings`, { method: "PATCH", headers: ah(), body: JSON.stringify(cfg) });
+      if (!r.ok) throw new Error();
+      setCfg(await r.json());
+      toast.success("تنظیمات بازی‌ها ذخیره شد");
+    } catch { toast.error("خطا در ذخیره"); }
+    finally { setSaving(false); }
+  }
+
+  if (!cfg) return <div className="flex items-center justify-center py-12 text-theme-muted"><RefreshCw className="w-5 h-5 animate-spin" /></div>;
+
+  const levels = Object.keys(cfg.mindwarmup.levels);
+  const Toggle = ({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label: string }) => (
+    <label className="flex items-center justify-between gap-3 text-sm text-theme-primary cursor-pointer">
+      {label}
+      <input type="checkbox" checked={value} onChange={e => onChange(e.target.checked)} className="w-4 h-4" />
+    </label>
+  );
+
+  return (
+    <div className="space-y-5">
+      <div className="border border-theme rounded-xl p-5 space-y-4">
+        <h3 className="text-sm font-semibold text-theme-primary pb-2 border-b border-theme">کلی</h3>
+        <Toggle label="فعال بودن بخش بازی‌ها" value={cfg.enabled} onChange={v => setCfg({ ...cfg, enabled: v })} />
+        <Toggle label="نمایش یادآور «ذهنت رو گرم کن» در اولین ورود هر روز" value={cfg.dailyPrompt} onChange={v => setCfg({ ...cfg, dailyPrompt: v })} />
+        <Toggle label="فعال بودن ذهن‌گرم‌کن" value={cfg.mindwarmup.enabled} onChange={v => setCfg({ ...cfg, mindwarmup: { ...cfg.mindwarmup, enabled: v } })} />
+      </div>
+
+      <div className="border border-theme rounded-xl p-5 space-y-4 overflow-x-auto">
+        <h3 className="text-sm font-semibold text-theme-primary pb-2 border-b border-theme">ذهن‌گرم‌کن — سطوح</h3>
+        <table className="w-full text-sm">
+          <thead className="text-theme-muted text-xs">
+            <tr>
+              <th className="text-right py-2">تنظیم</th>
+              {levels.map(k => <th key={k} className="text-right">{cfg.mindwarmup.levels[k].label}</th>)}
+            </tr>
+          </thead>
+          <tbody className="align-top">
+            <tr className="border-t border-theme">
+              <td className="py-2 text-theme-primary">سطح فعال</td>
+              {levels.map(k => (
+                <td key={k}><input type="checkbox" checked={cfg.mindwarmup.levels[k].enabled}
+                  onChange={e => setLevel(k, { enabled: e.target.checked })} className="w-4 h-4" /></td>
+              ))}
+            </tr>
+            <tr className="border-t border-theme">
+              <td className="py-2 text-theme-primary">عملگرها</td>
+              {levels.map(k => (
+                <td key={k} className="space-y-1">
+                  {GAME_OPS.map(op => (
+                    <label key={op} className="flex items-center gap-2 text-xs">
+                      <input type="checkbox" checked={cfg.mindwarmup.levels[k].ops.includes(op)} onChange={() => toggleOp(k, op)} />
+                      <span dir="ltr" className="font-mono">{op}</span>
+                    </label>
+                  ))}
+                </td>
+              ))}
+            </tr>
+            {GAME_FIELDS.map(f => (
+              <tr key={f.key} className="border-t border-theme">
+                <td className="py-2 text-theme-primary">{f.label}</td>
+                {levels.map(k => (
+                  <td key={k}>
+                    <input type="number" min={f.min} max={f.max} value={cfg.mindwarmup.levels[k][f.key]}
+                      onChange={e => setLevel(k, { [f.key]: Number(e.target.value) })}
+                      className="input-theme w-20 text-center" dir="ltr" />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="text-xs text-theme-muted">امتیاز نهایی = درست × امتیاز هر پاسخ − غلط × کسر − (ثانیه باقی‌مانده × امتیاز هر ثانیه). اگر زمان تمام شود امتیاز صفر است.</p>
+      </div>
+
+      <button onClick={save} disabled={saving} className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm disabled:opacity-50">
+        {saving ? <><RefreshCw className="w-4 h-4 animate-spin" />در حال ذخیره...</> : <><Save className="w-4 h-4" />ذخیره تنظیمات</>}
+      </button>
+    </div>
+  );
+}
+
 // ── Main Page ─────────────────────────────────────────────────────────
 export default function SettingsPage() {
   React.useEffect(() => { document.title = pageTitle("تنظیمات سامانه"); }, []);
@@ -529,6 +649,7 @@ export default function SettingsPage() {
     { id: "bale",      label: "پیامک OTP",     icon: MessageSquare },
     { id: "security",  label: "امنیت",          icon: Shield },
     { id: "messaging", label: "پیام‌رسانی",     icon: MessageSquare },
+    { id: "games",     label: "بازی‌ها",        icon: Gamepad2 },
     { id: "general",   label: "عمومی",          icon: Globe },
     { id: "database",  label: "پایگاه داده",    icon: Database },
     { id: "version",   label: "نسخه",           icon: Tag },
@@ -562,6 +683,7 @@ export default function SettingsPage() {
           {tab === "bale"      && <BaleTab />}
           {tab === "security"  && <SecurityTab />}
           {tab === "messaging" && <MessagingTab />}
+          {tab === "games" && <GamesTab />}
 
           {tab === "general" && <GeneralTab />}
           {tab === "version" && <VersionTab />}

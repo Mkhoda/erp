@@ -19,6 +19,7 @@ import { kickToLogin } from "../../lib/session";
 import CommandPalette from "../components/CommandPalette";
 import { MessagingProvider, useMessagingOptional } from "../../lib/messaging";
 import ChatWidget from "../components/messaging/ChatWidget";
+import DailyWarmupPrompt from "../components/games/DailyWarmupPrompt";
 import AnnouncementCenter from "../components/announcements/AnnouncementCenter";
 import type { Role } from "../../lib/menu";
 import { getSystemName, refreshSystemName } from "../../lib/branding";
@@ -502,6 +503,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <div className="page-enter">{children}</div>
             )}
             <ChatWidget />
+            <DailyWarmupPrompt />
           </>
         </main>
 
