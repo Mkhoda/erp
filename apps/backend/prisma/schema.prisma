@@ -761,6 +761,8 @@ model AttendanceDay {
   leaveMinutes           Int              @default(0) // approved annual leave for the day (hourly or full)
   sickLeaveMinutes       Int              @default(0) // approved sick leave for the day (hourly or full) — separate balance pool from leaveMinutes
   autoConvertedLeave     Boolean          @default(false) // leaveMinutes/status here came from automatic deficit→hourly or absence→daily conversion, not an approved request
+  hourlyLeaveFrom        DateTime? // approved hourly leave window (start) — shown in daily work; never replaces the punches
+  hourlyLeaveTo          DateTime? // approved hourly leave window (end)
   remoteMinutes          Int              @default(0) // دورکاری: a REMOTE_WORK day counts as the group's dailyMinutes
   remoteOvertimeMinutes  Int              @default(0) // remoteMinutes × WorkSchedule.remoteOtPercent — reported on its own, never added to overtimeMinutes
   status                 AttendanceStatus
@@ -786,6 +788,8 @@ model AttendanceOverride {
   clearCheckOut Boolean           @default(false) // explicitly wipe the check-out punch for the day
   forceStatus   AttendanceStatus?
   leaveMinutes  Int? // hourly-leave minutes granted for the day
+  leaveFrom     DateTime? // hourly-leave window start (absolute instant); punches are NOT replaced by it
+  leaveTo       DateTime? // hourly-leave window end
   isSickLeave   Boolean           @default(false) // this leave (full-day forceStatus=SICK_LEAVE, or hourly leaveMinutes) draws from the sick-leave balance instead of annual
   attachment    String? // copied from the approved AttendanceRequest (e.g. doctor's note for sick leave) so records/day-detail can show it without joining back to the request
   reason        String

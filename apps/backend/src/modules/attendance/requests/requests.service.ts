@@ -21,6 +21,11 @@ function buildInstant(dateStr: string, hhmm?: string | null): Date | null {
   return new Date(base.getTime() + (+m[1] * 60 + +m[2] - TEHRAN_OFFSET_MIN) * 60_000);
 }
 
+// Hourly leave (ساعتی): leave minutes with no full-day status. Its from/to times are a leave window.
+function isHourlyLeave(r: { leaveMinutes?: number | null; targetStatus?: string | null; clearCheckIn?: boolean; clearCheckOut?: boolean }) {
+  return !!r.leaveMinutes && !r.targetStatus && !r.clearCheckIn && !r.clearCheckOut;
+}
+
 @Injectable()
 export class RequestsService {
   constructor(
@@ -180,14 +185,19 @@ export class RequestsService {
     }
     if (decision === 'APPROVE') {
       await this.assertSickCapacity(req, force);
+      // Hourly leave: the entry/exit times the employee typed are the leave WINDOW, not the day's punches.
+      // They are stored as leaveFrom/leaveTo and the leave minutes are granted; the real punches stay.
+      const hourly = isHourlyLeave(req);
       await this.prisma.attendanceOverride.create({
         data: {
           userId: req.userId,
           gregDate: req.gregDate,
-          newCheckIn: req.requestedIn,
-          newCheckOut: req.requestedOut,
-          clearCheckIn: req.clearCheckIn,
-          clearCheckOut: req.clearCheckOut,
+          newCheckIn: hourly ? null : req.requestedIn,
+          newCheckOut: hourly ? null : req.requestedOut,
+          clearCheckIn: hourly ? false : req.clearCheckIn,
+          clearCheckOut: hourly ? false : req.clearCheckOut,
+          leaveFrom: hourly ? req.requestedIn : null,
+          leaveTo: hourly ? req.requestedOut : null,
           forceStatus: req.targetStatus,
           leaveMinutes: req.leaveMinutes,
           isSickLeave: req.isSickLeave,

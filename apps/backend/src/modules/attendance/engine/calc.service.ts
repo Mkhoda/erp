@@ -615,8 +615,13 @@ export class CalcService {
     if (isRemoteStatus) { delayMinutes = 0; earlyLeaveMinutes = 0; }
     const remoteOvertimeMinutes = Math.round(remoteMinutes * Math.min(100, Math.max(0, sched.remoteOtPercent)) / 100);
 
+    // Hourly leave window (from an approved hourly request): shown on the day, never used as punches.
+    const hourlyLeaveFrom = grantedLeave > 0 ? override?.leaveFrom ?? null : null;
+    const hourlyLeaveTo = grantedLeave > 0 ? override?.leaveTo ?? null : null;
+
     return {
       jYear, jMonth, jDay,
+      hourlyLeaveFrom, hourlyLeaveTo,
       firstCheckIn: firstIn, lastCheckOut: lastOut, remoteMinutes, remoteOvertimeMinutes,
       workedMinutes, overtimeMinutes, holidayOvertimeMinutes,
       delayMinutes, earlyLeaveMinutes, deficitMinutes, nightMinutes, leaveMinutes, sickLeaveMinutes,

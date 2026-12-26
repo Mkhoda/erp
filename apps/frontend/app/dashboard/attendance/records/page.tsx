@@ -509,7 +509,10 @@ export default function AttendanceRecordsPage() {
                     <td className="px-2 text-amber-600" dir="ltr">{r.delayMinutes ? fmtMin(r.delayMinutes) : "—"}</td>
                     <td className="px-2 text-yellow-600" dir="ltr">{r.earlyLeaveMinutes ? fmtMin(r.earlyLeaveMinutes) : "—"}</td>
                     <td className="px-2 text-orange-600 font-medium" dir="ltr">{r.deficitMinutes ? fmtMin(r.deficitMinutes) : "—"}</td>
-                    <td className="px-2 text-blue-600" dir="ltr">{r.leaveMinutes ? fmtMin(r.leaveMinutes) : "—"}</td>
+                    <td className="px-2 text-blue-600" dir="ltr">
+                      {r.leaveMinutes ? fmtMin(r.leaveMinutes) : "—"}
+                      {r.hourlyLeaveFrom && r.hourlyLeaveTo && <div className="text-[10px] text-blue-500/80" title="بازه مرخصی ساعتی تاییدشده (جایگزین ورود و خروج نیست)">{faTime(r.hourlyLeaveFrom)}–{faTime(r.hourlyLeaveTo)}</div>}
+                    </td>
                     <td className="px-2 text-violet-600" dir="ltr">{r.overtimeMinutes ? fmtMin(r.overtimeMinutes) : "—"}</td>
                     <td className="px-2 text-rose-600" dir="ltr">{r.holidayOvertimeMinutes ? fmtMin(r.holidayOvertimeMinutes) : "—"}</td>
                     <td className="px-2"><span className={`inline-block text-xs px-2 py-0.5 rounded-full ${STATUS_CLS[liveStatus(r)] || "bg-theme-secondary"}`}>{STATUS_FA[liveStatus(r)] || r.status}</span></td>

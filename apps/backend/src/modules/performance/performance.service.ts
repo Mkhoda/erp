@@ -124,7 +124,7 @@ export class PerformanceService {
       this.workLog.adminDays({ role: 'ADMIN' }, { from: isoDate(start), to: isoDate(to) }, MAX_REPORT_DAYS),
       this.prisma.attendanceDay.findMany({
         where: { userId: { in: ids }, gregDate: range },
-        select: { userId: true, gregDate: true, status: true, delayMinutes: true, earlyLeaveMinutes: true, workedMinutes: true, overtimeMinutes: true, holidayOvertimeMinutes: true, deficitMinutes: true, leaveMinutes: true, sickLeaveMinutes: true },
+        select: { userId: true, gregDate: true, status: true, delayMinutes: true, earlyLeaveMinutes: true, workedMinutes: true, overtimeMinutes: true, holidayOvertimeMinutes: true, deficitMinutes: true, leaveMinutes: true, sickLeaveMinutes: true, autoConvertedLeave: true },
       }),
       this.prisma.workTaskEntry.groupBy({ by: ['userId'], where: { userId: { in: ids }, gregDate: { gte: wlFrom, lte: to } }, _sum: { minutes: true } }),
       this.prisma.ticket.findMany({
@@ -185,6 +185,8 @@ export class PerformanceService {
       const present = ds.filter((d) => PRESENT.has(d.status));
       const workingDays = ds.filter((d) => !NON_WORKING.has(d.status)).length;
       const absent = ds.filter((d) => d.status === 'ABSENT').length;
+      // Leave the system granted by itself (absence/deficit turned into leave) that the person never requested.
+      const autoLeave = ds.filter((d) => d.autoConvertedLeave && d.status === 'LEAVE').length;
       // Leave taken, in days: whole days by status, partial days by hourly leave (sick leave may count less).
       const sickShare = (P('attendance').sick ?? 100) / 100, dayMin = P('attendance').dayMinutes || 480;
       const leaveDays = ds.filter((d) => !NON_WORKING.has(d.status)).reduce((s, d) => {
@@ -261,6 +263,7 @@ export class PerformanceService {
         lowCoverage: () => unit('lowCoverage', lowCov, `${fa(lowCov)} روز`),
         overdueTask: () => unit('overdueTask', openTasks, `${fa(openTasks)} وظیفه‌ی معوق`),
         absence: () => unit('absence', absent, `${fa(absent)} روز`),
+        autoLeaveNoRequest: () => unit('autoLeaveNoRequest', autoLeave, `${fa(autoLeave)} روز مرخصی که سامانه داده و درخواست برایش ثبت نشده`),
         delayHours: () => unit('delayHours', hourly ? 0 : free('delayHours', delay) / 60, hourly ? 'کارمند ساعتی: محاسبه نمی‌شود' : `${hm(delay)} تاخیر (سهمیه‌ی مجاز ${fa(P('delayHours').free ?? 0)} دقیقه)`),
         earlyLeaveHours: () => unit('earlyLeaveHours', hourly ? 0 : free('earlyLeaveHours', early) / 60, hourly ? 'کارمند ساعتی: محاسبه نمی‌شود' : `${hm(early)} تعجیل (سهمیه‌ی مجاز ${fa(P('earlyLeaveHours').free ?? 0)} دقیقه)`),
         deficitHours: () => unit('deficitHours', hourly ? 0 : deficit / 60, hm(hourly ? 0 : deficit)),
