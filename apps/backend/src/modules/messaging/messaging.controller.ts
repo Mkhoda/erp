@@ -3,9 +3,7 @@ import {
   Req, UseGuards, UseInterceptors, UploadedFile,
   ForbiddenException, BadRequestException,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { extname } from 'path';
+import { ChatUploadInterceptor } from './chat-upload.interceptor';
 import { JwtAuthGuard } from '../auth/jwt.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -83,18 +81,8 @@ export class MessagingController {
   }
 
   @Post('conversations/:id/upload')
-  @UseInterceptors(
-    FileInterceptor('file', {
-      storage: diskStorage({
-        destination: './uploads/chat',
-        filename: (_, file, cb) => {
-          const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-          cb(null, `${unique}${extname(file.originalname)}`);
-        },
-      }),
-      limits: { fileSize: 50 * 1024 * 1024 },
-    }),
-  )
+  // Size limit comes from ChatSettings.maxFileSizeMb (read per request), see chat-upload.interceptor.ts
+  @UseInterceptors(ChatUploadInterceptor)
   async uploadFile(
     @Req() req: any,
     @Param('id') convId: string,

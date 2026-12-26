@@ -1247,7 +1247,7 @@ model SystemSettings {
 
 model ChatSettings {
   id                     String   @id @default("singleton")
-  maxFileSizeMb          Int      @default(10)
+  maxFileSizeMb          Int      @default(100)
   allowedExtensions      String[] @default(["jpg", "jpeg", "png", "gif", "pdf", "doc", "docx", "xls", "xlsx", "zip", "mp4", "mp3"])
   messageEditWindowSec   Int      @default(300)
   messageDeleteWindowSec Int      @default(300)

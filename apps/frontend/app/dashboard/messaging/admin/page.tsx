@@ -24,7 +24,7 @@ export default function MessagingAdminPage() {
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
   const [form, setForm] = React.useState({
-    maxFileSizeMb: "10",
+    maxFileSizeMb: "100",
     messageEditWindowSec: "300",
     messageDeleteWindowSec: "300",
     retentionDays: "0",
@@ -58,7 +58,7 @@ export default function MessagingAdminPage() {
     setSaving(true);
     try {
       const body = {
-        maxFileSizeMb: parseInt(form.maxFileSizeMb) || 10,
+        maxFileSizeMb: parseInt(form.maxFileSizeMb) || 100,
         messageEditWindowSec: parseInt(form.messageEditWindowSec) || 300,
         messageDeleteWindowSec: parseInt(form.messageDeleteWindowSec) || 300,
         retentionDays: parseInt(form.retentionDays) || 0,

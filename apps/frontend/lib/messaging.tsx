@@ -563,8 +563,7 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
       xhr.send(fd);
     });
     if (status < 200 || status >= 300) {
-      // Show the real reason: 413 = over the upload limit, otherwise the server's own message when it has one.
-      if (status === 413) throw new Error("حجم فایل بیش از حد مجاز است (حداکثر ۵۰ مگابایت)");
+      // Show the server's own Persian reason (e.g. the admin-set size limit).
       let detail = "";
       try { const j = JSON.parse(body); detail = typeof j?.message === "string" ? j.message : Array.isArray(j?.message) ? j.message.join("، ") : ""; } catch {}
       throw new Error(detail && /[\u0600-\u06FF]/.test(detail) ? detail : `آپلود فایل ناموفق بود (کد ${status})`);

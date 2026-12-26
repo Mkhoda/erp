@@ -266,7 +266,7 @@ function MessagingTab() {
   const toast = useToast();
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
-  const [form, setForm] = React.useState({ maxFileSizeMb: "10", messageEditWindowSec: "300", messageDeleteWindowSec: "300", retentionDays: "0", allowedExtensions: "jpg,jpeg,png,gif,pdf,doc,docx,xls,xlsx,zip,mp4,mp3" });
+  const [form, setForm] = React.useState({ maxFileSizeMb: "100", messageEditWindowSec: "300", messageDeleteWindowSec: "300", retentionDays: "0", allowedExtensions: "jpg,jpeg,png,gif,pdf,doc,docx,xls,xlsx,zip,mp4,mp3" });
 
   async function load() {
     setLoading(true);
@@ -284,7 +284,7 @@ function MessagingTab() {
   async function save() {
     setSaving(true);
     try {
-      const body = { maxFileSizeMb: parseInt(form.maxFileSizeMb) || 10, messageEditWindowSec: parseInt(form.messageEditWindowSec) || 300, messageDeleteWindowSec: parseInt(form.messageDeleteWindowSec) || 300, retentionDays: parseInt(form.retentionDays) || 0, allowedExtensions: form.allowedExtensions.split(",").map(e => e.trim().replace(/^\./, "")).filter(Boolean) };
+      const body = { maxFileSizeMb: parseInt(form.maxFileSizeMb) || 100, messageEditWindowSec: parseInt(form.messageEditWindowSec) || 300, messageDeleteWindowSec: parseInt(form.messageDeleteWindowSec) || 300, retentionDays: parseInt(form.retentionDays) || 0, allowedExtensions: form.allowedExtensions.split(",").map(e => e.trim().replace(/^\./, "")).filter(Boolean) };
       const r = await fetch(`${API}/messaging/settings`, { method: "PATCH", headers: ah(), body: JSON.stringify(body) });
       if (!r.ok) throw new Error();
       toast.success("تنظیمات پیام‌رسانی ذخیره شد");
