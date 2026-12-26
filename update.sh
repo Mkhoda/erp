@@ -43,10 +43,13 @@ declare -a STEP_TIMES=()
 _STEP_NAME=""
 _STEP_START=0
 
-step_start() { _STEP_NAME="$1"; _STEP_START=$(date +%s); info "$1..."; }
+# @@STEP_* lines are machine-readable markers: the admin "run update now" screen in the
+# web app parses them (apps/backend/src/modules/system-info) to draw the progress bar.
+step_start() { _STEP_NAME="$1"; _STEP_START=$(date +%s); echo "@@STEP_START|$1"; info "$1..."; }
 step_done()  {
   local t=$(( $(date +%s) - _STEP_START ))
   STEP_LABELS+=("$_STEP_NAME"); STEP_STATUS+=("ok");   STEP_TIMES+=("${t}s")
+  echo "@@STEP_DONE|$_STEP_NAME"
   ok "$_STEP_NAME (${t}s)"
 }
 step_skip()  {
@@ -55,6 +58,7 @@ step_skip()  {
 step_fail()  {
   local t=$(( $(date +%s) - _STEP_START ))
   STEP_LABELS+=("$_STEP_NAME"); STEP_STATUS+=("fail"); STEP_TIMES+=("${t}s")
+  echo "@@STEP_FAIL|$_STEP_NAME"
   err "$_STEP_NAME failed"
 }
 

@@ -4,9 +4,11 @@ import {
   SlidersHorizontal, Globe, Smartphone, Database,
   Save, MessageSquare, Eye, EyeOff, AlertCircle,
   Loader2, Shield, Clock, RefreshCw, Info, Send,
-  CheckCircle, XCircle, Tag, GitCommit, Maximize2, CheckCircle2, History, Gamepad2,
+  CheckCircle, XCircle, Tag, GitCommit, Maximize2, CheckCircle2, History, Gamepad2, Rocket,
 } from "lucide-react";
 import { useToast } from "../../components/ui/Toast";
+import { useConfirm } from "../../components/ui/ConfirmDialog";
+import { readError } from "../../../lib/http";
 import Modal from "../../components/ui/Modal";
 import { DEFAULT_SYSTEM_NAME, pageTitle, refreshSystemName } from "../../../lib/branding";
 
@@ -400,6 +402,122 @@ function GeneralTab() {
 
 const faDate = (iso: string) => iso ? new Date(iso).toLocaleDateString("fa-IR", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
 
+// ── Run update now (progress from update.sh markers) ──────────────────
+function UpdateRunPanel() {
+  const toast = useToast();
+  const { confirm, Dialog: ConfirmDlg } = useConfirm();
+  const [st, setSt] = React.useState<any>(null);
+  const [starting, setStarting] = React.useState(false);
+  const [unreachable, setUnreachable] = React.useState(false);
+  const logRef = React.useRef<HTMLPreElement>(null);
+
+  const load = React.useCallback(async () => {
+    try {
+      const r = await fetch(`${API}/system-info/update/status`, { headers: ah() });
+      if (!r.ok) throw new Error();
+      setSt(await r.json());
+      setUnreachable(false);
+    } catch {
+      // The backend restarts itself during the update; keep polling.
+      setUnreachable(true);
+    }
+  }, []);
+
+  React.useEffect(() => { load(); }, [load]);
+
+  const running = st?.state === "running";
+  React.useEffect(() => {
+    if (!running) return;
+    const t = setInterval(load, 2000);
+    return () => clearInterval(t);
+  }, [running, load]);
+
+  React.useEffect(() => {
+    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
+  }, [st?.log]);
+
+  async function start() {
+    const ok = await confirm(
+      "اجرای آپدیت الان",
+      "آخرین کد شاخه main گرفته، نصب، بیلد و اعمال مهاجرت دیتابیس انجام و سرویس‌ها ری‌استارت می‌شوند. در این مدت سامانه چند دقیقه کند یا در دسترس نیست. ادامه می‌دهید؟",
+      "warning",
+    );
+    if (!ok) return;
+    setStarting(true);
+    try {
+      const r = await fetch(`${API}/system-info/update/run`, { method: "POST", headers: ah() });
+      if (!r.ok) { toast.error(await readError(r, "شروع آپدیت ناموفق بود")); return; }
+      toast.success("آپدیت شروع شد");
+      load();
+    } catch {
+      toast.error("شروع آپدیت ناموفق بود");
+    } finally { setStarting(false); }
+  }
+
+  const stateLabel: Record<string, { text: string; cls: string }> = {
+    idle: { text: "آماده", cls: "bg-theme-secondary text-theme-secondary" },
+    running: { text: "در حال اجرا", cls: "bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300" },
+    success: { text: "موفق", cls: "bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300" },
+    failed: { text: "ناموفق", cls: "bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-300" },
+    stale: { text: "متوقف‌شده (بدون پایان)", cls: "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300" },
+  };
+  const meta = stateLabel[st?.state ?? "idle"];
+
+  return (
+    <div className="rounded-xl border border-theme p-4 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold text-theme-primary flex items-center gap-2"><Rocket className="w-4 h-4 text-theme-muted" /> اجرای آپدیت الان</p>
+          <p className="text-xs text-theme-muted mt-0.5">همان کاری که آپدیت خودکار انجام می‌دهد، همین حالا و با نمایش پیشرفت</p>
+        </div>
+        <button onClick={start} disabled={running || starting}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium disabled:opacity-50">
+          {running || starting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Rocket className="w-4 h-4" />}
+          {running ? "در حال اجرا..." : "اجرای آپدیت الان"}
+        </button>
+      </div>
+
+      {unreachable && (
+        <div className="text-xs p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300">
+          ارتباط با سرور قطع است؛ احتمالاً سرویس در حال ری‌استارت است. تا برگشتن خودکار صبر کنید.
+        </div>
+      )}
+
+      {st && st.state !== "idle" && (
+        <>
+          <div className="flex items-center justify-between text-sm">
+            <span className={`px-2 py-0.5 rounded-md text-xs font-medium ${meta.cls}`}>{meta.text}</span>
+            <span className="font-mono text-theme-primary" dir="ltr">{st.percent}%</span>
+          </div>
+          <div className="h-2.5 rounded-full bg-theme-secondary overflow-hidden" role="progressbar" aria-valuenow={st.percent} aria-valuemin={0} aria-valuemax={100}>
+            <div className={`h-full transition-all duration-500 ${st.state === "failed" || st.state === "stale" ? "bg-red-500" : "bg-gradient-to-r from-blue-500 to-indigo-500"}`}
+              style={{ width: `${st.percent}%` }} />
+          </div>
+
+          <ol className="space-y-1.5 text-sm">
+            {st.steps.map((s: any, i: number) => (
+              <li key={`${s.name}-${i}`} className="flex items-center gap-2">
+                {s.status === "running" && <Loader2 className="w-4 h-4 animate-spin text-blue-500" />}
+                {s.status === "ok" && <CheckCircle2 className="w-4 h-4 text-green-600" />}
+                {s.status === "fail" && <XCircle className="w-4 h-4 text-red-600" />}
+                <span className="text-theme-primary">{s.name}</span>
+                <span className="text-[11px] text-theme-muted">
+                  {s.status === "running" ? "در حال اجرا" : s.status === "ok" ? "انجام شد" : "خطا"}
+                </span>
+              </li>
+            ))}
+          </ol>
+
+          <pre ref={logRef} dir="ltr" className="max-h-72 overflow-auto whitespace-pre-wrap break-all text-xs font-mono bg-slate-950 text-slate-100 p-3 rounded-lg">
+            {(st.log ?? []).join("\n") || "—"}
+          </pre>
+        </>
+      )}
+      {ConfirmDlg}
+    </div>
+  );
+}
+
 // ── Version Tab ───────────────────────────────────────────────────────
 function VersionTab() {
   const [info, setInfo] = React.useState<any>(null);
@@ -426,6 +544,7 @@ function VersionTab() {
 
   return (
     <div className="space-y-5">
+      <UpdateRunPanel />
       {info && (
         <div className="rounded-xl border border-theme p-4 flex flex-wrap items-center gap-x-6 gap-y-3">
           <div>
@@ -656,7 +775,7 @@ export default function SettingsPage() {
   ];
 
   return (
-    <div className="space-y-6 max-w-3xl" dir="rtl">
+    <div className="space-y-6 w-full" dir="rtl">
       <div className="card-theme card-theme-body flex items-center gap-3">
         <div className="bg-gradient-to-r from-purple-500 to-pink-500 p-2 rounded-lg">
           <SlidersHorizontal className="w-5 h-5 text-white" />

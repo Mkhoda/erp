@@ -279,3 +279,6 @@ docker-compose.override.yml
 # Left by update.sh when a deploy's migrations failed (auto-update retries while present)
 .deploy-failed
 private-uploads/
+
+# written by the admin "run update" screen (system-info/update-run); must stay ignored or update.sh stashes it mid-run
+.update-run.log
