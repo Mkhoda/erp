@@ -360,7 +360,7 @@ export class AnalyticsDetailsService {
     return {
       userId, name: nameOf(wl.user), department: wl.user?.department?.name ?? null, date: wl.date, today: isoDate(workDateOf(new Date())), attendance: a, punches: wl.punches, loggedMinutes: wl.loggedMinutes, state: wl.state, required: wl.required, lateWaived: wl.lateWaived, beforeStart: wl.beforeStart,
       entries: wl.entries.map((e) => ({ id: e.id, task: e.task.title, category: e.task.category?.name ?? null, color: e.task.category?.color ?? null, minutes: e.minutes, note: e.note, isLate: e.isLate, lateDays: e.lateDays })),
-      report: wl.report && { submittedAt: wl.report.submittedAt, editedAt: wl.report.editedAt, isLate: wl.report.isLate, lateDays: wl.report.lateDays, content: viewer.role === 'ADMIN' ? wl.report.content : null },
+      report: wl.report && { submittedAt: wl.report.submittedAt, isLate: wl.report.isLate, lateDays: wl.report.lateDays, content: viewer.role === 'ADMIN' ? wl.report.content : null },
       overrides: overrides.map((o) => ({ id: o.id, newCheckIn: o.newCheckIn, newCheckOut: o.newCheckOut, clearCheckIn: o.clearCheckIn, clearCheckOut: o.clearCheckOut, forceStatus: o.forceStatus, leaveMinutes: o.leaveMinutes, reason: o.reason, by: nameOf(o.createdBy), createdAt: o.createdAt })),
       requests, ticketEvents: tickets,
     };

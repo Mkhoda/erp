@@ -1785,7 +1785,22 @@ model WorkLogSettings {
   capByAttendance         Boolean   @default(true) // block logging more time than the day's attendance shows
   startDate               DateTime? // first work date of the work log: earlier days are never required, writable or counted (null = no limit)
   requireOnNonWorkingDays Boolean   @default(false) // also require a report on weekends/holidays nobody worked
+  pastMonthsWritable      Int       @default(0) // previous Jalali months a user may still ADD time/report for (never edit); 0 = current month only
   updatedAt               DateTime  @updatedAt
+}
+
+// Internal trail of admin changes to a user's work-log data. Never sent to the user or shown
+// in reports; admins can read it through /work-log/admin/audit.
+model WorkLogAdminAudit {
+  id           String   @id @default(cuid())
+  actorId      String
+  targetUserId String
+  gregDate     DateTime
+  action       String   // ENTRY_CREATE | ENTRY_UPDATE | ENTRY_DELETE | REPORT_SAVE
+  detail       String?  // JSON: what changed
+  createdAt    DateTime @default(now())
+
+  @@index([targetUserId, gregDate])
 }
 
 // Per-person page grant, in addition to department/role PagePermission rows. Grants

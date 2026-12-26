@@ -149,6 +149,8 @@ export default function MyWorkLogPage() {
 
   const b = board;
   const editable = !!b?.editable;
+  // Adding is allowed on past months (if the setting allows it); changing rows that already exist is not.
+  const editableExisting = !!b?.editableExisting;
   const cap = b?.capacity;
   const remaining = cap?.allowed == null ? null : Math.max(0, cap.allowed - cap.used);
 
@@ -363,7 +365,7 @@ export default function MyWorkLogPage() {
                               {e.isLate && <span className="text-[11px] text-amber-600">ثبت با تأخیر ({faNum(e.lateDays)} روز)</span>}
                             </div>
                             <span className="font-medium text-theme-primary" dir="ltr">{fmtMin(e.minutes)}</span>
-                            {editable && (
+                            {editableExisting && (
                               <button onClick={() => setEditEntry({ id: e.id, h: String(Math.floor(e.minutes / 60)), m: String(e.minutes % 60), note: e.note || "" })} className="p-1 rounded text-theme-muted hover:text-blue-600"><Pencil className="w-3.5 h-3.5" /></button>
                             )}
                             {b.canDelete && <button onClick={() => removeEntry(e.id)} className="p-1 rounded text-theme-muted hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>}
@@ -386,10 +388,10 @@ export default function MyWorkLogPage() {
                     </span>
                   )}
                 </div>
-                <textarea rows={7} value={report} onChange={e => setReport(e.target.value)} disabled={!editable}
+                <textarea rows={7} value={report} onChange={e => setReport(e.target.value)} disabled={!(b.report ? editableExisting : editable)}
                   placeholder={editable ? "امروز چه کارهایی انجام دادید؟ (الزامی برای هر روز)" : "گزارشی ثبت نشده"}
                   className="input-theme text-sm resize-y disabled:opacity-70" />
-                {editable && (
+                {(b.report ? editableExisting : editable) && (
                   <div className="flex justify-end">
                     <button onClick={saveReport} disabled={savingReport} className="btn-theme-primary text-sm flex items-center gap-1 disabled:opacity-50">
                       {savingReport ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} {b.report ? "ذخیره تغییرات" : "ثبت گزارش"}

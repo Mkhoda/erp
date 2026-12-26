@@ -74,7 +74,15 @@ export class AdminWorkLogController {
   updateEntry(@Req() req: any, @Param('id') id: string, @Body() body: any) { return this.service.adminUpdateEntry(req.user, id, body); }
   @Delete('entries/:id')
   @Roles('ADMIN')
-  removeEntry(@Param('id') id: string) { return this.service.adminRemoveEntry(id); }
+  removeEntry(@Req() req: any, @Param('id') id: string) { return this.service.adminRemoveEntry(req.user, id); }
+  // A user's daily report for any past day, written or changed by an admin (no visible mark).
+  @Put('report')
+  @Roles('ADMIN')
+  saveReport(@Req() req: any, @Body() body: any) { return this.service.adminSaveReport(req.user, body); }
+  // Internal trail of admin writes for one user-day. Admins only, never shown to the user.
+  @Get('audit')
+  @Roles('ADMIN')
+  audit(@Req() req: any, @Query('userId') userId: string, @Query('date') date: string) { return this.service.adminAudit(req.user, userId, date); }
   @Post('late-waivers')
   @Roles('ADMIN')
   lateWaivers(@Req() req: any, @Body() body: any) { return this.service.setLateWaivers(req.user, body); }

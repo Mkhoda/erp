@@ -343,6 +343,21 @@ function DayDetail({ d, h, onChanged }: { d: any; h: any; onChanged: () => Promi
   // Admin time entry: form.id set = editing that entry, otherwise adding a new one.
   const [form, setForm] = React.useState<{ id?: string; taskId: string; h: string; m: string; note: string } | null>(null);
   const [saving, setSaving] = React.useState(false);
+  // Admin report editor: null = not editing; otherwise the draft text.
+  const [repDraft, setRepDraft] = React.useState<string | null>(null);
+  const targetUserId: string | undefined = d.row?.userId ?? d.user?.id;
+
+  async function saveReport() {
+    if (repDraft == null || !targetUserId) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`${API}/work-log/admin/report`, { method: "PUT", headers: h, body: JSON.stringify({ userId: targetUserId, date: d.date, content: repDraft }) });
+      if (!res.ok) { toast.error(await readError(res, "ذخیره گزارش ناموفق بود")); return; }
+      toast.success("گزارش ذخیره شد");
+      setRepDraft(null);
+      await onChanged();
+    } finally { setSaving(false); }
+  }
   const taskOptions = ((d.tasks || []) as any[]).map(t => ({ id: t.id, name: t.category?.name ? `${t.title} — ${t.category.name}` : t.title }));
   // The edited entry's own task may be archived and missing from the list.
   const editedTask = form?.id ? d.entries.find((e: any) => e.id === form.id)?.task : null;
@@ -421,7 +436,7 @@ function DayDetail({ d, h, onChanged }: { d: any; h: any; onChanged: () => Promi
                   <td className="text-theme-muted"><span className="inline-block w-2 h-2 rounded-full ml-1" style={{ background: e.task.category?.color || "#94a3b8" }} />{e.task.category?.name || "—"}</td>
                   <td className="text-center font-medium text-theme-primary" dir="ltr">{fmtMin(e.minutes)}</td>
                   <td className="text-theme-secondary">{e.note || "—"}</td>
-                  <td className="text-center whitespace-nowrap">{e.isLate ? <span className="text-amber-600">با تأخیر ({faNum(e.lateDays)} روز)</span> : <span className="text-theme-muted">{faDateTime(e.createdAt)}</span>}{e.enteredById && <div className="text-violet-600">ثبت توسط مدیر</div>}</td>
+                  <td className="text-center whitespace-nowrap">{e.isLate ? <span className="text-amber-600">با تأخیر ({faNum(e.lateDays)} روز)</span> : <span className="text-theme-muted">{faDateTime(e.createdAt)}</span>}</td>
                   {d.canEditTime && (
                     <td className="whitespace-nowrap text-left">
                       <button title="ویرایش" onClick={() => setForm({ id: e.id, taskId: e.task.id, h: String(Math.floor(e.minutes / 60)), m: String(e.minutes % 60), note: e.note || "" })} className="p-1 rounded text-theme-muted hover:text-blue-600"><Pencil className="w-3.5 h-3.5" /></button>
@@ -447,12 +462,26 @@ function DayDetail({ d, h, onChanged }: { d: any; h: any; onChanged: () => Promi
           <span className="font-semibold text-theme-primary">گزارش کار روزانه</span>
           {d.report && <span className="text-[11px] text-theme-muted">
             ثبت: {faDateTime(d.report.submittedAt)}{d.report.isLate && <span className="text-amber-600"> — با تأخیر ({faNum(d.report.lateDays)} روز)</span>}
-            {d.report.editedAt && <> — ویرایش: {faDateTime(d.report.editedAt)}</>}
           </span>}
         </div>
-        {d.report
-          ? <div className="whitespace-pre-wrap leading-relaxed text-theme-secondary bg-theme-secondary/30 rounded-lg px-3 py-2">{d.report.content}</div>
-          : <div className="text-xs text-red-600">{d.required ? "گزارشی ثبت نشده" : "برای این روز گزارش الزامی نیست"}</div>}
+        {repDraft != null ? (
+          <div className="space-y-2">
+            <textarea rows={7} value={repDraft} onChange={e => setRepDraft(e.target.value)} className="input-theme text-sm w-full" placeholder="شرح کارهای این روز" />
+            <div className="flex justify-end gap-2">
+              <button onClick={() => setRepDraft(null)} className="btn-theme-secondary text-xs py-1.5">انصراف</button>
+              <button onClick={saveReport} disabled={saving || !repDraft.trim()} className="btn-theme-primary text-xs py-1.5 disabled:opacity-50">{saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "ذخیره گزارش"}</button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {d.report
+              ? <div className="whitespace-pre-wrap leading-relaxed text-theme-secondary bg-theme-secondary/30 rounded-lg px-3 py-2">{d.report.content}</div>
+              : <div className="text-xs text-red-600">{d.required ? "گزارشی ثبت نشده" : "برای این روز گزارش الزامی نیست"}</div>}
+            {d.canEditTime && targetUserId && (
+              <button onClick={() => setRepDraft(d.report?.content ?? "")} className="mt-2 flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg border border-theme text-theme-secondary hover:bg-theme-hover"><Pencil className="w-3.5 h-3.5" /> {d.report ? "ویرایش گزارش" : "ثبت گزارش"}</button>
+            )}
+          </>
+        )}
       </div>
     </div>
   );
@@ -767,6 +796,15 @@ function SettingsTab({ h }: { h: any }) {
           {grace === 0 ? "ثبت گزارش یا زمان یک روز بعد از ساعت ۰۰:۰۰ همان شب «با تأخیر» محسوب می‌شود."
             : `ثبت تا ${fmtMin(grace)} بامداد روز بعد به‌موقع است؛ بعد از آن «با تأخیر» محسوب می‌شود.`}
           {" "}ویرایش فقط برای روزهای ماه جاری امکان‌پذیر است.
+        </p>
+      </div>
+      <div>
+        <label className="block mb-1 text-sm font-medium text-theme-primary">تعداد ماه‌های قبل که کاربر هنوز می‌تواند ثبت کند</label>
+        <input type="number" min={0} max={12} dir="ltr" value={s.pastMonthsWritable ?? 0} onChange={e => setS((x: any) => ({ ...x, pastMonthsWritable: e.target.value }))} className="input-theme text-sm w-40" />
+        <p className="mt-1 text-xs text-theme-muted">
+          {(+s.pastMonthsWritable || 0) === 0
+            ? "فقط ماه جاری قابل ثبت است."
+            : `کاربر می‌تواند زمان و گزارش روزهای ${(+s.pastMonthsWritable)} ماه قبل را «ثبت» کند، اما ثبت‌شده‌ها را ویرایش یا حذف نمی‌کند. ادمین در هر زمان می‌تواند ویرایش کند.`}
         </p>
       </div>
       <label className="flex items-start gap-2 text-sm text-theme-primary cursor-pointer">

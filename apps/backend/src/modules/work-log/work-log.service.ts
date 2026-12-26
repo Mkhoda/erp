@@ -22,6 +22,18 @@ type Actor = { userId?: string; id?: string; role?: string };
 const uidOf = (u: Actor) => (u.userId ?? u.id) as string;
 const isoDate = (d: Date) => d.toISOString().slice(0, 10);
 
+// Admin edits leave no visible trace on the user's data. The columns stay in the database
+// (admin-entered time is never late and the waiver logic relies on enteredById), but they are
+// not sent out to the user or to any report.
+const withoutEntryMarks = <T extends { enteredById?: unknown; editedById?: unknown }>(e: T) => {
+  const { enteredById: _a, editedById: _b, ...rest } = e;
+  return rest;
+};
+const withoutReportMarks = <T extends { editedAt?: unknown }>(r: T) => {
+  const { editedAt: _c, ...rest } = r;
+  return rest;
+};
+
 // Personal work log (ثبت عملکرد). Rules, all enforced here (never trusted from the client):
 //   • nothing before WorkLogSettings.startDate exists for any report or score (old rows stay in the DB);
 //   • only days of the CURRENT Jalali month, up to today, can be written to;
@@ -51,6 +63,7 @@ export class WorkLogService {
     if ('startDate' in dto) data.startDate = dto.startDate ? this.parseDate(String(dto.startDate)) : null;
     if ('capByAttendance' in dto) data.capByAttendance = !!dto.capByAttendance;
     if ('requireOnNonWorkingDays' in dto) data.requireOnNonWorkingDays = !!dto.requireOnNonWorkingDays;
+    if (dto.pastMonthsWritable != null && dto.pastMonthsWritable !== '') data.pastMonthsWritable = Math.min(12, Math.max(0, Math.round(+dto.pastMonthsWritable || 0)));
     return this.prisma.workLogSettings.upsert({ where: { id: 'singleton' }, create: { id: 'singleton', ...data }, update: data });
   }
 
@@ -84,6 +97,31 @@ export class WorkLogService {
     await this.assertStarted(date);
     if (date.getTime() > workDateOf(new Date()).getTime()) throw new BadRequestException('ثبت برای روزهای آینده امکان‌پذیر نیست');
     if (!this.isEditable(date)) throw new BadRequestException('فقط روزهای ماه جاری قابل ثبت یا ویرایش هستند');
+  }
+
+  // How many Jalali months before the current one `date` falls in (0 = current month).
+  private monthsBack(date: Date): number {
+    const a = toJalaliParts(date), b = toJalaliParts(workDateOf(new Date()));
+    return (b.jYear - a.jYear) * 12 + (b.jMonth - a.jMonth);
+  }
+
+  // Adding a NEW time entry or report: the current month, plus up to `pastMonthsWritable` months
+  // before it. Existing rows are never edited or removed from a past month (assertEditable).
+  private async assertAddable(date: Date) {
+    await this.assertStarted(date);
+    if (date.getTime() > workDateOf(new Date()).getTime()) throw new BadRequestException('ثبت برای روزهای آینده امکان‌پذیر نیست');
+    if (this.isEditable(date)) return;
+    const { pastMonthsWritable } = await this.getSettings();
+    const back = this.monthsBack(date);
+    if (back >= 1 && back <= pastMonthsWritable) return;
+    throw new BadRequestException('فقط روزهای ماه جاری قابل ثبت یا ویرایش هستند');
+  }
+
+  // Internal trail of admin writes (see WorkLogAdminAudit). Not returned to users.
+  private async audit(actor: Actor, targetUserId: string, gregDate: Date, action: string, detail?: unknown) {
+    await this.prisma.workLogAdminAudit.create({
+      data: { actorId: uidOf(actor), targetUserId, gregDate, action, detail: detail == null ? null : JSON.stringify(detail) },
+    });
   }
 
   // The instant after which writing for `date` counts as late.
@@ -311,7 +349,10 @@ export class WorkLogService {
     return {
       date: isoDate(date), ...j,
       today: isoDate(today),
-      editable: this.isEditable(date) && !blocked && !beforeStart,
+      // editable = may add time/report on this day (current month, or an allowed past month).
+      // editableExisting = may change or remove rows that already exist (current month only).
+      editable: (this.isEditable(date) || (date.getTime() <= today.getTime() && this.monthsBack(date) >= 1 && this.monthsBack(date) <= settings.pastMonthsWritable)) && !blocked && !beforeStart,
+      editableExisting: this.isEditable(date) && !blocked && !beforeStart,
       beforeStart,
       startDate: startDate ? isoDate(startDate) : null,
       // Entries logged before the day became a blocked one can still be removed.
@@ -329,8 +370,8 @@ export class WorkLogService {
       categories: categories.map((c) => ({ ...c, scope: c.userId == null ? 'GLOBAL' : c.isAdminDefined ? 'ASSIGNED' : 'PERSONAL', editable: c.userId === userId && !c.isAdminDefined })),
       tasks: taskRows,
       globalCatalog,
-      entries: beforeStart ? [] : entries,
-      report: beforeStart ? null : report,
+      entries: beforeStart ? [] : entries.map(withoutEntryMarks),
+      report: beforeStart || !report ? null : withoutReportMarks(report),
       days,
     };
   }
@@ -464,7 +505,7 @@ export class WorkLogService {
 
   async createEntry(userId: string, dto: any) {
     const date = this.parseDate(dto.date);
-    await this.assertEditable(date);
+    await this.assertAddable(date);
     await this.assertNotBlocked(userId, date);
     const task = await this.visibleTask(userId, dto.taskId);
     if (task.archived) throw new BadRequestException('این وظیفه حذف شده است');
@@ -501,12 +542,13 @@ export class WorkLogService {
   // Daily report — lateness is fixed at first submission; edits only stamp editedAt.
   async saveReport(userId: string, dto: any) {
     const date = this.parseDate(dto.date);
-    await this.assertEditable(date);
+    const existing = await this.prisma.dailyWorkReport.findUnique({ where: { userId_gregDate: { userId, gregDate: date } } });
+    // A new report may be added for an allowed past month; an existing one is only edited in the current month.
+    if (existing) await this.assertEditable(date); else await this.assertAddable(date);
     await this.assertNotBlocked(userId, date);
     const content = String(dto.content || '').trim();
     if (!content) throw new BadRequestException('متن گزارش را وارد کنید');
     if (content.length > 10000) throw new BadRequestException('متن گزارش بیش از حد طولانی است');
-    const existing = await this.prisma.dailyWorkReport.findUnique({ where: { userId_gregDate: { userId, gregDate: date } } });
     if (existing) {
       return this.prisma.dailyWorkReport.update({ where: { id: existing.id }, data: { content, editedAt: new Date() } });
     }
@@ -557,16 +599,18 @@ export class WorkLogService {
     if (task.archived) throw new BadRequestException('این وظیفه حذف شده است');
     const minutes = this.parseMinutes(dto.minutes);
     await this.assertWithinCap(dto.userId, date, minutes);
-    return this.prisma.workTaskEntry.create({
+    const created = await this.prisma.workTaskEntry.create({
       data: { taskId: task.id, userId: dto.userId, gregDate: date, ...toJalaliParts(date), minutes, note: dto.note?.trim() || null, enteredById: uidOf(actor) },
     });
+    await this.audit(actor, dto.userId, date, 'ENTRY_CREATE', { entryId: created.id, taskId: task.id, minutes });
+    return withoutEntryMarks(created);
   }
 
   async adminUpdateEntry(actor: Actor, id: string, dto: any) {
     const e = await this.prisma.workTaskEntry.findUnique({ where: { id } });
     if (!e) throw new NotFoundException('رکورد یافت نشد');
     await this.assertStarted(e.gregDate);
-    const data: any = { editedById: uidOf(actor) };
+    const data: any = {};
     if (dto.taskId && dto.taskId !== e.taskId) {
       const task = await this.visibleTask(e.userId, dto.taskId);
       if (task.archived) throw new BadRequestException('این وظیفه حذف شده است');
@@ -578,13 +622,51 @@ export class WorkLogService {
       if (data.minutes > e.minutes) await this.assertWithinCap(e.userId, e.gregDate, data.minutes, e.id);
     }
     if ('note' in dto) data.note = dto.note?.trim() || null;
-    return this.prisma.workTaskEntry.update({ where: { id }, data });
+    const updated = await this.prisma.workTaskEntry.update({ where: { id }, data });
+    await this.audit(actor, e.userId, e.gregDate, 'ENTRY_UPDATE', {
+      entryId: id, before: { taskId: e.taskId, minutes: e.minutes, note: e.note }, after: { taskId: updated.taskId, minutes: updated.minutes, note: updated.note },
+    });
+    return withoutEntryMarks(updated);
   }
 
-  async adminRemoveEntry(id: string) {
-    const { count } = await this.prisma.workTaskEntry.deleteMany({ where: { id } });
-    if (!count) throw new NotFoundException('رکورد یافت نشد');
+  async adminRemoveEntry(actor: Actor, id: string) {
+    const e = await this.prisma.workTaskEntry.findUnique({ where: { id } });
+    if (!e) throw new NotFoundException('رکورد یافت نشد');
+    await this.prisma.workTaskEntry.delete({ where: { id } });
+    await this.audit(actor, e.userId, e.gregDate, 'ENTRY_DELETE', { entryId: id, taskId: e.taskId, minutes: e.minutes, note: e.note });
     return { ok: true };
+  }
+
+  /** Admin writes a user's daily report for any past day (never late, edits leave no mark). */
+  async adminSaveReport(actor: Actor, dto: any) {
+    if (!dto?.userId) throw new BadRequestException('کاربر را انتخاب کنید');
+    await this.assertUserInScope(actor, dto.userId);
+    if (!dto.date) throw new BadRequestException('تاریخ را انتخاب کنید');
+    const date = this.parseDate(dto.date);
+    if (date.getTime() > workDateOf(new Date()).getTime()) throw new BadRequestException('ثبت برای روزهای آینده امکان‌پذیر نیست');
+    await this.assertStarted(date);
+    const content = String(dto.content || '').trim();
+    if (!content) throw new BadRequestException('متن گزارش را وارد کنید');
+    if (content.length > 10000) throw new BadRequestException('متن گزارش بیش از حد طولانی است');
+    const existing = await this.prisma.dailyWorkReport.findUnique({ where: { userId_gregDate: { userId: dto.userId, gregDate: date } } });
+    const saved = existing
+      ? await this.prisma.dailyWorkReport.update({ where: { id: existing.id }, data: { content } })
+      : await this.prisma.dailyWorkReport.create({
+        // Submitted "on" the day itself and never late, like admin-logged time.
+        data: { userId: dto.userId, gregDate: date, ...toJalaliParts(date), content, submittedAt: date, isLate: false, lateDays: 0 },
+      });
+    await this.audit(actor, dto.userId, date, 'REPORT_SAVE', { before: existing?.content ?? null, after: content });
+    return withoutReportMarks(saved);
+  }
+
+  /** Internal admin trail for one user-day (newest first). */
+  async adminAudit(actor: Actor, userId: string, dateStr: string) {
+    await this.assertUserInScope(actor, userId);
+    const date = this.parseDate(dateStr);
+    const rows = await this.prisma.workLogAdminAudit.findMany({ where: { targetUserId: userId, gregDate: date }, orderBy: { createdAt: 'desc' } });
+    const actors = await this.prisma.user.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.actorId))] } }, select: USER_BRIEF });
+    const byId = new Map(actors.map((a) => [a.id, a]));
+    return rows.map((r) => ({ ...r, detail: r.detail ? JSON.parse(r.detail) : null, actor: byId.get(r.actorId) ?? null }));
   }
 
   /** Waive (or restore) lateness for selected user-days: { users: [{ userId, dates }], waived }. */
@@ -706,7 +788,7 @@ export class WorkLogService {
           loggedMinutes: log?._sum.minutes ?? 0,
           entryCount: log?._count._all ?? 0,
           taskCount: tcMap.get(key) ?? 0,
-          report: rep ? { isLate: rep.isLate, lateDays: rep.lateDays, submittedAt: rep.submittedAt, editedAt: rep.editedAt, preview: rep.content.slice(0, 140), length: rep.content.trim().length } : null,
+          report: rep ? { isLate: rep.isLate, lateDays: rep.lateDays, submittedAt: rep.submittedAt, preview: rep.content.slice(0, 140), length: rep.content.trim().length } : null,
           required, countable, state,
           hasLateEntry: lateEntrySet.has(key), lateWaived: waivedSet.has(key),
         });
@@ -750,7 +832,7 @@ export class WorkLogService {
     return {
       user, date: isoDate(date), ...toJalaliParts(date),
       beforeStart, canEditTime: actor.role === 'ADMIN' && !beforeStart, tasks, lateWaived: !!waiver,
-      attendance, punches, entries, report, completedTasks: completions.map((c) => ({ ...c.task, doneAt: c.doneAt })),
+      attendance, punches, entries: entries.map(withoutEntryMarks), report: report && withoutReportMarks(report), completedTasks: completions.map((c) => ({ ...c.task, doneAt: c.doneAt })),
       loggedMinutes: entries.reduce((s, e) => s + e.minutes, 0),
       capacity: cap.allowed,
       required, state: this.stateOf(report, required, date, settings.lateGraceMinutes),
@@ -953,7 +1035,7 @@ export class WorkLogService {
       byCategory: [...byCategory.values()].sort((a, b) => b.minutes - a.minutes),
       byTask: [...byTask.values()].map(({ days: d, ...t }) => ({ ...t, days: d.size })).sort((a, b) => b.minutes - a.minutes),
       entries: entries.map((e) => ({ id: e.id, date: isoDate(e.gregDate), task: e.task.title, category: e.task.category?.name || 'بدون دسته', color: e.task.category?.color ?? null, minutes: e.minutes, note: e.note, isLate: e.isLate, lateDays: e.lateDays })),
-      reports: reports.map((r) => ({ date: isoDate(r.gregDate), content: r.content, submittedAt: r.submittedAt, isLate: r.isLate, lateDays: r.lateDays, editedAt: r.editedAt })),
+      reports: reports.map((r) => ({ date: isoDate(r.gregDate), content: r.content, submittedAt: r.submittedAt, isLate: r.isLate, lateDays: r.lateDays })),
     };
   }
 
