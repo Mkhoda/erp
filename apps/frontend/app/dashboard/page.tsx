@@ -5,8 +5,8 @@ import { pageTitle } from "../../lib/branding";
 import TicketInboxCard from "../components/tickets/TicketInboxCard";
 import Modal from "../components/ui/Modal";
 import {
-  ArrowLeft, Boxes, Users, Handshake, Activity, Loader2, Check, Trash2, Plus, CalendarDays,
-  Fingerprint, Bell, ListTodo, ChevronRight, ChevronLeft, Ticket, StickyNote,
+  ArrowLeft, Boxes, Users, Handshake, Loader2, Check, Trash2, Plus, CalendarDays,
+  Fingerprint, Bell, ListTodo, ChevronRight, ChevronLeft, Ticket, StickyNote, Brain, Play,
 } from "lucide-react";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
@@ -257,30 +257,41 @@ function LeaveSummary({ leave }: { leave: any }) {
   );
 }
 
-// ── Organisation snapshot (management access only) ────────────────────────
-function OrgSummary({ org }: { org: any }) {
-  const wl = org.workLogToday;
-  const items = [
-    { l: "حاضر امروز", v: faNum(org.attendanceToday?.present || 0) },
-    { l: "غایب", v: faNum(org.attendanceToday?.statuses?.ABSENT || 0) },
-    { l: "گزارش عملکرد", v: wl?.required ? `${faNum(Math.round(((wl.submitted + wl.late) / wl.required) * 100))}٪` : "—" },
-    { l: "تیکت‌های باز", v: `${faNum(org.tickets?.open || 0)}${org.tickets?.overdue ? ` (${faNum(org.tickets.overdue)} دیرکرد)` : ""}` },
-    { l: "درخواست حضور", v: faNum(org.attendanceRequestsPending || 0) },
-  ];
+// ── Games snapshot: my ذهن‌گرم‌کن status (hidden when games are disabled) ─────
+function GamesCard({ token }: { token: string }) {
+  const [data, setData] = React.useState<any>(null);
+  const [enabled, setEnabled] = React.useState<boolean | null>(null);
+  React.useEffect(() => {
+    if (!token) return;
+    const h = { Authorization: `Bearer ${token}` };
+    fetch(`${API}/games/settings`, { headers: h }).then(r => r.ok ? r.json() : null).then(s => {
+      setEnabled(!!s?.enabled && !!s?.mindwarmup?.enabled);
+    }).catch(() => setEnabled(false));
+    fetch(`${API}/games/mindwarmup/me`, { headers: h }).then(r => r.ok ? r.json() : null).then(setData).catch(() => {});
+  }, [token]);
+  if (enabled === false) return null;
+  const levels: { key: string; label: string; enabled: boolean }[] = data?.levels ?? [];
   return (
     <div className="card-theme p-4 h-full flex flex-col gap-2 overflow-hidden">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-theme-primary text-sm flex items-center gap-1.5"><Activity className="w-4 h-4 text-emerald-500" /> وضعیت امروز سازمان</h2>
-        <Link href="/dashboard/analytics" className="text-blue-600 dark:text-blue-400 text-xs hover:underline flex items-center gap-1">داشبورد <ArrowLeft className="w-3 h-3" /></Link>
+        <h2 className="font-semibold text-theme-primary text-sm flex items-center gap-1.5"><Brain className="w-4 h-4 text-fuchsia-500" /> ذهن‌گرم‌کن</h2>
+        <Link href="/dashboard/games" className="text-blue-600 dark:text-blue-400 text-xs hover:underline flex items-center gap-1">رتبه‌بندی <ArrowLeft className="w-3 h-3" /></Link>
       </div>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
-        {items.map(x => (
-          <div key={x.l} className="flex items-baseline justify-between gap-2 border-b border-theme/60 pb-1">
-            <span className="text-[11px] text-theme-muted">{x.l}</span>
-            <span className="font-semibold text-theme-primary">{x.v}</span>
+      <div className="text-xs text-theme-secondary">
+        {data ? (data.playedToday ? "امروز بازی کرده‌اید ✓" : "امروز هنوز بازی نکرده‌اید") : "در حال بارگذاری..."}
+        {data && <span className="text-theme-muted"> · تعداد بازی‌ها: {faNum(data.playsTotal ?? 0)}</span>}
+      </div>
+      <div className="grid grid-cols-3 gap-2 text-sm">
+        {levels.filter(l => l.enabled).map(l => (
+          <div key={l.key} className="rounded-lg bg-theme-secondary p-2 text-center">
+            <div className="text-[11px] text-theme-muted">{l.label}</div>
+            <div className="font-semibold text-theme-primary">{faNum(data?.bestByLevel?.[l.key] ?? 0)}</div>
           </div>
         ))}
       </div>
+      <Link href="/dashboard/games/mindwarmup" className="mt-auto btn-theme-primary text-center text-sm py-1.5 rounded-lg flex items-center justify-center gap-1.5">
+        <Play className="w-4 h-4" /> شروع بازی
+      </Link>
     </div>
   );
 }
@@ -456,7 +467,6 @@ export default function WorkspacePage() {
   const [unread, setUnread] = React.useState<number | null>(null);
   const [leave, setLeave] = React.useState<any>(null);
   const [board, setBoard] = React.useState<any>(null);
-  const [org, setOrg] = React.useState<any>(null);
   const [tickets, setTickets] = React.useState<any>(null);
   const [dayIso, setDayIso] = React.useState<string | null>(null);
   const todayStr = React.useMemo(() => todayJalaliStr(), []);
@@ -480,8 +490,6 @@ export default function WorkspacePage() {
       setTickets(inbox);
     }).catch(console.error);
     fetch(`${API}/work-log/me/board`, { headers: h }).then(r => r.ok ? r.json() : null).then(setBoard).catch(() => {});
-    // 403 for people without the management dashboard — the card simply stays hidden.
-    fetch(`${API}/analytics/overview`, { headers: h }).then(r => r.ok ? r.json() : null).then(setOrg).catch(() => {});
   }, [token]);
 
   const role = me?.role;
@@ -543,10 +551,10 @@ export default function WorkspacePage() {
           <div className="flex-1 min-h-[28rem] lg:min-h-0">
             {token && <WorkCalendar token={token} board={board} onOpenDay={setDayIso} />}
           </div>
-          {(leave || org) && (
+          {(leave || token) && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 shrink-0 lg:h-44">
               {leave && <LeaveSummary leave={leave} />}
-              {org && <OrgSummary org={org} />}
+              {token && <GamesCard token={token} />}
             </div>
           )}
         </div>
