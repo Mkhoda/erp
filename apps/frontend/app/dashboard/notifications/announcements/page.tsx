@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { createPortal } from "react-dom";
 import { pageTitle } from "../../../../lib/branding";
 import {
   Megaphone, Plus, Pencil, Trash2, Send, BarChart3, X,
@@ -469,7 +470,8 @@ export default function AnnouncementsPage() {
       )}
 
       {/* Create/Edit Modal — z-[9999] to clear sidebar */}
-      {(modal === "create" || modal === "edit") && (
+      {/* Rendered into document.body: an ancestor stacking context (e.g. the sticky dashboard header) must not cover it. */}
+      {(modal === "create" || modal === "edit") && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-theme-card border border-theme rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col" dir="rtl">
             <div className="flex items-center justify-between px-5 py-4 border-b border-theme shrink-0">
@@ -638,11 +640,12 @@ export default function AnnouncementsPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Ack Stats Modal */}
-      {modal === "ackstats" && ackStats && (
+      {modal === "ackstats" && ackStats && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-theme-card border border-theme rounded-2xl shadow-2xl w-full max-w-md" dir="rtl">
             <div className="flex items-center justify-between px-5 py-4 border-b border-theme">
@@ -666,7 +669,8 @@ export default function AnnouncementsPage() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
