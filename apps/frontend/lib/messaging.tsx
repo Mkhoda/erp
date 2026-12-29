@@ -4,6 +4,7 @@ import { io, Socket } from "socket.io-client";
 import { kickToLogin } from "./session";
 import { fetchRetry } from "./fetch-retry";
 import { mergeNewestPage } from "./message-history";
+import { answerPushChecks } from "./push";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
 
@@ -264,6 +265,13 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
   // Read by socket handlers, which can't see the latest state directly.
   const activeConvRef = React.useRef<string | null>(null);
   React.useEffect(() => { activeConvRef.current = state.activeConvId; }, [state.activeConvId]);
+  const widgetOpenRef = React.useRef(false);
+  React.useEffect(() => { widgetOpenRef.current = state.isWidgetOpen; }, [state.isWidgetOpen]);
+  // The active conversation stays selected after its window is closed, so it only counts as read while shown.
+  const isReading = React.useCallback((convId: string) =>
+    !document.hidden && activeConvRef.current === convId
+    && (widgetOpenRef.current || window.location.pathname.startsWith("/dashboard/messaging")), []);
+  React.useEffect(() => answerPushChecks(isReading), [isReading]);
 
   // ── Socket setup ───────────────────────────────────────────────
 
@@ -349,8 +357,7 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
       }
       // In-app popup (with sound) unless the reader is already looking at this conversation.
       if (msg.senderId !== myIdRef.current) {
-        const reading = !document.hidden && activeConvRef.current === msg.conversationId;
-        if (!reading) {
+        if (!isReading(msg.conversationId)) {
           const who = `${msg.sender?.firstName ?? ""} ${msg.sender?.lastName ?? ""}`.trim() || "پیام جدید";
           window.dispatchEvent(new CustomEvent("erp:incoming", {
             detail: { title: who, body: msg.type && msg.type !== "TEXT" ? "فایل/رسانه ارسال کرد" : String(msg.content ?? ""), url: "/dashboard/messaging", conversationId: msg.conversationId },
@@ -488,7 +495,7 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [fetchConversations, fetchUsers, fetchNotifCount, loadHistory]);
+  }, [fetchConversations, fetchUsers, fetchNotifCount, loadHistory, isReading]);
 
   // ── Actions ────────────────────────────────────────────────────
 

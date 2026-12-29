@@ -1,17 +1,31 @@
-// Web Push service worker: shows notifications while no app tab is in the foreground
-// (the open app already updates itself over the socket) and focuses/opens the right page on click.
+// Web Push service worker: shows notifications unless an open page confirms the person already sees the news
+// there (lib/push.ts, answerPushChecks), and focuses/opens the right page on click.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 // iOS/Safari cancels the subscription when a push shows no notification, so there it is always shown.
 const MUST_SHOW = /iPhone|iPad|Macintosh/.test(self.navigator.userAgent) && !/Chrome|Firefox/.test(self.navigator.userAgent);
 
+// Asks a page instead of trusting visibilityState/focused: a phone can still report a closed or frozen app as
+// focused, and the notification was then dropped. No answer in time means nobody is looking.
+function alreadySeen(win, tag) {
+  return new Promise((resolve) => {
+    const ch = new MessageChannel();
+    const timer = setTimeout(() => resolve(false), 700);
+    ch.port1.onmessage = (e) => { clearTimeout(timer); resolve(!!(e.data && e.data.seen)); };
+    win.postMessage({ type: 'push:seen?', tag }, [ch.port2]);
+  });
+}
+
 self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { title: 'اعلان جدید', body: event.data ? event.data.text() : '' }; }
   event.waitUntil((async () => {
-    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    if (!MUST_SHOW && !data.force && wins.some((w) => w.visibilityState === 'visible' && w.focused)) return;
+    if (!MUST_SHOW && !data.force) {
+      const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const seen = await Promise.all(wins.filter((w) => w.visibilityState === 'visible').map((w) => alreadySeen(w, data.tag)));
+      if (seen.some(Boolean)) return;
+    }
     await self.registration.showNotification(data.title || 'اعلان جدید', {
       body: data.body || '',
       icon: '/icons/icon-192.png',

@@ -47,6 +47,25 @@ export async function syncPushSubscription(): Promise<boolean> {
   return res.ok;
 }
 
+/**
+ * Answers the service worker's "is this already on screen?" before it shows a push. On a computer the in-app
+ * popup is enough while the app is focused; on a phone only the conversation being read counts.
+ */
+export function answerPushChecks(isReading: (conversationId: string) => boolean): () => void {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return () => undefined;
+  const phone = window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches;
+  const onMessage = (e: MessageEvent) => {
+    if (e.data?.type !== "push:seen?") return;
+    const looking = !document.hidden && document.hasFocus();
+    const tag = String(e.data.tag ?? "");
+    const reading = tag.startsWith("chat-") && isReading(tag.slice(5));
+    e.ports[0]?.postMessage({ seen: looking && (reading || !phone) });
+  };
+  navigator.serviceWorker.addEventListener("message", onMessage);
+  navigator.serviceWorker.startMessages?.();
+  return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+}
+
 /** Must be called from a click (browsers require a user gesture for the permission prompt). */
 export async function enablePush(): Promise<"granted" | "denied" | "default" | "unsupported" | "failed"> {
   if (!pushSupported()) return "unsupported";
