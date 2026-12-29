@@ -47,7 +47,7 @@ export default function AboutPage() {
     <div className="min-h-screen">
       {/* Hero Section */}
       <section className="relative py-20 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-600/10 dark:from-blue-500/20 to-purple-600/10 dark:to-purple-500/20"></div>
+        <div className="absolute inset-0 bg-gradient-to-br from-brand-600/10 dark:from-brand-500/20 to-brand-700/10 dark:to-brand-700/20"></div>
         <div className="relative mx-auto px-4 max-w-6xl">
           <motion.div 
             initial={{ opacity: 0, y: 20 }} 
@@ -55,7 +55,7 @@ export default function AboutPage() {
             className="mb-12 text-center"
           >
             <h1 className="mb-6 font-bold text-theme-primary text-4xl md:text-5xl">
-              درباره <span className="bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600 text-transparent">ارزش ERP</span>
+              درباره <span className="bg-clip-text bg-gradient-to-r from-brand-600 to-brand-700 text-transparent">ارزش ERP</span>
             </h1>
             <p className="mx-auto max-w-3xl text-theme-secondary text-xl leading-relaxed">
               ما با تمرکز بر سادگی، کارایی و زیبایی، راهکارهای یکپارچه مدیریت منابع سازمانی ارائه می‌دهیم
@@ -74,7 +74,7 @@ export default function AboutPage() {
             transition={{ duration: 0.6 }}
           >
             <div className="relative">
-              <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-purple-500/20 rounded-2xl rotate-3 transform"></div>
+              <div className="absolute inset-0 bg-gradient-to-r from-brand-500/20 to-brand-700/20 rounded-2xl rotate-3 transform"></div>
               <Image 
                 src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=1200&auto=format&fit=crop" 
                 alt="تیم ارزش ERP" 
@@ -91,7 +91,7 @@ export default function AboutPage() {
             className="space-y-6"
           >
             <h2 className="font-bold text-theme-primary text-3xl">
-              تیمی متعهد به <span className="text-blue-600 dark:text-blue-400">تعالی</span>
+              تیمی متعهد به <span className="text-brand-600 dark:text-brand-400">تعالی</span>
             </h2>
             <div className="space-y-4 text-theme-secondary leading-relaxed">
               <p>
@@ -135,7 +135,7 @@ export default function AboutPage() {
               className="group bg-theme-card shadow-sm hover:shadow-lg backdrop-blur-sm p-6 border border-theme rounded-xl hover:scale-[1.02] transition-all duration-300"
             >
               <div className="text-center">
-                <div className="inline-flex justify-center items-center bg-gradient-to-br from-blue-500 to-purple-500 mb-4 rounded-xl w-16 h-16 group-hover:scale-110 transition-transform">
+                <div className="inline-flex justify-center items-center bg-gradient-to-br from-brand-500 to-brand-700 mb-4 rounded-xl w-16 h-16 group-hover:scale-110 transition-transform">
                   <value.icon className="w-8 h-8 text-white" />
                 </div>
                 <h3 className="mb-3 font-bold text-theme-primary text-xl">
@@ -151,7 +151,7 @@ export default function AboutPage() {
       </section>
 
       {/* Mission Section */}
-      <section className="bg-gradient-to-r from-blue-50/50 dark:from-blue-950/50 to-purple-50/50 dark:to-purple-950/50 py-16">
+      <section className="bg-gradient-to-r from-brand-50/50 dark:from-brand-950/50 to-brand-50/50 dark:to-brand-800/50 py-16">
         <div className="mx-auto px-4 max-w-4xl text-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -159,14 +159,14 @@ export default function AboutPage() {
             transition={{ duration: 0.6 }}
           >
             <h2 className="mb-6 font-bold text-theme-primary text-3xl">
-              مأموریت <span className="text-blue-600 dark:text-blue-400">ما</span>
+              مأموریت <span className="text-brand-600 dark:text-brand-400">ما</span>
             </h2>
             <p className="mb-8 text-theme-secondary text-lg leading-relaxed">
               هدف ما ایجاد پلی میان تکنولوژی پیشرفته و نیازهای واقعی کسب‌وکارها است. 
               ما می‌خواهیم با ارائه راهکارهای هوشمند و کاربرپسند، به سازمان‌ها کمک کنیم 
               تا منابع خود را بهینه مدیریت کرده و بر روی آنچه که واقعاً اهمیت دارد متمرکز شوند.
             </p>
-            <div className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-purple-600 shadow-lg hover:shadow-xl px-6 py-3 rounded-lg font-medium text-white transition-shadow">
+            <div className="inline-flex items-center gap-2 bg-gradient-to-r from-brand-600 to-brand-700 shadow-lg hover:shadow-xl px-6 py-3 rounded-lg font-medium text-white transition-shadow">
               <HeartHandshake className="w-5 h-5" />
               با ما همراه باشید
             </div>

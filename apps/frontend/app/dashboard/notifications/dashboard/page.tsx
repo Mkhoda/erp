@@ -68,7 +68,7 @@ export default function NotificationsDashboardPage() {
 
   if (loading) return (
     <div className="flex items-center justify-center min-h-[40vh]">
-      <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+      <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
     </div>
   );
 
@@ -93,7 +93,7 @@ export default function NotificationsDashboardPage() {
     <div className="max-w-5xl mx-auto p-4" dir="rtl">
       {/* Header */}
       <div className="flex items-center gap-3 mb-5">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
+        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center shadow-lg shadow-brand-500/30">
           <BarChart2 className="w-5 h-5 text-white" />
         </div>
         <div className="flex-1">
@@ -217,7 +217,7 @@ export default function NotificationsDashboardPage() {
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2">
                           <div className="flex-1 h-1.5 bg-theme-hover rounded-full overflow-hidden max-w-24">
-                            <div className="h-full bg-blue-500 rounded-full" style={{ width: `${stats.total ? Math.round((r.count / stats.total) * 100) : 0}%` }} />
+                            <div className="h-full bg-brand-500 rounded-full" style={{ width: `${stats.total ? Math.round((r.count / stats.total) * 100) : 0}%` }} />
                           </div>
                           <span className="text-xs text-theme-muted">
                             {stats.total ? Math.round((r.count / stats.total) * 100) : 0}٪

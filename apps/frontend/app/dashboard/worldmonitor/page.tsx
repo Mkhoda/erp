@@ -79,7 +79,7 @@ export default function WorldMonitorPage() {
               boxShadow: "0 0 0 1px rgba(100,160,255,0.15), 0 0 40px rgba(30,100,220,0.3)",
             }}
           >
-            <Globe className="w-11 h-11 text-blue-300" />
+            <Globe className="w-11 h-11 text-brand-300" />
           </div>
         </div>
 
@@ -90,7 +90,7 @@ export default function WorldMonitorPage() {
         >
           پایش وضعیت جهانی
         </h1>
-        <p className="text-blue-300/60 text-sm tracking-widest uppercase mb-2">
+        <p className="text-brand-300/60 text-sm tracking-widest uppercase mb-2">
           World Monitor
         </p>
         <p className="text-white/40 text-sm text-center max-w-md leading-relaxed mb-10">
@@ -144,7 +144,7 @@ export default function WorldMonitorPage() {
                 border: "1px solid rgba(255,255,255,0.06)",
               }}
             >
-              <Icon className="w-5 h-5 text-blue-400/80" />
+              <Icon className="w-5 h-5 text-brand-400/80" />
               <span className="text-white/70 text-xs font-medium">{label}</span>
               <span className="text-white/25 text-[10px]">{desc}</span>
             </div>

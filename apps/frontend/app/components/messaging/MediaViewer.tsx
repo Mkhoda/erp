@@ -142,8 +142,8 @@ export default function MediaViewer({ url, type, name, onClose }: Props) {
 
         {type === "AUDIO" && (
           <div className="bg-white/5 border border-white/10 rounded-2xl p-10 flex flex-col items-center gap-6" dir="rtl">
-            <div className="w-16 h-16 rounded-full bg-blue-600/20 flex items-center justify-center">
-              <FileText className="w-8 h-8 text-blue-400" />
+            <div className="w-16 h-16 rounded-full bg-brand-600/20 flex items-center justify-center">
+              <FileText className="w-8 h-8 text-brand-400" />
             </div>
             <p className="text-white font-medium text-center">{name}</p>
             <audio src={fullUrl} controls className="w-72" />
@@ -152,15 +152,15 @@ export default function MediaViewer({ url, type, name, onClose }: Props) {
 
         {type === "DOCUMENT" && (
           <div className="bg-white/5 border border-white/10 rounded-2xl p-10 flex flex-col items-center gap-6 max-w-sm" dir="rtl">
-            <div className="w-16 h-16 rounded-full bg-blue-600/20 flex items-center justify-center">
-              <FileText className="w-8 h-8 text-blue-400" />
+            <div className="w-16 h-16 rounded-full bg-brand-600/20 flex items-center justify-center">
+              <FileText className="w-8 h-8 text-brand-400" />
             </div>
             <p className="text-white font-semibold text-center text-lg">{name}</p>
             <p className="text-white/50 text-sm text-center">برای مشاهده یا دانلود این فایل از دکمه‌های بالا استفاده کنید</p>
             <a
               href={fullUrl}
               download={name}
-              className="flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-500 rounded-xl text-white font-medium transition-colors"
+              className="flex items-center gap-2 px-6 py-3 bg-brand-600 hover:bg-brand-500 rounded-xl text-white font-medium transition-colors"
             >
               <Download className="w-4 h-4" />
               دانلود فایل

@@ -57,14 +57,14 @@ export default function ServicesPage() {
     <div className="bg-gradient-theme-light min-h-screen">
       {/* Hero Section */}
       <section className="relative py-20 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 dark:from-blue-800/30 to-purple-600/20 dark:to-purple-800/30"></div>
+        <div className="absolute inset-0 bg-gradient-to-r from-brand-600/20 dark:from-brand-800/30 to-brand-700/20 dark:to-brand-800/30"></div>
         <div className="relative mx-auto px-6 max-w-7xl text-center">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8 }}
           >
-            <h1 className="bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600 mb-6 font-bold text-transparent text-5xl md:text-6xl">
+            <h1 className="bg-clip-text bg-gradient-to-r from-brand-600 to-brand-700 mb-6 font-bold text-transparent text-5xl md:text-6xl">
               خدمات ما
             </h1>
             <p className="mx-auto max-w-3xl text-theme-secondary text-xl leading-relaxed">
@@ -101,7 +101,7 @@ export default function ServicesPage() {
                 </div>
                 
                 <div className="p-6">
-                  <h3 className="mb-3 font-bold text-theme-primary dark:group-hover:text-blue-400 group-hover:text-blue-600 text-xl transition-colors">
+                  <h3 className="mb-3 font-bold text-theme-primary dark:group-hover:text-brand-400 group-hover:text-brand-600 text-xl transition-colors">
                     {service.title}
                   </h3>
                   <p className="mb-4 text-theme-secondary leading-relaxed">
@@ -129,7 +129,7 @@ export default function ServicesPage() {
       </section>
 
       {/* CTA Section */}
-      <section className="bg-gradient-to-r from-blue-600 dark:from-blue-800 to-purple-600 dark:to-purple-800 py-16">
+      <section className="bg-gradient-to-r from-brand-600 dark:from-brand-800 to-brand-700 dark:to-brand-800 py-16">
         <div className="mx-auto px-6 max-w-4xl text-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -139,11 +139,11 @@ export default function ServicesPage() {
             <h2 className="mb-6 font-bold text-white text-3xl md:text-4xl">
               آماده شروع همکاری هستید؟
             </h2>
-            <p className="mb-8 text-blue-100 text-xl">
+            <p className="mb-8 text-brand-100 text-xl">
               با تیم متخصص ما تماس بگیرید و رایگان مشاوره دریافت کنید
             </p>
             <div className="flex sm:flex-row flex-col justify-center gap-4">
-              <button className="bg-theme-card hover:bg-theme-hover shadow-lg px-8 py-3 rounded-xl font-semibold text-blue-600 transition-colors">
+              <button className="bg-theme-card hover:bg-theme-hover shadow-lg px-8 py-3 rounded-xl font-semibold text-brand-600 transition-colors">
                 مشاوره رایگان
               </button>
               <button className="hover:bg-white/10 px-8 py-3 border-2 border-white rounded-xl font-semibold text-white transition-colors">

@@ -78,7 +78,7 @@ function ShiftDayToggle({ userId, date, initial, onChanged }: { userId: string; 
     } finally { setSaving(false); }
   }
   return (
-    <div className={`mb-3 rounded-xl border p-3 ${on ? "border-indigo-500/40 bg-indigo-500/10" : "border-theme bg-theme-secondary"}`}>
+    <div className={`mb-3 rounded-xl border p-3 ${on ? "border-brand-500/40 bg-brand-500/10" : "border-theme bg-theme-secondary"}`}>
       <label className="flex items-start gap-2 text-sm text-theme-primary cursor-pointer">
         <input type="checkbox" className="mt-1" checked={on} disabled={saving} onChange={e => toggle(e.target.checked)} />
         <span className="flex-1">
@@ -186,7 +186,7 @@ export default function DayDetailModal({ open, onClose, detail, allowOverride, o
           {tab === "summary" && (
             <div>
               {note && (
-                <div className="flex items-start gap-2 text-xs text-blue-700 dark:text-blue-300 bg-blue-500/10 border border-blue-500/20 rounded-lg px-3 py-2 mb-3">
+                <div className="flex items-start gap-2 text-xs text-brand-700 dark:text-brand-300 bg-brand-500/10 border border-brand-500/20 rounded-lg px-3 py-2 mb-3">
                   <ListChecks className="w-3.5 h-3.5 shrink-0 mt-0.5" /> {note}
                 </div>
               )}
@@ -322,7 +322,7 @@ export default function DayDetailModal({ open, onClose, detail, allowOverride, o
                   <input value={ov.reason} onChange={e => setOv(s => ({ ...s, reason: e.target.value }))} className="input-theme text-sm" placeholder="دلیل اصلاح" />
                 </div>
               </div>
-              <button onClick={onSaveOverride} disabled={ovSaving || (sickNoteRequired(ov) && !ov.attachment)} className="mt-3 w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-sm disabled:opacity-50">
+              <button onClick={onSaveOverride} disabled={ovSaving || (sickNoteRequired(ov) && !ov.attachment)} className="mt-3 w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm disabled:opacity-50">
                 <Pencil className="w-4 h-4" /> ذخیره اصلاح
               </button>
               <p className="mt-1 text-[11px] text-theme-muted">این اصلاح ثبت می‌شود و در پایش مجدد از بین نمی‌رود.</p>

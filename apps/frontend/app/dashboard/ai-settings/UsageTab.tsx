@@ -145,7 +145,7 @@ export default function UsageTab() {
       {/* Period selector */}
       <div className="flex gap-2">
         {[7, 14, 30, 90].map(d => (
-          <button key={d} onClick={() => setDays(d)} className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${days === d ? "bg-blue-600 text-white border-blue-600" : "bg-theme-card text-theme-secondary border-theme hover:bg-theme-hover"}`}>
+          <button key={d} onClick={() => setDays(d)} className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${days === d ? "bg-brand-600 text-white border-brand-600" : "bg-theme-card text-theme-secondary border-theme hover:bg-theme-hover"}`}>
             {d} روز
           </button>
         ))}
@@ -154,7 +154,7 @@ export default function UsageTab() {
       {/* Stats row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard icon={Zap} label="کل توکن مصرفی" value={totalTokens.toLocaleString("fa-IR")} color="from-violet-500 to-purple-600" />
-        <StatCard icon={Search} label="کل درخواست‌ها" value={totalRequests} color="from-blue-500 to-blue-600" />
+        <StatCard icon={Search} label="کل درخواست‌ها" value={totalRequests} color="from-brand-500 to-brand-600" />
         <StatCard icon={Users} label="کاربران فعال" value={activeUsers} color="from-emerald-500 to-emerald-600" />
         <StatCard icon={Clock} label="میانگین تأخیر" value={`${avgLatency.toLocaleString("fa-IR")} ms`} color="from-amber-500 to-amber-600" />
       </div>

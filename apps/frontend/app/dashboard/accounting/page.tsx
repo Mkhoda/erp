@@ -147,7 +147,7 @@ function EditableRow({ row, onSave }: { row: AssetRow; onSave: (id: string, data
     <tr>
       <td>
         <div className="flex items-center gap-2.5">
-          <div className="flex justify-center items-center bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg w-7 h-7 text-white text-xs font-semibold shrink-0">
+          <div className="flex justify-center items-center bg-gradient-to-br from-brand-500 to-brand-700 rounded-lg w-7 h-7 text-white text-xs font-semibold shrink-0">
             {row.name.charAt(0)}
           </div>
           <span className="font-medium text-theme-primary text-sm">{row.name}</span>

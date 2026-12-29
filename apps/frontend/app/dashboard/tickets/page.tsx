@@ -158,7 +158,7 @@ export default function TicketsPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center shadow-lg shadow-brand-500/30">
             <Ticket className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -167,7 +167,7 @@ export default function TicketsPage() {
           </div>
         </div>
         <Link href="/dashboard/tickets/new"
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium">
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium">
           <Plus className="w-4 h-4" /> تیکت جدید
         </Link>
       </div>
@@ -222,14 +222,14 @@ export default function TicketsPage() {
       <div className="bg-theme-card border border-theme rounded-xl overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center h-48">
-            <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
+            <Loader2 className="w-6 h-6 animate-spin text-brand-500" />
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-center">
               <thead>
                 <tr className="text-theme-muted border-b border-theme bg-theme-secondary/30">
-                  {isAdmin && <th className="py-2 px-3 w-10"><input type="checkbox" aria-label="انتخاب همه" checked={allOnPage} onChange={toggleAllOnPage} className="w-4 h-4 accent-blue-600" /></th>}
+                  {isAdmin && <th className="py-2 px-3 w-10"><input type="checkbox" aria-label="انتخاب همه" checked={allOnPage} onChange={toggleAllOnPage} className="w-4 h-4 accent-brand-600" /></th>}
                   <th className="py-2 px-3 font-medium text-right">شماره / موضوع</th>
                   <th className="px-3 font-medium">دپارتمان</th>
                   <th className="px-3 font-medium">وضعیت</th>
@@ -245,15 +245,15 @@ export default function TicketsPage() {
                 {rows.length === 0 ? (
                   <tr><td colSpan={isAdmin ? 10 : 9} className="py-12 text-theme-muted">تیکتی یافت نشد</td></tr>
                 ) : rows.map(r => (
-                  <tr key={r.id} className={`border-b border-theme/40 hover:bg-theme-hover transition-colors ${selected.has(r.id) ? "bg-blue-500/10" : r.isOverSla ? "bg-red-500/5" : ""}`}>
-                    {isAdmin && <td className="py-2 px-3"><input type="checkbox" aria-label="انتخاب تیکت" checked={selected.has(r.id)} onChange={() => toggleOne(r.id)} className="w-4 h-4 accent-blue-600" /></td>}
+                  <tr key={r.id} className={`border-b border-theme/40 hover:bg-theme-hover transition-colors ${selected.has(r.id) ? "bg-brand-500/10" : r.isOverSla ? "bg-red-500/5" : ""}`}>
+                    {isAdmin && <td className="py-2 px-3"><input type="checkbox" aria-label="انتخاب تیکت" checked={selected.has(r.id)} onChange={() => toggleOne(r.id)} className="w-4 h-4 accent-brand-600" /></td>}
                     <td className="py-2 px-3 text-right">
                       <Link href={`/dashboard/tickets/${r.id}`} className="group">
                         <div className="flex items-center gap-2">
                           {r.isOverSla && <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />}
                           <div>
                             <div className="text-xs text-theme-muted font-mono">#{faNum(r.number)}</div>
-                            <div className="text-theme-primary font-medium group-hover:text-blue-600 truncate max-w-48">{r.title || r.category?.name || "—"}</div>
+                            <div className="text-theme-primary font-medium group-hover:text-brand-600 truncate max-w-48">{r.title || r.category?.name || "—"}</div>
                           </div>
                         </div>
                       </Link>

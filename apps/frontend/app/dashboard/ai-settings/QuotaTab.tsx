@@ -158,7 +158,7 @@ export default function QuotaTab() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="flex items-center gap-2 font-bold text-theme-primary text-xl">
-            <Shield className="w-5 h-5 text-blue-600" /> مدیریت سقف توکن
+            <Shield className="w-5 h-5 text-brand-600" /> مدیریت سقف توکن
           </h1>
           <p className="mt-1 text-theme-muted text-sm">کنترل و پایش مصرف توکن کاربران به تفکیک مدل</p>
         </div>
@@ -205,7 +205,7 @@ export default function QuotaTab() {
             <div className="flex flex-wrap items-center gap-2">
               <input type="number" min={0} value={dailyDefault} onChange={e => setDailyDefault(e.target.value)} className="input-theme w-44 text-sm py-2 px-3" dir="ltr" />
               <span className="text-xs text-theme-muted">توکن در روز</span>
-              <button onClick={saveDailyDefault} disabled={saving} className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 px-4 py-2 rounded-xl text-white text-sm">ذخیره</button>
+              <button onClick={saveDailyDefault} disabled={saving} className="bg-brand-600 hover:bg-brand-700 disabled:opacity-50 px-4 py-2 rounded-xl text-white text-sm">ذخیره</button>
             </div>
           </div>
 
@@ -217,7 +217,7 @@ export default function QuotaTab() {
                   options={users.map((u: any) => ({ id: u.id, name: nm(u), phone: u.phone || "" }))} searchKey="phone" />
               </div>
               <input type="number" min={0} value={dailyUser.tokens} onChange={e => setDailyUser(s => ({ ...s, tokens: e.target.value }))} placeholder="توکن در روز" className="input-theme w-40 text-sm py-2 px-3" dir="ltr" />
-              <button onClick={saveDailyUser} disabled={saving || !dailyUser.userId || dailyUser.tokens === ""} className="bg-blue-600 hover:bg-blue-700 disabled:opacity-40 px-4 py-2 rounded-xl text-white text-sm">ثبت سقف</button>
+              <button onClick={saveDailyUser} disabled={saving || !dailyUser.userId || dailyUser.tokens === ""} className="bg-brand-600 hover:bg-brand-700 disabled:opacity-40 px-4 py-2 rounded-xl text-white text-sm">ثبت سقف</button>
             </div>
             {daily.overrides.length > 0 && (
               <div className="overflow-x-auto"><table className="w-full text-sm">
@@ -243,7 +243,7 @@ export default function QuotaTab() {
                     <tr key={t.userId} className="border-t border-theme">
                       <td className="px-3 py-2 text-theme-primary">{nm(t.user)}</td>
                       <td className="px-3 py-2">{t.used.toLocaleString("fa-IR")}</td>
-                      <td className="px-3 py-2">{t.limit === 0 ? "نامحدود" : t.limit.toLocaleString("fa-IR")}{t.custom && <span className="ms-1 text-[10px] text-blue-500">اختصاصی</span>}</td>
+                      <td className="px-3 py-2">{t.limit === 0 ? "نامحدود" : t.limit.toLocaleString("fa-IR")}{t.custom && <span className="ms-1 text-[10px] text-brand-500">اختصاصی</span>}</td>
                       <td className="px-3 py-2 w-40">{t.limit > 0 ? <div className="bg-theme-hover rounded-full h-1.5 overflow-hidden"><div className={`h-full rounded-full ${pct >= 90 ? "bg-red-500" : pct >= 70 ? "bg-yellow-500" : "bg-green-500"}`} style={{ width: `${pct}%` }} /></div> : "—"}</td>
                     </tr>);
                 })}</tbody>
@@ -260,7 +260,7 @@ export default function QuotaTab() {
             <p className="text-theme-muted text-sm">سقف اختصاصی هر کاربر برای یک مدل — در نبود رکورد، از پیش‌فرض همان مدل پیروی می‌شود</p>
             <button onClick={() => { setUserModal({ userId: users[0]?.id || "", providerId: providers[0]?.id || "", isNew: true }); setLimitInput("1000000"); }}
               disabled={providers.length === 0 || users.length === 0}
-              className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 px-3 py-2 rounded-xl text-white text-sm transition-colors">
+              className="flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 disabled:opacity-40 px-3 py-2 rounded-xl text-white text-sm transition-colors">
               <Plus className="w-4 h-4" /> افزودن محدودیت کاربر
             </button>
           </div>
@@ -310,7 +310,7 @@ export default function QuotaTab() {
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-1">
                               <button onClick={() => { setUserModal({ userId: q.userId, providerId: q.providerId, isNew: false }); setLimitInput(String(q.monthlyLimit)); }}
-                                className="p-1.5 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950/30 text-theme-muted hover:text-blue-600 transition-colors" title="ویرایش سقف">
+                                className="p-1.5 rounded-lg hover:bg-brand-50 dark:hover:bg-brand-950/30 text-theme-muted hover:text-brand-600 transition-colors" title="ویرایش سقف">
                                 <Settings className="w-3.5 h-3.5" />
                               </button>
                               <button onClick={() => resetQuota(q.userId, q.providerId)}
@@ -337,7 +337,7 @@ export default function QuotaTab() {
             <p className="text-theme-muted text-sm">سقف پیش‌فرض هر مدل که هنگام اولین استفاده به کاربران اعمال می‌شود</p>
             <button onClick={() => { setDefModal({ providerId: modelsWithoutDefault[0]?.id || providers[0]?.id || "", isNew: true }); setLimitInput("1000000"); }}
               disabled={providers.length === 0}
-              className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 px-3 py-2 rounded-xl text-white text-sm transition-colors">
+              className="flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 disabled:opacity-40 px-3 py-2 rounded-xl text-white text-sm transition-colors">
               <Plus className="w-4 h-4" /> افزودن
             </button>
           </div>
@@ -366,7 +366,7 @@ export default function QuotaTab() {
                     </div>
                     <div className="flex gap-1 shrink-0">
                       <button onClick={() => { setDefModal({ providerId: d.providerId, isNew: false }); setLimitInput(String(d.monthlyLimit)); }}
-                        className="p-1.5 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950/30 text-theme-muted hover:text-blue-600 transition-colors">
+                        className="p-1.5 rounded-lg hover:bg-brand-50 dark:hover:bg-brand-950/30 text-theme-muted hover:text-brand-600 transition-colors">
                         <Settings className="w-3.5 h-3.5" />
                       </button>
                       <button onClick={() => deleteDefault(d.providerId)}

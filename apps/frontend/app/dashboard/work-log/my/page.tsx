@@ -176,7 +176,7 @@ export default function MyWorkLogPage() {
       {/* Header + date navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-500 flex items-center justify-center"><ListTodo className="w-5 h-5 text-white" /></div>
+          <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center"><ListTodo className="w-5 h-5 text-white" /></div>
           <div>
             <h1 className="text-xl font-bold text-theme-primary">عملکرد من</h1>
             <p className="text-sm text-theme-muted">ثبت وظایف، زمان صرف‌شده و گزارش کار روزانه</p>
@@ -188,7 +188,7 @@ export default function MyWorkLogPage() {
       </div>
 
       {loading && !b ? (
-        <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>
+        <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div>
       ) : b && (
         <>
           {/* Month strip */}
@@ -204,7 +204,7 @@ export default function MyWorkLogPage() {
             <div className="flex flex-wrap gap-1.5">
               {(b.days as any[]).map(d => (
                 <button key={d.date} onClick={() => go(d.date)} title={`${STATE_META[d.state].label}${d.status ? ` — ${STATUS_FA[d.status] || d.status}` : ""}${d.loggedMinutes ? ` — ${fmtMin(d.loggedMinutes)}` : ""}`}
-                  className={`relative w-10 h-11 rounded-lg border text-xs flex flex-col items-center justify-center transition-colors ${d.date === date ? "border-blue-500 ring-2 ring-blue-500/30" : "border-theme hover:bg-theme-hover"}`}>
+                  className={`relative w-10 h-11 rounded-lg border text-xs flex flex-col items-center justify-center transition-colors ${d.date === date ? "border-brand-500 ring-2 ring-brand-500/30" : "border-theme hover:bg-theme-hover"}`}>
                   <span className="text-theme-primary font-medium">{toFa(String(d.jDay))}</span>
                   <span className={`mt-1 w-2 h-2 rounded-full ${STATE_META[d.state].dot}`} />
                 </button>
@@ -242,7 +242,7 @@ export default function MyWorkLogPage() {
                     <ListChecks className="w-3.5 h-3.5" /> {editMode ? "پایان ویرایش" : "ویرایش فهرست"}
                   </button>
                   {editMode && <button onClick={() => setCatModal(true)} className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-theme text-theme-primary"><FolderCog className="w-3.5 h-3.5" /> دسته‌ها</button>}
-                  <button onClick={() => setTaskModal({ title: "", description: "", categoryId: b.categories?.[0]?.id || "", recurring: false, estimateH: "" })} className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white"><Plus className="w-3.5 h-3.5" /> وظیفه جدید</button>
+                  <button onClick={() => setTaskModal({ title: "", description: "", categoryId: b.categories?.[0]?.id || "", recurring: false, estimateH: "" })} className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white"><Plus className="w-3.5 h-3.5" /> وظیفه جدید</button>
                 </div>
               </div>
               {editMode && (
@@ -290,16 +290,16 @@ export default function MyWorkLogPage() {
                             <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px]">
                               {t.scope === "GLOBAL" && <span className="px-1.5 rounded bg-slate-500/10 text-slate-600 dark:text-slate-300">عمومی</span>}
                               {t.scope === "ASSIGNED" && <span className="px-1.5 rounded bg-violet-500/10 text-violet-600">از طرف مدیر{t.createdBy ? `: ${t.createdBy.firstName} ${t.createdBy.lastName}` : ""}</span>}
-                              {t.deadline && <span className={`flex items-center gap-0.5 px-1.5 rounded ${t.overdue ? "bg-red-500/10 text-red-600" : "bg-blue-500/10 text-blue-600"}`}><CalendarClock className="w-3 h-3" /> مهلت {faDate(t.deadline)}{t.overdue ? " (گذشته)" : ""}</span>}
+                              {t.deadline && <span className={`flex items-center gap-0.5 px-1.5 rounded ${t.overdue ? "bg-red-500/10 text-red-600" : "bg-brand-500/10 text-brand-600"}`}><CalendarClock className="w-3 h-3" /> مهلت {faDate(t.deadline)}{t.overdue ? " (گذشته)" : ""}</span>}
                               {t.done && t.doneAt && <span className="text-green-600">{t.recurring ? "تمام‌شده" : "انجام"}: {faDateTime(t.doneAt)}</span>}
                               <span className="text-theme-muted">کل: <span dir="ltr">{fmtMin(t.totalMinutes)}</span>{t.estimatedMinutes ? <> از <span dir="ltr">{fmtMin(t.estimatedMinutes)}</span></> : null}</span>
-                              {t.minutesOnDate > 0 && <span className="text-blue-600">امروز: <span dir="ltr">{fmtMin(t.minutesOnDate)}</span></span>}
+                              {t.minutesOnDate > 0 && <span className="text-brand-600">امروز: <span dir="ltr">{fmtMin(t.minutesOnDate)}</span></span>}
                             </div>
                             {t.description && <div className="text-xs text-theme-muted mt-0.5">{t.description}</div>}
                           </div>
                           <div className="flex items-center gap-0.5 shrink-0">
                             {editable && !t.archived && (
-                              <button onClick={() => { setLogFor(logFor === t.id ? null : t.id); setLogForm({ h: "", m: "", note: "" }); }} className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-blue-600 hover:bg-blue-500/10"><Clock className="w-3.5 h-3.5" /> ثبت زمان</button>
+                              <button onClick={() => { setLogFor(logFor === t.id ? null : t.id); setLogForm({ h: "", m: "", note: "" }); }} className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-brand-600 hover:bg-brand-500/10"><Clock className="w-3.5 h-3.5" /> ثبت زمان</button>
                             )}
                             {editMode && !t.done && !t.archived && (
                               <button onClick={() => finishTask(t)} className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-amber-700 dark:text-amber-300 hover:bg-amber-500/10"><Flag className="w-3.5 h-3.5" /> تموم شد</button>
@@ -311,7 +311,7 @@ export default function MyWorkLogPage() {
                               <button onClick={() => unadoptTask(t)} title="برداشتن از فهرست من" className="p-1 rounded text-theme-muted hover:text-red-600"><ListX className="w-3.5 h-3.5" /></button>
                             )}
                             {t.editable && !t.archived && <>
-                              <button onClick={() => setTaskModal({ ...t, categoryId: t.categoryId || "", estimateH: t.estimatedMinutes ? String(+(t.estimatedMinutes / 60).toFixed(2)) : "" })} title="ویرایش" className="p-1 rounded text-theme-muted hover:text-blue-600"><Pencil className="w-3.5 h-3.5" /></button>
+                              <button onClick={() => setTaskModal({ ...t, categoryId: t.categoryId || "", estimateH: t.estimatedMinutes ? String(+(t.estimatedMinutes / 60).toFixed(2)) : "" })} title="ویرایش" className="p-1 rounded text-theme-muted hover:text-brand-600"><Pencil className="w-3.5 h-3.5" /></button>
                               <button onClick={() => removeTask(t)} title="حذف وظیفه" className="p-1 rounded text-theme-muted hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>
                             </>}
                           </div>
@@ -366,7 +366,7 @@ export default function MyWorkLogPage() {
                             </div>
                             <span className="font-medium text-theme-primary" dir="ltr">{fmtMin(e.minutes)}</span>
                             {editableExisting && (
-                              <button onClick={() => setEditEntry({ id: e.id, h: String(Math.floor(e.minutes / 60)), m: String(e.minutes % 60), note: e.note || "" })} className="p-1 rounded text-theme-muted hover:text-blue-600"><Pencil className="w-3.5 h-3.5" /></button>
+                              <button onClick={() => setEditEntry({ id: e.id, h: String(Math.floor(e.minutes / 60)), m: String(e.minutes % 60), note: e.note || "" })} className="p-1 rounded text-theme-muted hover:text-brand-600"><Pencil className="w-3.5 h-3.5" /></button>
                             )}
                             {b.canDelete && <button onClick={() => removeEntry(e.id)} className="p-1 rounded text-theme-muted hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>}
                           </div>
@@ -448,11 +448,11 @@ export default function MyWorkLogPage() {
                 <span className="w-3 h-3 rounded-full" style={{ background: c.color || "#94a3b8" }} />
                 <span className="flex-1 text-theme-primary">{c.name}</span>
                 {c.editable && <>
-                  <button onClick={() => moveCategory(c.id, -1)} disabled={ownCats[0]?.id === c.id} title="بالاتر" className="p-1 text-theme-muted hover:text-blue-600 disabled:opacity-30"><ArrowUp className="w-3.5 h-3.5" /></button>
-                  <button onClick={() => moveCategory(c.id, 1)} disabled={ownCats[ownCats.length - 1]?.id === c.id} title="پایین‌تر" className="p-1 text-theme-muted hover:text-blue-600 disabled:opacity-30"><ArrowDown className="w-3.5 h-3.5" /></button>
+                  <button onClick={() => moveCategory(c.id, -1)} disabled={ownCats[0]?.id === c.id} title="بالاتر" className="p-1 text-theme-muted hover:text-brand-600 disabled:opacity-30"><ArrowUp className="w-3.5 h-3.5" /></button>
+                  <button onClick={() => moveCategory(c.id, 1)} disabled={ownCats[ownCats.length - 1]?.id === c.id} title="پایین‌تر" className="p-1 text-theme-muted hover:text-brand-600 disabled:opacity-30"><ArrowDown className="w-3.5 h-3.5" /></button>
                 </>}
                 {c.editable ? <>
-                  <button onClick={() => setCatForm({ id: c.id, name: c.name, color: c.color || "#3b82f6" })} className="p-1 text-theme-muted hover:text-blue-600"><Pencil className="w-3.5 h-3.5" /></button>
+                  <button onClick={() => setCatForm({ id: c.id, name: c.name, color: c.color || "#3b82f6" })} className="p-1 text-theme-muted hover:text-brand-600"><Pencil className="w-3.5 h-3.5" /></button>
                   <button onClick={() => removeCategory(c)} className="p-1 text-theme-muted hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>
                 </> : <span className="text-[11px] text-theme-muted">{c.scope === "GLOBAL" ? "عمومی" : "تعریف‌شده توسط مدیر"}</span>}
               </li>

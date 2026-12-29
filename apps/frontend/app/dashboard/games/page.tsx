@@ -56,7 +56,7 @@ export default function GamesHubPage() {
   return (
     <div dir="rtl" className="max-w-4xl mx-auto space-y-6">
       <div className="card-theme card-theme-body flex items-center gap-3">
-        <div className="bg-gradient-to-r from-indigo-500 to-fuchsia-500 p-2 rounded-lg"><Gamepad2 className="w-5 h-5 text-white" /></div>
+        <div className="bg-gradient-to-r from-brand-500 to-fuchsia-500 p-2 rounded-lg"><Gamepad2 className="w-5 h-5 text-white" /></div>
         <div>
           <h1 className="text-xl font-bold text-theme-primary">بازی‌ها</h1>
           <p className="text-sm text-theme-secondary">بازی‌های ذهنی و رتبه‌بندی کاربران</p>
@@ -108,7 +108,7 @@ export default function GamesHubPage() {
                 </thead>
                 <tbody>
                   {board.rows.map((r: any) => (
-                    <tr key={r.userId} className={`border-t border-theme ${r.isMe ? "bg-blue-50 dark:bg-blue-950/40" : ""}`}>
+                    <tr key={r.userId} className={`border-t border-theme ${r.isMe ? "bg-brand-50 dark:bg-brand-950/40" : ""}`}>
                       <td className="py-2">
                         <span className={`flex items-center gap-1 font-bold ${medal(r.rank)}`}>
                           {r.rank <= 3 ? <Medal className="w-4 h-4" /> : null}{faNum(r.rank)}

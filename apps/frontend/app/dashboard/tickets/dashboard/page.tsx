@@ -87,7 +87,7 @@ export default function TicketDashboardPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f]);
 
-  if (loading && !stats) return <div className="flex items-center justify-center h-64"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div>;
+  if (loading && !stats) return <div className="flex items-center justify-center h-64"><Loader2 className="w-8 h-8 animate-spin text-brand-500" /></div>;
   if (!stats) return <div className="text-center py-20 text-theme-muted">داده‌ای یافت نشد</div>;
 
   const statusPieData = Object.entries(stats.byStatus ?? {}).map(([k, v]: [string, any]) => ({ name: STATUS_FA[k] ?? k, value: v }));
@@ -105,7 +105,7 @@ export default function TicketDashboardPage() {
     <div className="max-w-6xl mx-auto p-4 space-y-5" dir="rtl">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-blue-600 flex items-center justify-center shadow-lg">
+        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-brand-600 flex items-center justify-center shadow-lg">
           <PieChart className="w-5 h-5 text-white" />
         </div>
         <div>
@@ -121,7 +121,7 @@ export default function TicketDashboardPage() {
         <select className="input-theme text-sm !w-44" value={f.priority} onChange={e => setF(s => ({ ...s, priority: e.target.value }))}><option value="">همه اولویت‌ها</option>{Object.entries(PRIORITY_FA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <select className="input-theme text-sm !w-44" value={f.status} onChange={e => setF(s => ({ ...s, status: e.target.value }))}><option value="">همه وضعیت‌ها</option>{Object.entries(STATUS_FA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         {Object.values(f).some(Boolean) && <button onClick={() => setF(EMPTY)} className="text-xs text-red-600 hover:underline">حذف فیلترها</button>}
-        {loading && <Loader2 className="w-4 h-4 animate-spin text-blue-500" />}
+        {loading && <Loader2 className="w-4 h-4 animate-spin text-brand-500" />}
       </div>
 
       {/* KPI row */}

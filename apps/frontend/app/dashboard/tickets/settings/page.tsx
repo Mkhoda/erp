@@ -23,7 +23,7 @@ const WORK_DAYS: { day: number; label: string }[] = [
 function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
   return (
     <button type="button" onClick={() => onChange(!value)}
-      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${value ? "bg-blue-600" : "bg-theme-secondary border border-theme"}`}>
+      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${value ? "bg-brand-600" : "bg-theme-secondary border border-theme"}`}>
       <span className={`inline-block w-4 h-4 transform rounded-full bg-white shadow transition-transform ${value ? "translate-x-6" : "translate-x-1"}`} />
     </button>
   );
@@ -236,7 +236,7 @@ export default function TicketSettingsPage() {
 
   const patchGlobal = (key: string, val: any) => setGlobalDraft((prev: any) => ({ ...prev, [key]: val }));
 
-  if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div>;
+  if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="w-8 h-8 animate-spin text-brand-500" /></div>;
 
   return (
     <div className="max-w-4xl mx-auto p-4 space-y-4" dir="rtl">
@@ -255,7 +255,7 @@ export default function TicketSettingsPage() {
       <div className="flex gap-1 bg-theme-card border border-theme rounded-xl p-1">
         {(["departments", "global"] as Tab[]).map(t => (
           <button key={t} onClick={() => setTab(t)}
-            className={`flex-1 py-1.5 rounded-lg text-sm transition-colors ${tab === t ? "bg-blue-600 text-white" : "text-theme-secondary hover:bg-theme-hover"}`}>
+            className={`flex-1 py-1.5 rounded-lg text-sm transition-colors ${tab === t ? "bg-brand-600 text-white" : "text-theme-secondary hover:bg-theme-hover"}`}>
             {t === "departments" ? "دپارتمان‌ها و دسته‌بندی‌ها" : "تنظیمات عمومی"}
           </button>
         ))}
@@ -280,7 +280,7 @@ export default function TicketSettingsPage() {
                     : cfg && <span className="text-xs text-theme-muted bg-theme-secondary border border-theme px-1.5 py-0.5 rounded">غیرفعال</span>
                   }
                   {cfg && <span className="text-xs text-theme-muted">{cfg.categories.length} دسته</span>}
-                  <span className="mr-auto">{isLoading ? <Loader2 className="w-4 h-4 animate-spin text-blue-500" /> : isOpen ? <ChevronUp className="w-4 h-4 text-theme-muted" /> : <ChevronDown className="w-4 h-4 text-theme-muted" />}</span>
+                  <span className="mr-auto">{isLoading ? <Loader2 className="w-4 h-4 animate-spin text-brand-500" /> : isOpen ? <ChevronUp className="w-4 h-4 text-theme-muted" /> : <ChevronDown className="w-4 h-4 text-theme-muted" />}</span>
                 </button>
 
                 {isOpen && cfg && (
@@ -334,7 +334,7 @@ export default function TicketSettingsPage() {
                               <button key={day} type="button"
                                 onClick={() => patchDeptCfg(dept.id, { workDays: checked ? cfg.workDays.filter(d => d !== day) : [...cfg.workDays, day] })}
                                 className={`px-2.5 py-1 rounded-lg border text-xs transition-colors
-                                  ${checked ? "bg-blue-600 border-blue-600 text-white" : "border-theme text-theme-secondary hover:bg-theme-hover"}`}>
+                                  ${checked ? "bg-brand-600 border-brand-600 text-white" : "border-theme text-theme-secondary hover:bg-theme-hover"}`}>
                                 {label}
                               </button>
                             );
@@ -428,7 +428,7 @@ export default function TicketSettingsPage() {
                     {/* Save btn */}
                     <div className="flex justify-end">
                       <button onClick={() => saveDeptConfig(dept.id)} disabled={savingDept[dept.id]}
-                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm disabled:opacity-50">
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm disabled:opacity-50">
                         {savingDept[dept.id] ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                         ذخیره پیکربندی
                       </button>
@@ -481,7 +481,7 @@ export default function TicketSettingsPage() {
                                       : <><ToggleLeft className="w-3 h-3" /> غیرفعال</>
                                   }
                                 </button>
-                                <button onClick={() => setEditCat(cat)} className="text-theme-muted hover:text-blue-600"><Edit2 className="w-3.5 h-3.5" /></button>
+                                <button onClick={() => setEditCat(cat)} className="text-theme-muted hover:text-brand-600"><Edit2 className="w-3.5 h-3.5" /></button>
                                 <button onClick={() => deleteCategory(cat.id)} className="text-theme-muted hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>
                               </>
                             )}
@@ -495,7 +495,7 @@ export default function TicketSettingsPage() {
                             value={newCatName[dept.id] ?? ""} onChange={e => setNewCatName(p => ({ ...p, [dept.id]: e.target.value }))}
                             onKeyDown={e => { if (e.key === "Enter") addCategory(dept.id); }} />
                           <button onClick={() => addCategory(dept.id)} disabled={savingCat[dept.id]}
-                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm disabled:opacity-50">
+                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm disabled:opacity-50">
                             {savingCat[dept.id] ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
                             افزودن
                           </button>
@@ -535,13 +535,13 @@ export default function TicketSettingsPage() {
           {/* allowUserPriority — redesigned as a prominent option card */}
           <div className={`flex items-center gap-4 p-4 rounded-xl border-2 transition-all ${
               globalDraft.allowUserPriority
-                ? "border-blue-500/50 bg-blue-500/5"
+                ? "border-brand-500/50 bg-brand-500/5"
                 : "border-theme bg-theme-secondary"
             }`}>
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-1">
                 <span className="font-semibold text-theme-primary text-sm">انتخاب اولویت توسط کاربر</span>
-                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${globalDraft.allowUserPriority ? "bg-blue-600 text-white" : "bg-theme-card border border-theme text-theme-muted"}`}>
+                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${globalDraft.allowUserPriority ? "bg-brand-600 text-white" : "bg-theme-card border border-theme text-theme-muted"}`}>
                   {globalDraft.allowUserPriority ? "فعال" : "غیرفعال"}
                 </span>
               </div>
@@ -564,7 +564,7 @@ export default function TicketSettingsPage() {
 
           <div className="flex justify-end pt-2 border-t border-theme">
             <button onClick={saveGlobal} disabled={savingGlobal}
-              className="flex items-center gap-2 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm disabled:opacity-50">
+              className="flex items-center gap-2 px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm disabled:opacity-50">
               {savingGlobal ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               ذخیره تنظیمات عمومی
             </button>

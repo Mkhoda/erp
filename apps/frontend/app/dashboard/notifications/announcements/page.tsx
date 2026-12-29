@@ -324,7 +324,7 @@ export default function AnnouncementsPage() {
     <div className="max-w-5xl mx-auto p-4" dir="rtl">
       {/* Header */}
       <div className="flex items-center gap-3 mb-5">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center shadow-lg shadow-brand-500/30">
           <Megaphone className="w-5 h-5 text-white" />
         </div>
         <div className="flex-1">
@@ -332,7 +332,7 @@ export default function AnnouncementsPage() {
           <p className="text-sm text-theme-muted">{total} اطلاعیه ثبت شده</p>
         </div>
         <button onClick={openCreate}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700">
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-medium hover:bg-brand-700">
           <Plus className="w-4 h-4" /> اطلاعیه جدید
         </button>
       </div>
@@ -359,7 +359,7 @@ export default function AnnouncementsPage() {
       <div className="bg-theme-card border border-theme rounded-xl overflow-hidden">
         {loading && (
           <div className="flex items-center justify-center py-16">
-            <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+            <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
           </div>
         )}
         {!loading && rows.length === 0 && (
@@ -424,7 +424,7 @@ export default function AnnouncementsPage() {
                     <td className="px-3 py-2.5 text-xs text-theme-secondary">{fmtDate(ann.expireAt)}</td>
                     <td className="px-3 py-2.5">
                       <button onClick={() => openAckStats(ann.id)}
-                        className="text-xs text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
+                        className="text-xs text-brand-600 hover:text-brand-700 flex items-center gap-1">
                         <BarChart3 className="w-3 h-3" /> {ann._count.acks}
                       </button>
                     </td>
@@ -560,7 +560,7 @@ export default function AnnouncementsPage() {
                         {form.targetDeptIds.map(id => {
                           const dept = departments.find((d: any) => d.id === id);
                           return (
-                            <span key={id} className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-blue-50 dark:bg-blue-950/40 text-blue-700 border border-blue-200 dark:border-blue-800">
+                            <span key={id} className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-brand-50 dark:bg-brand-950/40 text-brand-700 border border-brand-200 dark:border-brand-800">
                               {dept?.name ?? id}
                               <button onClick={() => pf("targetDeptIds", form.targetDeptIds.filter(x => x !== id))}><X className="w-3 h-3" /></button>
                             </span>
@@ -574,7 +574,7 @@ export default function AnnouncementsPage() {
                   <div className="flex flex-wrap gap-2 mt-2">
                     {ROLES.map(r => (
                       <button key={r.id} type="button" onClick={() => toggleRole(r.id)}
-                        className={`px-3 py-1.5 rounded-lg border text-sm transition-colors ${form.targetRoles.includes(r.id) ? "bg-indigo-600 border-indigo-600 text-white" : "border-theme text-theme-secondary hover:bg-theme-hover"}`}>
+                        className={`px-3 py-1.5 rounded-lg border text-sm transition-colors ${form.targetRoles.includes(r.id) ? "bg-brand-600 border-brand-600 text-white" : "border-theme text-theme-secondary hover:bg-theme-hover"}`}>
                         {r.name}
                       </button>
                     ))}
@@ -634,7 +634,7 @@ export default function AnnouncementsPage() {
                 انصراف
               </button>
               <button onClick={save} disabled={saving || uploading}
-                className="flex items-center gap-2 px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-50">
+                className="flex items-center gap-2 px-5 py-2 rounded-xl bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 disabled:opacity-50">
                 {saving && <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
                 {modal === "edit" ? "ذخیره" : "ایجاد"}
               </button>
@@ -656,7 +656,7 @@ export default function AnnouncementsPage() {
             </div>
             <div className="p-5 space-y-4">
               <div className="text-center">
-                <span className="text-3xl font-bold text-indigo-600">{ackStats.ackCount}</span>
+                <span className="text-3xl font-bold text-brand-600">{ackStats.ackCount}</span>
                 <p className="text-sm text-theme-muted mt-1">کاربر تایید کرده</p>
               </div>
               <div className="max-h-64 overflow-y-auto space-y-2">

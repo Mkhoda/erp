@@ -13,7 +13,7 @@ type Props = {
   title: string;
   subtitle?: string;
   icon: React.ElementType;
-  iconColor?: string; // tailwind gradient classes e.g. "from-blue-500 to-blue-600"
+  iconColor?: string; // tailwind gradient classes e.g. "from-brand-500 to-brand-700"
   actions?: Action[];
   extra?: React.ReactNode; // anything to the right of primary actions
 };
@@ -24,7 +24,7 @@ const variantCls: Record<string, string> = {
   danger: "btn-theme-danger",
 };
 
-export default function PageHeader({ title, subtitle, icon: Icon, iconColor = "from-blue-500 to-blue-600", actions = [], extra }: Props) {
+export default function PageHeader({ title, subtitle, icon: Icon, iconColor = "from-brand-500 to-brand-600", actions = [], extra }: Props) {
   return (
     <div className="card-theme">
       <div className="card-theme-body py-4">

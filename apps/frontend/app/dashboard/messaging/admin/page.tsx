@@ -95,7 +95,7 @@ export default function MessagingAdminPage() {
           <span className="text-sm text-theme-muted">{unit}</span>
         </div>
         {helpZero && Number(form[name]) === 0 && (
-          <p className="text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1">
+          <p className="text-xs text-brand-600 dark:text-brand-400 flex items-center gap-1">
             <Info className="w-3 h-3" /> {helpZero}
           </p>
         )}
@@ -162,7 +162,7 @@ export default function MessagingAdminPage() {
           <button
             onClick={save}
             disabled={saving}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm transition-colors disabled:opacity-50"
           >
             {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             ذخیره تنظیمات

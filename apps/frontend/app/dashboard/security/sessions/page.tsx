@@ -103,8 +103,8 @@ function SessionRow({
     <tr className="hover:bg-theme-hover/50 transition-colors">
       <td className="px-4 py-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center flex-shrink-0">
-            <span className="text-xs font-bold text-blue-700 dark:text-blue-300">
+          <div className="w-8 h-8 rounded-lg bg-brand-100 dark:bg-brand-900/40 flex items-center justify-center flex-shrink-0">
+            <span className="text-xs font-bold text-brand-700 dark:text-brand-300">
               {s.user.firstName[0]}{s.user.lastName[0]}
             </span>
           </div>
@@ -345,10 +345,10 @@ export default function SessionsPage() {
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
-          icon={<Shield className="w-5 h-5 text-blue-500" />}
+          icon={<Shield className="w-5 h-5 text-brand-500" />}
           label="نشست‌های فعال"
           value={faNum(stats.active)}
-          bg="bg-blue-50 dark:bg-blue-950/30"
+          bg="bg-brand-50 dark:bg-brand-950/30"
         />
         <StatCard
           icon={<Wifi className="w-5 h-5 text-emerald-500" />}
@@ -377,7 +377,7 @@ export default function SessionsPage() {
           />
         </div>
         <label className="flex items-center gap-2 px-4 py-2 bg-theme-card border border-theme rounded-xl cursor-pointer select-none text-sm text-theme-secondary whitespace-nowrap">
-          <input type="checkbox" checked={onlineOnly} onChange={(e) => setOnlineOnly(e.target.checked)} className="accent-blue-600 w-4 h-4" />
+          <input type="checkbox" checked={onlineOnly} onChange={(e) => setOnlineOnly(e.target.checked)} className="accent-brand-600 w-4 h-4" />
           فقط آنلاین
         </label>
       </div>

@@ -84,17 +84,17 @@ export default function BlogPage() {
   });
 
   return (
-    <div className="bg-gradient-to-br from-blue-50 dark:from-gray-900 via-white dark:via-gray-800 to-indigo-50 dark:to-gray-900 min-h-screen">
+    <div className="bg-gradient-to-br from-brand-50 dark:from-gray-900 via-white dark:via-gray-800 to-brand-50 dark:to-gray-900 min-h-screen">
       {/* Hero Section */}
       <section className="relative py-20 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 dark:from-blue-800/30 to-purple-600/20 dark:to-purple-800/30"></div>
+        <div className="absolute inset-0 bg-gradient-to-r from-brand-600/20 dark:from-brand-800/30 to-brand-700/20 dark:to-brand-800/30"></div>
         <div className="relative mx-auto px-6 max-w-7xl text-center">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8 }}
           >
-            <h1 className="bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600 mb-6 font-bold text-transparent text-5xl md:text-6xl">
+            <h1 className="bg-clip-text bg-gradient-to-r from-brand-600 to-brand-700 mb-6 font-bold text-transparent text-5xl md:text-6xl">
               وبلاگ ارزش
             </h1>
             <p className="mx-auto max-w-3xl text-theme-secondary text-xl leading-relaxed">
@@ -128,7 +128,7 @@ export default function BlogPage() {
                   onClick={() => setSelectedCategory(category)}
                   className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
                     selectedCategory === category
-                      ? 'bg-blue-600 text-white shadow-lg'
+                      ? 'bg-brand-600 text-white shadow-lg'
                       : 'bg-theme-card text-theme-secondary hover:bg-theme-hover border border-theme'
                   }`}
                 >
@@ -161,7 +161,7 @@ export default function BlogPage() {
                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
-                  <div className="top-4 right-4 absolute bg-blue-600 px-3 py-1 rounded-full font-medium text-white text-xs">
+                  <div className="top-4 right-4 absolute bg-brand-600 px-3 py-1 rounded-full font-medium text-white text-xs">
                     {post.category}
                   </div>
                 </div>
@@ -182,7 +182,7 @@ export default function BlogPage() {
                     </span>
                   </div>
                   
-                  <h3 className="mb-3 font-bold text-theme-primary dark:group-hover:text-blue-400 group-hover:text-blue-600 text-xl line-clamp-2 transition-colors">
+                  <h3 className="mb-3 font-bold text-theme-primary dark:group-hover:text-brand-400 group-hover:text-brand-600 text-xl line-clamp-2 transition-colors">
                     {post.title}
                   </h3>
                   
@@ -192,13 +192,13 @@ export default function BlogPage() {
                   
                   <div className="flex justify-between items-center">
                     <div className="flex items-center gap-2">
-                      <div className="flex justify-center items-center bg-gradient-to-br from-blue-500 to-purple-600 rounded-full w-8 h-8">
+                      <div className="flex justify-center items-center bg-gradient-to-br from-brand-500 to-brand-700 rounded-full w-8 h-8">
                         <span className="font-medium text-white text-sm">{post.author.charAt(0)}</span>
                       </div>
                       <span className="text-gray-600 dark:text-gray-400 text-sm">{post.author}</span>
                     </div>
                     
-                    <Link href={`/blog/${post.id}`} className="group flex items-center gap-1 font-medium text-blue-600 hover:text-blue-700 dark:hover:text-blue-300 dark:text-blue-400 text-sm">
+                    <Link href={`/blog/${post.id}`} className="group flex items-center gap-1 font-medium text-brand-600 hover:text-brand-700 dark:hover:text-brand-300 dark:text-brand-400 text-sm">
                       ادامه مطلب
                       <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -223,7 +223,7 @@ export default function BlogPage() {
       </section>
 
       {/* Newsletter Section */}
-      <section className="bg-gradient-to-r from-blue-600 dark:from-blue-800 to-purple-600 dark:to-purple-800 py-16">
+      <section className="bg-gradient-to-r from-brand-600 dark:from-brand-800 to-brand-700 dark:to-brand-800 py-16">
         <div className="mx-auto px-6 max-w-4xl text-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -233,7 +233,7 @@ export default function BlogPage() {
             <h2 className="mb-6 font-bold text-white text-3xl md:text-4xl">
               با آخرین مقالات همراه باشید
             </h2>
-            <p className="mb-8 text-blue-100 text-xl">
+            <p className="mb-8 text-brand-100 text-xl">
               اشتراک در خبرنامه و دریافت آخرین مطالب و راهنماهای ERP
             </p>
             <div className="flex sm:flex-row flex-col justify-center gap-4 mx-auto max-w-md">
@@ -242,7 +242,7 @@ export default function BlogPage() {
                 placeholder="ایمیل شما"
                 className="flex-1 px-4 py-3 border-none rounded-xl outline-none text-gray-900"
               />
-              <button className="bg-white hover:bg-gray-50 shadow-lg px-6 py-3 rounded-xl font-semibold text-blue-600 transition-colors">
+              <button className="bg-white hover:bg-gray-50 shadow-lg px-6 py-3 rounded-xl font-semibold text-brand-600 transition-colors">
                 اشتراک
               </button>
             </div>

@@ -116,7 +116,7 @@ export default function SearchSelect({
               <button type="button" onMouseEnter={() => setActive(i)} onClick={() => pick(row.val)}
                 className={`flex w-full items-center gap-1.5 px-3 py-2 text-right transition-colors
                   ${isActive ? "bg-theme-hover" : ""}
-                  ${isSelected ? "text-blue-700 dark:text-blue-300 font-medium" : row.clear ? "text-theme-muted" : "text-theme-secondary"}`}>
+                  ${isSelected ? "text-brand-700 dark:text-brand-300 font-medium" : row.clear ? "text-theme-muted" : "text-theme-secondary"}`}>
                 {row.clear ? <X className="w-3.5 h-3.5 shrink-0" /> : <Check className={`w-3.5 h-3.5 shrink-0 ${isSelected ? "opacity-100" : "opacity-0"}`} />}
                 <span className="truncate">{row.label}</span>
               </button>

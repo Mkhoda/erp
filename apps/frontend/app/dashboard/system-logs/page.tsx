@@ -111,7 +111,7 @@ export default function LogsPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Activity className="w-5 h-5 text-blue-500" />
+          <Activity className="w-5 h-5 text-brand-500" />
           <h1 className="font-bold text-theme-primary text-lg">لاگ‌های سیستم</h1>
         </div>
         <div className="flex items-center gap-2">

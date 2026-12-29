@@ -154,7 +154,7 @@ export default function NewAttendanceRecordPage() {
     <div className="max-w-4xl mx-auto p-4 space-y-4" dir="rtl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-500 flex items-center justify-center"><Fingerprint className="w-5 h-5 text-white" /></div>
+          <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center"><Fingerprint className="w-5 h-5 text-white" /></div>
           <div>
             <h1 className="text-xl font-bold text-theme-primary">ثبت دستی ورود و خروج</h1>
             <p className="text-sm text-theme-muted">ثبت یا اصلاح ساعت ورود/خروج، وضعیت و مرخصی یک روز</p>
@@ -184,7 +184,7 @@ export default function NewAttendanceRecordPage() {
       {userId && date && (
         <div className="bg-theme-card border border-theme rounded-xl p-4 text-sm">
           {detailLoading ? (
-            <div className="flex items-center justify-center h-16"><Loader2 className="w-5 h-5 animate-spin text-blue-500" /></div>
+            <div className="flex items-center justify-center h-16"><Loader2 className="w-5 h-5 animate-spin text-brand-500" /></div>
           ) : (
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1">

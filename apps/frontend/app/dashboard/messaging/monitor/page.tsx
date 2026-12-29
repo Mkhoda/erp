@@ -14,7 +14,7 @@ export default function MonitorPage() {
     <div dir="rtl">
       <div className="flex gap-1 px-4 sm:px-6 pt-4">
         {([["chat", "گفتگوها"], ["tickets", "تیکت‌ها"]] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} className={`px-4 py-1.5 rounded-lg text-sm font-semibold ${tab === k ? "bg-blue-600 text-white" : "text-theme-secondary hover:bg-theme-hover"}`}>{l}</button>
+          <button key={k} onClick={() => setTab(k)} className={`px-4 py-1.5 rounded-lg text-sm font-semibold ${tab === k ? "bg-brand-600 text-white" : "text-theme-secondary hover:bg-theme-hover"}`}>{l}</button>
         ))}
       </div>
       {tab === "chat" ? <ChatMonitor /> : <TicketMonitor />}
@@ -63,7 +63,7 @@ function ChatMonitor() {
   return (
     <div dir="rtl" className="p-4 sm:p-6 space-y-4">
       <div className="flex items-center gap-2">
-        <Eye className="w-5 h-5 text-blue-500" />
+        <Eye className="w-5 h-5 text-brand-500" />
         <h1 className="text-lg font-bold text-theme-primary">نظارت بر گفتگوها</h1>
         <span className="text-xs text-theme-muted">فقط مشاهده — باز کردن هر گفتگو در گزارش حسابرسی ثبت می‌شود</span>
       </div>
@@ -83,9 +83,9 @@ function ChatMonitor() {
             {loading && !list.rows.length && <div className="text-sm text-theme-muted p-3">در حال بارگذاری…</div>}
             {!loading && !list.rows.length && !error && <div className="text-sm text-theme-muted p-3">گفتگویی یافت نشد</div>}
             {list.rows.map(c => (
-              <button key={c.id} onClick={() => open(c)} className={`w-full text-right rounded-xl p-2.5 border transition ${sel?.id === c.id ? "border-blue-400 bg-blue-50 dark:bg-blue-950/30" : "border-transparent hover:bg-theme-hover"}`}>
+              <button key={c.id} onClick={() => open(c)} className={`w-full text-right rounded-xl p-2.5 border transition ${sel?.id === c.id ? "border-brand-400 bg-brand-50 dark:bg-brand-950/30" : "border-transparent hover:bg-theme-hover"}`}>
                 <div className="flex items-center gap-2 text-sm font-semibold text-theme-primary">
-                  {c.type === "GROUP" ? <Users className="w-4 h-4 text-purple-500 shrink-0" /> : <User className="w-4 h-4 text-blue-500 shrink-0" />}
+                  {c.type === "GROUP" ? <Users className="w-4 h-4 text-purple-500 shrink-0" /> : <User className="w-4 h-4 text-brand-500 shrink-0" />}
                   <span className="truncate">{title(c)}</span>
                   <span className="mr-auto text-[10px] text-theme-muted shrink-0">{fa(c.messageCount)} پیام</span>
                 </div>
@@ -123,7 +123,7 @@ function ChatMonitor() {
                     {m.replyTo && <div className="text-xs text-theme-muted border-r-2 border-theme pr-2 mb-1 truncate">پاسخ به {m.replyTo.sender.firstName} {m.replyTo.sender.lastName}: {m.replyTo.content || "فایل"}</div>}
                     {m.content && <div className="whitespace-pre-wrap break-words text-theme-primary">{m.content}</div>}
                     {m.attachments?.map((a: any) => (
-                      <a key={a.id} href={a.url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-blue-600 mt-1"><Paperclip className="w-3 h-3" />{a.name}</a>
+                      <a key={a.id} href={a.url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-brand-600 mt-1"><Paperclip className="w-3 h-3" />{a.name}</a>
                     ))}
                   </div>
                 ))}
@@ -176,7 +176,7 @@ function TicketMonitor() {
   return (
     <div className="p-4 sm:p-6 space-y-4">
       <div className="flex items-center gap-2">
-        <Ticket className="w-5 h-5 text-blue-500" />
+        <Ticket className="w-5 h-5 text-brand-500" />
         <h1 className="text-lg font-bold text-theme-primary">نظارت بر تیکت‌ها</h1>
         <span className="text-xs text-theme-muted">همه‌ی تیکت‌ها با یادداشت‌های داخلی؛ برای اقدام، تیکت را باز کنید</span>
       </div>
@@ -198,7 +198,7 @@ function TicketMonitor() {
             {loading && !data.rows.length && <div className="text-sm text-theme-muted p-3">در حال بارگذاری…</div>}
             {!loading && !data.rows.length && !error && <div className="text-sm text-theme-muted p-3">تیکتی یافت نشد</div>}
             {data.rows.map(t => (
-              <button key={t.id} onClick={() => open(t)} className={`w-full text-right rounded-xl p-2.5 border transition ${sel?.id === t.id ? "border-blue-400 bg-blue-50 dark:bg-blue-950/30" : "border-transparent hover:bg-theme-hover"}`}>
+              <button key={t.id} onClick={() => open(t)} className={`w-full text-right rounded-xl p-2.5 border transition ${sel?.id === t.id ? "border-brand-400 bg-brand-50 dark:bg-brand-950/30" : "border-transparent hover:bg-theme-hover"}`}>
                 <div className="flex items-center gap-2 text-sm font-semibold text-theme-primary">
                   <span className="text-theme-muted text-xs shrink-0">#{fa(t.number)}</span>
                   <span className="truncate">{title(t)}</span>
@@ -234,7 +234,7 @@ function TicketMonitor() {
                   <div className="rounded-xl p-2.5 text-sm border border-theme">
                     <div className="text-xs mb-1 font-semibold text-theme-primary">{fullName(detail.requester)} <span className="font-normal text-theme-muted" title={hoverTime(detail.createdAt)}>{when(detail.createdAt)}</span></div>
                     <div className="whitespace-pre-wrap break-words text-theme-primary">{detail.description}</div>
-                    {detail.attachments?.map((a: any) => <a key={a.id} href={`${API.replace("/api", "")}${a.url}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-blue-600 mt-1"><Paperclip className="w-3 h-3" />{a.name || "پیوست"}</a>)}
+                    {detail.attachments?.map((a: any) => <a key={a.id} href={`${API.replace("/api", "")}${a.url}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-brand-600 mt-1"><Paperclip className="w-3 h-3" />{a.name || "پیوست"}</a>)}
                   </div>
                 )}
                 {detail?.comments?.map((c: any) => (
@@ -245,7 +245,7 @@ function TicketMonitor() {
                       {c.isInternal && <span className="text-amber-700">یادداشت داخلی</span>}
                     </div>
                     <div className="whitespace-pre-wrap break-words text-theme-primary">{c.content}</div>
-                    {c.attachments?.map((a: any) => <a key={a.id} href={`${API.replace("/api", "")}${a.url}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-blue-600 mt-1"><Paperclip className="w-3 h-3" />{a.name || "پیوست"}</a>)}
+                    {c.attachments?.map((a: any) => <a key={a.id} href={`${API.replace("/api", "")}${a.url}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-brand-600 mt-1"><Paperclip className="w-3 h-3" />{a.name || "پیوست"}</a>)}
                   </div>
                 ))}
                 {detail && !detail.comments?.length && <div className="text-sm text-theme-muted">هنوز پاسخی ثبت نشده</div>}

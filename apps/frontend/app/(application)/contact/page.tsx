@@ -55,7 +55,7 @@ export default function ContactPage() {
     <div className="min-h-screen">
       {/* Hero Section */}
       <section className="relative py-20 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-green-600/10 dark:from-green-500/20 to-blue-600/10 dark:to-blue-500/20"></div>
+        <div className="absolute inset-0 bg-gradient-to-br from-green-600/10 dark:from-green-500/20 to-brand-600/10 dark:to-brand-500/20"></div>
         <div className="relative mx-auto px-4 max-w-6xl">
           <motion.div 
             initial={{ opacity: 0, y: 20 }} 
@@ -63,7 +63,7 @@ export default function ContactPage() {
             className="mb-12 text-center"
           >
             <h1 className="mb-6 font-bold text-gray-900 dark:text-gray-100 text-4xl md:text-5xl">
-              ارتباط با <span className="bg-clip-text bg-gradient-to-r from-green-600 to-blue-600 text-transparent">ما</span>
+              ارتباط با <span className="bg-clip-text bg-gradient-to-r from-green-600 to-brand-600 text-transparent">ما</span>
             </h1>
             <p className="mx-auto max-w-3xl text-gray-600 dark:text-gray-400 text-xl">
               با تیم متخصص ما در تماس باشید. ما آماده پاسخگویی به سوالات و ارائه مشاوره به شما هستیم.
@@ -100,7 +100,7 @@ export default function ContactPage() {
                     transition={{ delay: index * 0.1 }}
                     className="flex items-start gap-4 bg-white/70 dark:bg-gray-900/70 shadow-sm hover:shadow-md backdrop-blur-sm p-4 border border-gray-200/50 dark:border-gray-700/50 rounded-xl transition-shadow"
                   >
-                    <div className="bg-gradient-to-br from-green-500 to-blue-500 p-3 rounded-lg">
+                    <div className="bg-gradient-to-br from-green-500 to-brand-500 p-3 rounded-lg">
                       <info.icon className="w-5 h-5 text-white" />
                     </div>
                     <div>
@@ -128,7 +128,7 @@ export default function ContactPage() {
                     <MessageCircle className="w-4 h-4" />
                     چت آنلاین
                   </button>
-                  <button className="flex items-center gap-3 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-lg text-white transition-colors">
+                  <button className="flex items-center gap-3 bg-brand-600 hover:bg-brand-700 px-4 py-3 rounded-lg text-white transition-colors">
                     <Headphones className="w-4 h-4" />
                     درخواست تماس
                   </button>
@@ -231,7 +231,7 @@ export default function ContactPage() {
 
                   <button
                     type="submit"
-                    className="flex justify-center items-center gap-2 bg-gradient-to-r from-green-600 hover:from-green-700 to-blue-600 hover:to-blue-700 shadow-lg hover:shadow-xl px-6 py-4 rounded-lg w-full font-medium text-white transition-all duration-200"
+                    className="flex justify-center items-center gap-2 bg-gradient-to-r from-green-600 hover:from-green-700 to-brand-600 hover:to-brand-700 shadow-lg hover:shadow-xl px-6 py-4 rounded-lg w-full font-medium text-white transition-all duration-200"
                   >
                     <Send className="w-5 h-5" />
                     ارسال پیام
@@ -244,7 +244,7 @@ export default function ContactPage() {
       </section>
 
       {/* FAQ Section */}
-      <section className="bg-gradient-to-r from-gray-50/50 dark:from-gray-950/50 to-blue-50/50 dark:to-blue-950/50 py-16">
+      <section className="bg-gradient-to-r from-gray-50/50 dark:from-gray-950/50 to-brand-50/50 dark:to-brand-950/50 py-16">
         <div className="mx-auto px-4 max-w-4xl">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -252,7 +252,7 @@ export default function ContactPage() {
             className="mb-12 text-center"
           >
             <h2 className="mb-4 font-bold text-gray-900 dark:text-gray-100 text-3xl">
-              سوالات <span className="text-blue-600 dark:text-blue-400">متداول</span>
+              سوالات <span className="text-brand-600 dark:text-brand-400">متداول</span>
             </h2>
             <p className="text-gray-600 dark:text-gray-400">
               پاسخ سوالات رایج در اینجا آمده است

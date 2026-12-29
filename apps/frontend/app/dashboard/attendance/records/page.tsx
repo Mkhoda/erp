@@ -342,7 +342,7 @@ export default function AttendanceRecordsPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-500 flex items-center justify-center"><Fingerprint className="w-5 h-5 text-white" /></div>
+          <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center"><Fingerprint className="w-5 h-5 text-white" /></div>
           <div>
             <h1 className="text-xl font-bold text-theme-primary">کارکرد روزانه</h1>
             <p className="text-sm text-theme-muted">{faNum(displayRows.length)} رکورد</p>
@@ -351,7 +351,7 @@ export default function AttendanceRecordsPage() {
         <div className="flex items-center gap-2">
           <Link href="/dashboard/analytics" className="flex items-center gap-1 text-sm px-3 py-2 rounded-lg bg-theme-card border border-theme text-theme-primary"><ArrowLeft className="w-4 h-4" /> داشبورد مدیریتی</Link>
           {perms?.canCreate && (
-            <Link href={`/dashboard/attendance/records/new${userId ? `?userId=${userId}` : ""}`} className="flex items-center gap-1 text-sm px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white">
+            <Link href={`/dashboard/attendance/records/new${userId ? `?userId=${userId}` : ""}`} className="flex items-center gap-1 text-sm px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white">
               <Plus className="w-4 h-4" /> ثبت ورود/خروج
             </Link>
           )}
@@ -393,7 +393,7 @@ export default function AttendanceRecordsPage() {
       {/* Advanced search (accordion) */}
       <div className="bg-theme-card border border-theme rounded-xl overflow-hidden">
         <button type="button" onClick={() => setAdvOpen(o => !o)} className="w-full flex items-center justify-between px-3 py-2.5 text-sm text-theme-primary">
-          <span className="flex items-center gap-1.5"><Filter className="w-4 h-4 text-blue-500" /> جستجوی پیشرفته</span>
+          <span className="flex items-center gap-1.5"><Filter className="w-4 h-4 text-brand-500" /> جستجوی پیشرفته</span>
           <ChevronDown className={`w-4 h-4 text-theme-muted transition-transform ${advOpen ? "rotate-180" : ""}`} />
         </button>
         {advOpen && (
@@ -430,15 +430,15 @@ export default function AttendanceRecordsPage() {
       )}
 
       {leave && (
-        <div className="border border-blue-500/30 rounded-xl overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 bg-blue-500/10 border-b border-blue-500/20">
+        <div className="border border-brand-500/30 rounded-xl overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 bg-brand-500/10 border-b border-brand-500/20">
             <span className="text-theme-primary font-semibold text-sm">مرخصی سال {faY(leave.jYear)}</span>
             <div className="flex items-center gap-2 text-sm">
               <span className="text-blue-600 font-bold">{fmtDH(leave.remainingDays)} مانده</span>
               <span className="text-theme-muted text-xs">از {faNum(leave.entitlement)} روز</span>
             </div>
           </div>
-          <div className="flex flex-wrap items-stretch bg-blue-500/5 text-xs">
+          <div className="flex flex-wrap items-stretch bg-brand-500/5 text-xs">
             {([
               { lbl: "مرخصی روزانه", val: `${faNum(leave.fullDays)} روز`, cls: "text-blue-600" },
               { lbl: "مرخصی ساعتی", val: fmtMin(leave.hourlyLeaveMinutes), cls: "text-blue-600" },
@@ -449,7 +449,7 @@ export default function AttendanceRecordsPage() {
               { lbl: "دورکاری", val: `${faNum(leave.remote)} روز`, cls: "text-cyan-600" },
             ] as { lbl: string; val: string; cls: string }[]).map((item, i) => (
               <React.Fragment key={item.lbl}>
-                {i > 0 && <div className="w-px bg-blue-500/20 self-stretch" />}
+                {i > 0 && <div className="w-px bg-brand-500/20 self-stretch" />}
                 <div className="flex flex-col items-center justify-center px-3 py-2 text-center">
                   <span className="text-theme-muted whitespace-nowrap">{item.lbl}</span>
                   <span className={`font-semibold whitespace-nowrap mt-0.5 ${item.cls}`}>{item.val}</span>
@@ -463,7 +463,7 @@ export default function AttendanceRecordsPage() {
       {/* Table */}
       <div className="bg-theme-card border border-theme rounded-xl overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>
+          <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div>
         ) : (
           <>
           <MobileRecordList
@@ -527,12 +527,12 @@ export default function AttendanceRecordsPage() {
                       {r.userId ? (
                         <div className="flex items-center justify-center gap-1">
                           <button onClick={() => openDetail(r)} title="مشاهده جزئیات و پانچ‌ها"
-                            className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-blue-500 hover:bg-blue-500/10 transition-colors">
+                            className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-brand-500 hover:bg-brand-500/10 transition-colors">
                             <Eye className="w-4 h-4" />
                           </button>
                           {/* Drill into one person: drop the day/status narrowing (page opens on today + "در حال کار") so their whole period shows. */}
                           <button onClick={() => { setUserId(r.userId); setJDay(0); setStatus(""); }} title={`فیلتر بر اساس ${r.user ? `${r.user.firstName} ${r.user.lastName}` : "این کاربر"}`}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-theme-muted hover:bg-blue-500/10 hover:text-blue-500 transition-colors">
+                            className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-theme-muted hover:bg-brand-500/10 hover:text-brand-500 transition-colors">
                             <Filter className="w-4 h-4" />
                           </button>
                         </div>
@@ -592,7 +592,7 @@ export default function AttendanceRecordsPage() {
         footer={<button onClick={() => setRulesOpen(false)} className="btn-theme-secondary text-sm">بستن</button>}
       >
         {rulesLoading ? (
-          <div className="flex items-center justify-center h-40"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>
+          <div className="flex items-center justify-center h-40"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div>
         ) : !rules ? (
           <div className="text-theme-muted text-sm text-center py-8">دریافت قوانین ناموفق بود</div>
         ) : (
@@ -690,7 +690,7 @@ function MobileRecordList({ rows, sortK, sortDir, onSortKey, onToggleDir, onDeta
                 <button onClick={() => onFilter(r)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-theme-secondary text-xs text-theme-primary">
                   <Filter className="w-3.5 h-3.5" /> فیلتر این فرد
                 </button>
-                <button onClick={() => onDetail(r)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 text-xs text-white">
+                <button onClick={() => onDetail(r)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-600 text-xs text-white">
                   <Eye className="w-3.5 h-3.5" /> جزئیات
                 </button>
               </div>
@@ -756,7 +756,7 @@ function RulesPanel({ rules: r }: { rules: any }) {
       {sections.map(sec => (
         <div key={sec.title}>
           <div className="flex items-center gap-1.5 text-sm font-semibold text-theme-primary mb-2">
-            <sec.icon className="w-4 h-4 text-blue-500" /> {sec.title}
+            <sec.icon className="w-4 h-4 text-brand-500" /> {sec.title}
           </div>
           <ul className="space-y-1.5">
             {sec.items.map((it, i) => (
@@ -794,7 +794,7 @@ function SumCard({ label, value, cls, icon: Icon, iconCls, onClick }: { label: s
       type="button"
       onClick={onClick}
       title={`مشاهده جزئیات ${label}`}
-      className="flex items-center gap-2 bg-theme-card border border-theme rounded-2xl px-3 py-2.5 w-full hover:border-blue-400/50 hover:shadow-theme-lg transition-all"
+      className="flex items-center gap-2 bg-theme-card border border-theme rounded-2xl px-3 py-2.5 w-full hover:border-brand-400/50 hover:shadow-theme-lg transition-all"
     >
       <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${iconCls}`}>
         <Icon className="w-4 h-4" />

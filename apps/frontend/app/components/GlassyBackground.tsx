@@ -21,8 +21,8 @@ export default function GlassyBackground() {
       <div className="absolute inset-0 opacity-30 dark:opacity-15" 
            style={{
              backgroundImage: `
-               radial-gradient(circle at 2px 2px, rgba(59, 130, 246, 0.4) 1.5px, transparent 1.5px),
-               radial-gradient(circle at 2px 2px, rgba(147, 197, 253, 0.2) 1px, transparent 1px)
+               radial-gradient(circle at 2px 2px, rgba(95,163,18, 0.4) 1.5px, transparent 1.5px),
+               radial-gradient(circle at 2px 2px, rgba(170,219,116, 0.2) 1px, transparent 1px)
              `,
              backgroundSize: '40px 40px, 20px 20px',
              backgroundPosition: '0 0, 10px 10px',
@@ -35,7 +35,7 @@ export default function GlassyBackground() {
       <div className="absolute inset-0 opacity-20 dark:opacity-8" 
            style={{
              backgroundImage: `
-               radial-gradient(circle at 1px 1px, rgba(99, 102, 241, 0.6) 1px, transparent 0)
+               radial-gradient(circle at 1px 1px, rgba(69,127,16, 0.6) 1px, transparent 0)
              `,
              backgroundSize: '60px 60px',
              backgroundPosition: '30px 30px',
@@ -49,8 +49,8 @@ export default function GlassyBackground() {
       <div className="absolute inset-0 opacity-15 dark:opacity-6 animate-pulse" 
            style={{
              backgroundImage: `
-               radial-gradient(circle at 2px 2px, rgba(168, 85, 247, 0.5) 1px, transparent 0),
-               radial-gradient(circle at 1px 1px, rgba(34, 197, 94, 0.3) 0.5px, transparent 0)
+               radial-gradient(circle at 2px 2px, rgba(135,198,69, 0.5) 1px, transparent 0),
+               radial-gradient(circle at 1px 1px, rgba(28,110,18, 0.3) 0.5px, transparent 0)
              `,
              backgroundSize: '80px 80px, 120px 120px',
              backgroundPosition: '40px 40px, 60px 60px',
@@ -63,7 +63,7 @@ export default function GlassyBackground() {
       <div className="absolute inset-0 opacity-10 dark:opacity-4 animate-[fadeFloat_20s_ease-in-out_infinite]" 
            style={{
              backgroundImage: `
-               radial-gradient(circle at 1px 1px, rgba(236, 72, 153, 0.6) 1.5px, transparent 0),
+               radial-gradient(circle at 1px 1px, rgba(155,224,32, 0.6) 1.5px, transparent 0),
                radial-gradient(circle at 1px 1px, rgba(251, 191, 36, 0.4) 1px, transparent 0)
              `,
              backgroundSize: '100px 100px, 150px 150px',
@@ -77,7 +77,7 @@ export default function GlassyBackground() {
       <div
         className="-top-20 -left-20 absolute opacity-30 dark:opacity-15 blur-3xl rounded-full w-96 h-96 animate-[float_25s_ease-in-out_infinite] mix-blend-normal"
         style={{ 
-          background: "radial-gradient(circle at 40% 40%, rgba(59, 130, 246, 0.3), rgba(147, 197, 253, 0.15) 70%, transparent 100%)",
+          background: "radial-gradient(circle at 40% 40%, rgba(95,163,18, 0.3), rgba(170,219,116, 0.15) 70%, transparent 100%)",
           animationDelay: '0s',
           filter: 'blur(40px) saturate(150%)'
         }}
@@ -85,7 +85,7 @@ export default function GlassyBackground() {
       <div
         className="top-16 left-1/2 absolute opacity-25 dark:opacity-12 blur-3xl rounded-full w-[28rem] h-[28rem] -translate-x-1/2 animate-[float_30s_ease-in-out_infinite] mix-blend-normal"
         style={{ 
-          background: "radial-gradient(circle at 50% 50%, rgba(168, 85, 247, 0.25), rgba(196, 181, 253, 0.12) 70%, transparent 100%)",
+          background: "radial-gradient(circle at 50% 50%, rgba(135,198,69, 0.25), rgba(203,233,166, 0.12) 70%, transparent 100%)",
           animationDelay: '-5s',
           filter: 'blur(45px) saturate(140%)'
         }}
@@ -93,7 +93,7 @@ export default function GlassyBackground() {
       <div
         className="-bottom-16 left-16 absolute opacity-28 dark:opacity-14 blur-3xl rounded-full w-80 h-80 animate-[float_28s_ease-in-out_infinite] mix-blend-normal"
         style={{ 
-          background: "radial-gradient(circle at 60% 40%, rgba(34, 197, 94, 0.28), rgba(134, 239, 172, 0.14) 70%, transparent 100%)",
+          background: "radial-gradient(circle at 60% 40%, rgba(28,110,18, 0.28), rgba(134, 239, 172, 0.14) 70%, transparent 100%)",
           animationDelay: '-10s',
           filter: 'blur(35px) saturate(130%)'
         }}
@@ -101,7 +101,7 @@ export default function GlassyBackground() {
       <div
         className="top-12 right-8 absolute opacity-25 dark:opacity-12 blur-3xl rounded-full w-72 h-72 animate-[float_22s_ease-in-out_infinite] mix-blend-normal"
         style={{ 
-          background: "radial-gradient(circle at 40% 60%, rgba(236, 72, 153, 0.25), rgba(251, 207, 232, 0.12) 70%, transparent 100%)",
+          background: "radial-gradient(circle at 40% 60%, rgba(155,224,32, 0.25), rgba(228,244,207, 0.12) 70%, transparent 100%)",
           animationDelay: '-15s',
           filter: 'blur(38px) saturate(145%)'
         }}
@@ -118,7 +118,7 @@ export default function GlassyBackground() {
       {/* Glass overlay for extra depth */}
       <div className="absolute inset-0 opacity-[0.03] dark:opacity-[0.08]" 
            style={{
-             background: 'radial-gradient(ellipse at center, transparent 30%, rgba(59, 130, 246, 0.05) 70%, rgba(59, 130, 246, 0.1) 100%)',
+             background: 'radial-gradient(ellipse at center, transparent 30%, rgba(95,163,18, 0.05) 70%, rgba(95,163,18, 0.1) 100%)',
              backdropFilter: 'blur(1px)'
            }} />
     </div>

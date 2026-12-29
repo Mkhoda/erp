@@ -69,7 +69,7 @@ function Chip({ it, onRemove }: { it: Pending; onRemove: () => void }) {
   const bad = it.status === "error";
   return (
     <div className={`relative flex items-center gap-2 rounded-xl border px-2 py-1.5 max-w-[230px] ${bad ? "border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/30" : "border-theme bg-theme-card"}`}>
-      <div className="relative w-9 h-9 rounded-lg overflow-hidden bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
+      <div className="relative w-9 h-9 rounded-lg overflow-hidden bg-brand-500/10 text-brand-500 flex items-center justify-center shrink-0">
         {it.preview
           // eslint-disable-next-line @next/next/no-img-element
           ? <img src={it.preview} alt="" className="w-full h-full object-cover" />
@@ -81,7 +81,7 @@ function Chip({ it, onRemove }: { it: Pending; onRemove: () => void }) {
       <div className="min-w-0 flex-1">
         <div className="text-[11px] text-theme-primary truncate" dir="auto">{it.name}</div>
         <div className={`text-[10px] truncate ${bad ? "text-red-500" : "text-theme-muted"}`}>{bad ? it.error : it.status === "uploading" ? "در حال بارگذاری…" : fmtSize(it.size)}</div>
-        {it.status === "uploading" && <div className="h-0.5 mt-1 bg-theme-hover rounded-full overflow-hidden"><div className="h-full bg-blue-500 transition-all" style={{ width: `${pct}%` }} /></div>}
+        {it.status === "uploading" && <div className="h-0.5 mt-1 bg-theme-hover rounded-full overflow-hidden"><div className="h-full bg-brand-500 transition-all" style={{ width: `${pct}%` }} /></div>}
       </div>
       <button type="button" onClick={onRemove} className="text-theme-muted hover:text-red-500 shrink-0" aria-label="حذف"><X className="w-3.5 h-3.5" /></button>
     </div>
@@ -112,7 +112,7 @@ export function Composer(p: {
     <div className="px-3 sm:px-6 pb-2 pt-3 shrink-0 bg-gradient-to-t from-theme-card via-theme-card to-transparent">
       <div className="max-w-3xl mx-auto">
         {u.notice && <div className="mb-2 flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-1.5"><AlertCircle className="w-3.5 h-3.5 shrink-0" />{u.notice}</div>}
-        <div className="bg-theme-card border border-theme rounded-3xl shadow-[0_8px_30px_-12px_rgba(59,130,246,0.25)] focus-within:border-blue-500/60 focus-within:ring-4 focus-within:ring-blue-500/10 transition-all">
+        <div className="bg-theme-card border border-theme rounded-3xl shadow-[0_8px_30px_-12px_rgba(95,163,18,0.25)] focus-within:border-brand-500/60 focus-within:ring-4 focus-within:ring-brand-500/10 transition-all">
           {u.items.length > 0 && (
             <div className="flex flex-wrap gap-2 p-2.5 pb-0">
               {u.items.map(it => <Chip key={it.key} it={it} onRemove={() => u.remove(it.key)} />)}
@@ -131,7 +131,7 @@ export function Composer(p: {
             <div className="flex items-center gap-1 px-1 min-w-[5.5rem] flex-1 [&>*]:shrink-0">{p.toolbarStart}</div>
             <input ref={fileRef} type="file" multiple hidden accept={accept} onChange={e => { u.addFiles(Array.from(e.target.files || [])); e.target.value = ""; }} />
             <button type="button" disabled={!anyAttach} onClick={() => fileRef.current?.click()} title={anyAttach ? "پیوست فایل" : "ارسال فایل در دسترس نیست"}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-theme text-xs text-theme-secondary hover:text-blue-500 hover:border-blue-500/40 hover:bg-blue-500/5 disabled:opacity-40 transition-colors">
+              className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-theme text-xs text-theme-secondary hover:text-brand-500 hover:border-brand-500/40 hover:bg-brand-500/5 disabled:opacity-40 transition-colors">
               <Paperclip className="w-3.5 h-3.5" /><span className="hidden sm:inline">پیوست</span>
             </button>
             {p.caps?.reasoning && (
@@ -153,7 +153,7 @@ export function Composer(p: {
               </button>
             ) : (
               <button type="button" onClick={p.onSend} disabled={!canSend} title={u.uploading ? "صبر کنید تا بارگذاری تمام شود" : "ارسال"}
-                className="flex items-center justify-center w-10 h-10 bg-ai-gradient hover:scale-105 hover:shadow-lg hover:shadow-blue-500/30 disabled:opacity-35 disabled:hover:scale-100 disabled:hover:shadow-none rounded-full text-white transition-all disabled:cursor-not-allowed">
+                className="flex items-center justify-center w-10 h-10 bg-ai-gradient hover:scale-105 hover:shadow-lg hover:shadow-brand-500/30 disabled:opacity-35 disabled:hover:scale-100 disabled:hover:shadow-none rounded-full text-white transition-all disabled:cursor-not-allowed">
                 {u.uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4 -scale-x-100" />}
               </button>
             )}

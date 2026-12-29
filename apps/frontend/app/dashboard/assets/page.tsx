@@ -223,7 +223,7 @@ export default function AssetsPage() {
         title="مدیریت دارایی‌ها"
         subtitle={loading ? undefined : `${total.toLocaleString("fa-IR")} دارایی${activeFilters || debouncedQuery ? " (با فیلتر)" : " در سیستم"}`}
         icon={Boxes}
-        iconColor="from-blue-500 to-purple-600"
+        iconColor="from-brand-500 to-purple-600"
         extra={ViewToggle}
         actions={[
           { label: "تعلق‌ها", icon: Building2, onClick: () => setOwnersOpen(true), variant: "secondary" as const },
@@ -302,8 +302,8 @@ export default function AssetsPage() {
                     return (
                       <tr key={a.id}>
                         <td className="text-theme-muted text-xs">{((page - 1) * pageSize + i + 1).toLocaleString("fa-IR")}</td>
-                        <td><Link href={`/dashboard/assets/${a.id}`} className="font-mono text-blue-600 dark:text-blue-400 hover:underline text-sm">{a.barcode}</Link></td>
-                        <td><Link href={`/dashboard/assets/${a.id}`} className="font-medium text-theme-primary hover:text-blue-600 dark:hover:text-blue-400 text-sm hover:underline">{a.name}</Link></td>
+                        <td><Link href={`/dashboard/assets/${a.id}`} className="font-mono text-brand-600 dark:text-brand-400 hover:underline text-sm">{a.barcode}</Link></td>
+                        <td><Link href={`/dashboard/assets/${a.id}`} className="font-medium text-theme-primary hover:text-brand-600 dark:hover:text-brand-400 text-sm hover:underline">{a.name}</Link></td>
                         <td><span className="text-theme-secondary text-sm">{a.type?.name || "-"}</span></td>
                         <td><span className="text-theme-secondary text-sm">{a.category?.name || "-"}</span></td>
                         <td><span className="text-theme-secondary text-sm">{a.owner?.name || "-"}</span></td>
@@ -338,7 +338,7 @@ export default function AssetsPage() {
                 <div className="card-theme-body">
                   <div className="flex justify-between items-start mb-3">
                     <div className="min-w-0 flex-1">
-                      <Link href={`/dashboard/assets/${a.id}`} className="font-semibold text-theme-primary hover:text-blue-600 dark:hover:text-blue-400 text-sm block truncate">{a.name}</Link>
+                      <Link href={`/dashboard/assets/${a.id}`} className="font-semibold text-theme-primary hover:text-brand-600 dark:hover:text-brand-400 text-sm block truncate">{a.name}</Link>
                       <p className="font-mono text-theme-muted text-xs mt-0.5">{a.barcode}</p>
                     </div>
                     <span className={`inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium shrink-0 mr-2 ${av.cls}`}>{av.label}</span>
@@ -595,7 +595,7 @@ function OwnersModal({ open, onClose, owners, canWrite, canDelete, onChanged }: 
                 {o.description && <div className="text-xs text-theme-muted truncate">{o.description}</div>}
               </div>
               <span className="text-xs text-theme-muted">{(o._count?.assets ?? 0).toLocaleString("fa-IR")} دارایی</span>
-              {canWrite && <button onClick={() => setForm({ id: o.id, name: o.name, description: o.description || "" })} className="p-1 text-theme-muted hover:text-blue-600"><Pencil className="w-3.5 h-3.5" /></button>}
+              {canWrite && <button onClick={() => setForm({ id: o.id, name: o.name, description: o.description || "" })} className="p-1 text-theme-muted hover:text-brand-600"><Pencil className="w-3.5 h-3.5" /></button>}
               {canDelete && <button onClick={() => remove(o)} className="p-1 text-theme-muted hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>}
             </li>
           ))}

@@ -173,7 +173,7 @@ export default function PerformancePage() {
 
       <div className="bg-theme-card border border-theme rounded-2xl overflow-hidden">
         {loading && !data ? (
-          <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>
+          <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -226,7 +226,7 @@ export default function PerformancePage() {
               if (!list.length) return null;
               return (
                 <div key={kind} className="space-y-2">
-                  <div className={`text-xs font-bold ${kind === "score" ? "text-blue-600" : kind === "bonus" ? "text-green-600" : "text-red-600"}`}>{kind === "score" ? "شاخص‌های اصلی" : kind === "bonus" ? "پاداش‌ها" : "کسورات"}</div>
+                  <div className={`text-xs font-bold ${kind === "score" ? "text-brand-600" : kind === "bonus" ? "text-green-600" : "text-red-600"}`}>{kind === "score" ? "شاخص‌های اصلی" : kind === "bonus" ? "پاداش‌ها" : "کسورات"}</div>
                   {list.map(i => {
                     const it = detail.items?.[i.key];
                     return (

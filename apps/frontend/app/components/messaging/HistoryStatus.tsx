@@ -9,7 +9,7 @@ export default function HistoryStatus({ convId }: { convId: string }) {
   if (state === "loading") {
     return (
       <div className="flex justify-center py-3" role="status" aria-label="در حال بارگذاری پیام‌ها">
-        <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+        <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -17,7 +17,7 @@ export default function HistoryStatus({ convId }: { convId: string }) {
     return (
       <div className="flex items-center justify-center gap-2 py-3 text-xs text-red-500">
         پیام‌ها بارگذاری نشد
-        <button type="button" onClick={() => reloadHistory(convId)} className="px-2.5 py-1 rounded-lg bg-blue-500 hover:bg-blue-600 text-white">تلاش دوباره</button>
+        <button type="button" onClick={() => reloadHistory(convId)} className="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white">تلاش دوباره</button>
       </div>
     );
   }

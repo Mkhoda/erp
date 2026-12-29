@@ -24,7 +24,7 @@ export default function JalaliPeriodPicker({ value, onChange, max, clearable = t
   return (
     <div className={`relative ${className}`}>
       <button type="button" ref={btn} onClick={() => setOpen(o => !o)} className={triggerCls(open, `w-full ${clearable && set ? "pl-8" : ""}`)}>
-        <CalendarDays className="w-4 h-4 shrink-0 text-blue-500" />
+        <CalendarDays className="w-4 h-4 shrink-0 text-brand-500" />
         <span className={`flex-1 text-right whitespace-nowrap ${set ? "text-theme-primary font-medium" : "text-theme-muted"}`}>{periodLabel(value)}</span>
         {!(clearable && set) && <ChevronDown className={`w-3.5 h-3.5 text-theme-muted transition-transform ${open ? "rotate-180" : ""}`} />}
       </button>

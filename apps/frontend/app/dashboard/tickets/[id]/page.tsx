@@ -232,7 +232,7 @@ export default function TicketDetailPage() {
   const deptOptions = deptConfigs.map((c: any) => ({ id: c.department.id, name: c.department.name }));
 
   if (loading) {
-    return <div className="flex items-center justify-center h-64"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div>;
+    return <div className="flex items-center justify-center h-64"><Loader2 className="w-8 h-8 animate-spin text-brand-500" /></div>;
   }
   if (!ticket) return null;
 
@@ -343,12 +343,12 @@ export default function TicketDetailPage() {
       <div className="flex gap-1 bg-theme-card border border-theme rounded-xl p-1">
         <button onClick={() => setTab("conversation")}
           className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-lg text-sm transition-colors
-            ${tab === "conversation" ? "bg-blue-600 text-white" : "text-theme-secondary hover:bg-theme-hover"}`}>
+            ${tab === "conversation" ? "bg-brand-600 text-white" : "text-theme-secondary hover:bg-theme-hover"}`}>
           <MessageSquare className="w-4 h-4" /> گفتگو
         </button>
         <button onClick={() => setTab("timeline")}
           className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-lg text-sm transition-colors
-            ${tab === "timeline" ? "bg-blue-600 text-white" : "text-theme-secondary hover:bg-theme-hover"}`}>
+            ${tab === "timeline" ? "bg-brand-600 text-white" : "text-theme-secondary hover:bg-theme-hover"}`}>
           <History className="w-4 h-4" /> گردش کار
         </button>
       </div>
@@ -359,7 +359,7 @@ export default function TicketDetailPage() {
           {/* Original description */}
           <div className="bg-theme-card border border-theme rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-7 h-7 rounded-full bg-blue-500/20 flex items-center justify-center text-xs font-bold text-blue-600">
+              <div className="w-7 h-7 rounded-full bg-brand-500/20 flex items-center justify-center text-xs font-bold text-brand-600">
                 {ticket.requester?.firstName?.[0] ?? "?"}
               </div>
               <span className="text-sm font-medium text-theme-primary">{fullName(ticket.requester)}</span>
@@ -416,7 +416,7 @@ export default function TicketDetailPage() {
               {seesInternal && (
                 <div className="flex items-center gap-3">
                   <button type="button" onClick={() => setIsInternal(false)}
-                    className={`text-xs px-3 py-1 rounded-lg border transition-colors ${!isInternal ? "bg-blue-600 border-blue-600 text-white" : "border-theme text-theme-secondary hover:bg-theme-hover"}`}>
+                    className={`text-xs px-3 py-1 rounded-lg border transition-colors ${!isInternal ? "bg-brand-600 border-brand-600 text-white" : "border-theme text-theme-secondary hover:bg-theme-hover"}`}>
                     پاسخ عمومی
                   </button>
                   <button type="button" onClick={() => setIsInternal(true)}
@@ -441,14 +441,14 @@ export default function TicketDetailPage() {
                 </div>
               )}
               <div className="flex items-center justify-between gap-2">
-                <label className="flex items-center gap-1.5 cursor-pointer text-xs text-theme-muted hover:text-blue-600">
+                <label className="flex items-center gap-1.5 cursor-pointer text-xs text-theme-muted hover:text-brand-600">
                   <Paperclip className="w-4 h-4" /> پیوست
                   <input type="file" multiple className="hidden" onChange={e => {
                     if (e.target.files) { setReplyFiles(p => [...p, ...Array.from(e.target.files!)].slice(0, 5)); e.target.value = ""; }
                   }} />
                 </label>
                 <button onClick={sendReply} disabled={sending || !replyText.trim()}
-                  className="flex items-center gap-2 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium disabled:opacity-50">
+                  className="flex items-center gap-2 px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium disabled:opacity-50">
                   {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   ارسال
                 </button>
@@ -510,7 +510,7 @@ export default function TicketDetailPage() {
             <div className="flex gap-2 justify-end">
               <button onClick={() => setAssignModal(false)} className="px-4 py-2 rounded-xl border border-theme text-theme-secondary text-sm">انصراف</button>
               <button onClick={doAssign} disabled={actionLoading || !assigneeId}
-                className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm disabled:opacity-50">
+                className="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm disabled:opacity-50">
                 {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "تخصیص"}
               </button>
             </div>
@@ -542,7 +542,7 @@ export default function TicketDetailPage() {
             <div className="flex gap-2 justify-end">
               <button onClick={() => setTransferModal(false)} className="px-4 py-2 rounded-xl border border-theme text-theme-secondary text-sm">انصراف</button>
               <button onClick={doTransfer} disabled={actionLoading || !transferDeptId || !transferCatId}
-                className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm disabled:opacity-50">
+                className="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm disabled:opacity-50">
                 {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "انتقال"}
               </button>
             </div>

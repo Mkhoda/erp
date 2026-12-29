@@ -188,7 +188,7 @@ export default function NotificationsPage() {
     <div className="max-w-3xl mx-auto p-4" dir="rtl">
       {/* Header */}
       <div className="flex items-center gap-3 mb-5">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
+        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center shadow-lg shadow-brand-500/30">
           <Bell className="w-5 h-5 text-white" />
         </div>
         <div className="flex-1">
@@ -210,7 +210,7 @@ export default function NotificationsPage() {
           </button>
           {unreadCount > 0 && (
             <button onClick={markAllRead}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700">
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-600 text-white text-sm hover:bg-brand-700">
               <CheckCheck className="w-3.5 h-3.5" /> خواندن همه
             </button>
           )}
@@ -250,7 +250,7 @@ export default function NotificationsPage() {
           </button>
           <button
             onClick={() => setIsArchived(v => !v)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm transition-colors ${isArchived ? "border-blue-500 text-blue-600 bg-blue-50 dark:bg-blue-950/30" : "border-theme text-theme-secondary hover:bg-theme-hover"}`}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm transition-colors ${isArchived ? "border-brand-500 text-brand-600 bg-brand-50 dark:bg-brand-950/30" : "border-theme text-theme-secondary hover:bg-theme-hover"}`}
           >
             <Archive className="w-3.5 h-3.5" /> آرشیو
           </button>
@@ -259,7 +259,7 @@ export default function NotificationsPage() {
 
       {/* Bulk actions */}
       {selected.size > 0 && (
-        <div className="bg-blue-600 text-white rounded-xl px-3 py-2 mb-3 flex items-center gap-3 text-sm">
+        <div className="bg-brand-600 text-white rounded-xl px-3 py-2 mb-3 flex items-center gap-3 text-sm">
           <span>{selected.size} مورد انتخاب شده</span>
           <button onClick={markSelectedRead} className="flex items-center gap-1 underline hover:no-underline">
             <CheckCheck className="w-3.5 h-3.5" /> خواندن
@@ -291,7 +291,7 @@ export default function NotificationsPage() {
 
         {loading && (
           <div className="flex items-center justify-center py-16">
-            <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+            <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
           </div>
         )}
 
@@ -308,7 +308,7 @@ export default function NotificationsPage() {
           return (
             <div
               key={n.id}
-              className={`flex items-start gap-3 px-3 py-3 border-b border-theme last:border-0 hover:bg-theme-hover transition-colors group ${!n.isRead ? "bg-blue-500/[0.03]" : ""}`}
+              className={`flex items-start gap-3 px-3 py-3 border-b border-theme last:border-0 hover:bg-theme-hover transition-colors group ${!n.isRead ? "bg-brand-500/[0.03]" : ""}`}
             >
               <input type="checkbox" checked={selected.has(n.id)} onChange={() => toggleSelect(n.id)}
                 className="mt-1 w-3.5 h-3.5 rounded shrink-0" onClick={e => e.stopPropagation()} />
@@ -346,7 +346,7 @@ export default function NotificationsPage() {
               <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
                 {!n.isRead && (
                   <button onClick={() => markRead([n.id])} title="علامت خوانده"
-                    className="p-1 rounded hover:bg-theme-hover text-theme-muted hover:text-blue-500">
+                    className="p-1 rounded hover:bg-theme-hover text-theme-muted hover:text-brand-500">
                     <CheckCheck className="w-3.5 h-3.5" />
                   </button>
                 )}
@@ -364,7 +364,7 @@ export default function NotificationsPage() {
                 </button>
               </div>
 
-              {!n.isRead && <span className="mt-2 w-1.5 h-1.5 bg-blue-500 rounded-full shrink-0" />}
+              {!n.isRead && <span className="mt-2 w-1.5 h-1.5 bg-brand-500 rounded-full shrink-0" />}
             </div>
           );
         })}

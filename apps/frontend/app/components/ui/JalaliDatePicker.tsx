@@ -26,8 +26,8 @@ export default function JalaliDatePicker({ value, onChange, className = "input-t
   return (
     <div className="relative w-full min-w-0">
       <button type="button" ref={btn} disabled={disabled} onClick={() => setOpen(o => !o)}
-        className={`${className} text-sm flex items-center gap-2 text-right cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${open ? "!border-blue-500 ring-2 ring-blue-500/20" : ""} ${clearable && j && !disabled ? "pl-8" : ""}`}>
-        <CalendarDays className="w-4 h-4 shrink-0 text-blue-500" />
+        className={`${className} text-sm flex items-center gap-2 text-right cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${open ? "!border-brand-500 ring-2 ring-brand-500/20" : ""} ${clearable && j && !disabled ? "pl-8" : ""}`}>
+        <CalendarDays className="w-4 h-4 shrink-0 text-brand-500" />
         {j
           ? <span className="truncate text-theme-primary">{faN(j.jd)} {J_MONTHS[j.jm - 1]} {faN(j.jy)}</span>
           : <span className="truncate text-theme-muted">{placeholder}</span>}

@@ -92,7 +92,7 @@ function ModelPicker({ providers, value, onChange }: { providers: Provider[]; va
                 className={`w-full text-start px-3 py-2 rounded-lg hover:bg-theme-hover transition-colors ${p.id === value.id ? "bg-theme-hover" : ""}`}>
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-theme-primary truncate flex-1" dir="ltr">{p.model || p.name}</span>
-                  {p.id === value.id && <Check className="w-3.5 h-3.5 text-blue-500" />}
+                  {p.id === value.id && <Check className="w-3.5 h-3.5 text-brand-500" />}
                 </div>
                 <div className="flex items-center gap-2 mt-1">
                   <span className="text-[10px] text-theme-muted">{p.name}</span>
@@ -121,7 +121,7 @@ function RouterModelPicker({ models, value, onChange }: { models: RouterModel[];
   return (
     <div className="relative" ref={ref}>
       <button onClick={() => setOpen(o => !o)} title="انتخاب مدل" className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-theme-hover transition-colors max-w-[220px]">
-        <Sparkles className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+        <Sparkles className="w-3.5 h-3.5 text-brand-500 shrink-0" />
         <span className="text-sm font-medium text-theme-primary truncate" dir="ltr">{value === "auto" ? "auto" : value}</span>
         <ChevronDown className={`w-3.5 h-3.5 text-theme-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
@@ -141,11 +141,11 @@ function RouterModelPicker({ models, value, onChange }: { models: RouterModel[];
                   {items.map(m => (
                     <button key={m.id} onClick={() => { onChange(m.id); setOpen(false); setQ(""); }}
                       className={`w-full text-start px-2.5 py-2 rounded-lg hover:bg-theme-hover text-sm flex items-center gap-2 ${m.id === value ? "bg-theme-hover" : ""}`}>
-                      {group === "auto" ? <Sparkles className="w-3.5 h-3.5 text-blue-500 shrink-0" /> : <span className="w-3.5 shrink-0" />}
+                      {group === "auto" ? <Sparkles className="w-3.5 h-3.5 text-brand-500 shrink-0" /> : <span className="w-3.5 shrink-0" />}
                       <span className="flex-1 truncate text-theme-primary" dir="ltr">{m.id}</span>
                       {m.image && <ImageIcon className="w-3 h-3 text-theme-muted" />}
                       {m.reasoning && <Brain className="w-3 h-3 text-theme-muted" />}
-                      {m.id === value && <Check className="w-3.5 h-3.5 text-blue-500" />}
+                      {m.id === value && <Check className="w-3.5 h-3.5 text-brand-500" />}
                     </button>
                   ))}
                 </div>
@@ -550,11 +550,11 @@ function ChatPageInner() {
             className="flex flex-col border-l border-theme bg-theme-secondary/70 overflow-hidden shrink-0 max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20 max-md:shadow-2xl max-md:bg-white dark:max-md:bg-slate-900 max-md:max-w-[85vw]">
             <div className="flex items-center gap-2 p-3 border-b border-theme">
               <button onClick={newConvo} disabled={!selectedProvider || streaming}
-                className="flex flex-1 items-center justify-center gap-2 bg-ai-gradient hover:shadow-lg hover:shadow-blue-500/25 disabled:opacity-40 px-3 py-2.5 rounded-xl text-white text-sm font-semibold transition-all">
+                className="flex flex-1 items-center justify-center gap-2 bg-ai-gradient hover:shadow-lg hover:shadow-brand-500/25 disabled:opacity-40 px-3 py-2.5 rounded-xl text-white text-sm font-semibold transition-all">
                 <Plus className="w-4 h-4" /> گفتگوی جدید
               </button>
               <button onClick={() => setMemoryOpen(!memoryOpen)} title="حافظه شخصی"
-                className={`p-2 rounded-xl border transition-colors ${memoryOpen ? "bg-blue-50 dark:bg-blue-900/20 border-blue-400 text-blue-500" : "border-theme text-theme-muted hover:text-theme-primary"}`}>
+                className={`p-2 rounded-xl border transition-colors ${memoryOpen ? "bg-brand-50 dark:bg-brand-900/20 border-brand-400 text-brand-500" : "border-theme text-theme-muted hover:text-theme-primary"}`}>
                 <Brain className="w-4 h-4" />
               </button>
             </div>
@@ -579,7 +579,7 @@ function ChatPageInner() {
               {!loading && listError && (
                 <div className="flex flex-col items-center gap-2 py-6 px-4 text-center text-xs text-red-500">
                   فهرست گفتگوها بارگذاری نشد
-                  <button onClick={() => loadList(search.trim())} className="px-3 py-1.5 rounded-lg bg-blue-500 hover:bg-blue-600 text-white">تلاش دوباره</button>
+                  <button onClick={() => loadList(search.trim())} className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white">تلاش دوباره</button>
                 </div>
               )}
               {!loading && !listError && convos.length === 0 && (
@@ -593,13 +593,13 @@ function ChatPageInner() {
                   <div className="px-3 pt-3 pb-1 text-theme-muted text-[10px] font-semibold">{label}</div>
                   {items.map(c => (
                     <div key={c.id} onClick={() => loadConvo(c.id)} title={streaming ? "تا پایان پاسخ فعلی صبر کنید یا آن را متوقف کنید" : undefined}
-                      className={`group relative flex items-start gap-2 px-3 py-2.5 cursor-pointer transition-all mx-2 rounded-xl mb-0.5 border ${activeId === c.id ? "bg-blue-500/10 border-blue-500/30 shadow-sm" : "border-transparent hover:bg-theme-hover/70"}`}>
+                      className={`group relative flex items-start gap-2 px-3 py-2.5 cursor-pointer transition-all mx-2 rounded-xl mb-0.5 border ${activeId === c.id ? "bg-brand-500/10 border-brand-500/30 shadow-sm" : "border-transparent hover:bg-theme-hover/70"}`}>
                       <MessageSquare className="w-3.5 h-3.5 text-theme-muted mt-0.5 shrink-0" />
                       <div className="flex-1 min-w-0">
                         {renameId === c.id ? (
                           <div className="flex gap-1" onClick={e => e.stopPropagation()}>
                             <input autoFocus value={renameVal} onChange={e => setRenameVal(e.target.value)} onKeyDown={e => e.key === "Enter" && renameConvo(c.id)}
-                              className="flex-1 bg-transparent border-b border-blue-500 text-xs outline-none text-theme-primary" />
+                              className="flex-1 bg-transparent border-b border-brand-500 text-xs outline-none text-theme-primary" />
                             <button onClick={() => renameConvo(c.id)} className="text-green-500"><Check className="w-3 h-3" /></button>
                             <button onClick={() => setRenameId(null)} className="text-red-400"><X className="w-3 h-3" /></button>
                           </div>
@@ -653,12 +653,12 @@ function ChatPageInner() {
               </div>
             )}
             {activeId && (
-              <button onClick={() => setPanelOpen(v => !v)} title="تنظیمات و حافظه این گفتگو" className={`p-1.5 rounded-lg transition-colors ${panelOpen ? "text-blue-500 bg-blue-50 dark:bg-blue-900/20" : "hover:bg-theme-hover"}`}>
+              <button onClick={() => setPanelOpen(v => !v)} title="تنظیمات و حافظه این گفتگو" className={`p-1.5 rounded-lg transition-colors ${panelOpen ? "text-brand-500 bg-brand-50 dark:bg-brand-900/20" : "hover:bg-theme-hover"}`}>
                 <SlidersHorizontal className="w-4 h-4" />
               </button>
             )}
             {memories.length > 0 && (
-              <button onClick={() => setMemoryOpen(!memoryOpen)} className={`flex items-center gap-1 px-2 py-1 rounded-lg transition-colors ${memoryOpen ? "text-blue-500 bg-blue-50 dark:bg-blue-900/20" : "hover:bg-theme-hover"}`}>
+              <button onClick={() => setMemoryOpen(!memoryOpen)} className={`flex items-center gap-1 px-2 py-1 rounded-lg transition-colors ${memoryOpen ? "text-brand-500 bg-brand-50 dark:bg-brand-900/20" : "hover:bg-theme-hover"}`}>
                 <Brain className="w-3.5 h-3.5" /><span className="hidden sm:inline">{fa(memories.length)} حافظه</span>
               </button>
             )}
@@ -667,10 +667,10 @@ function ChatPageInner() {
 
         <AnimatePresence>
           {memoryOpen && (
-            <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} className="overflow-hidden border-b border-theme bg-blue-50/30 dark:bg-blue-900/10 shrink-0">
+            <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} className="overflow-hidden border-b border-theme bg-brand-50/30 dark:bg-brand-900/10 shrink-0">
               <div className="p-4">
                 <div className="flex items-center gap-2 mb-3">
-                  <Brain className="w-4 h-4 text-blue-500" />
+                  <Brain className="w-4 h-4 text-brand-500" />
                   <span className="font-semibold text-theme-primary text-sm">حافظه شخصی</span>
                   <span className="text-theme-muted text-xs">— اطلاعاتی که AI در تمام گفتگوها به یاد می‌آورد</span>
                 </div>
@@ -682,11 +682,11 @@ function ChatPageInner() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto">
                   {memories.length === 0 && <p className="text-theme-muted text-xs col-span-2 text-center py-2">AI پس از هر چند مکالمه به‌صورت خودکار حافظه‌ها را استخراج می‌کند.</p>}
                   {memories.map(m => (
-                    <div key={m.id} className={`flex items-start gap-2 rounded-lg px-3 py-2 border ${m.isPinned ? "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800" : "bg-white dark:bg-white/5 border-theme"}`}>
-                      {m.isPinned && <Pin className="w-3 h-3 text-blue-400 mt-0.5 shrink-0" />}
+                    <div key={m.id} className={`flex items-start gap-2 rounded-lg px-3 py-2 border ${m.isPinned ? "bg-brand-50 dark:bg-brand-900/20 border-brand-200 dark:border-brand-800" : "bg-white dark:bg-white/5 border-theme"}`}>
+                      {m.isPinned && <Pin className="w-3 h-3 text-brand-400 mt-0.5 shrink-0" />}
                       {editMemId === m.id ? (
                         <>
-                          <input autoFocus value={editMemVal} onChange={e => setEditMemVal(e.target.value)} className="flex-1 bg-transparent outline-none text-xs text-theme-primary border-b border-blue-500" />
+                          <input autoFocus value={editMemVal} onChange={e => setEditMemVal(e.target.value)} className="flex-1 bg-transparent outline-none text-xs text-theme-primary border-b border-brand-500" />
                           <button onClick={() => saveMemory(m.id)} className="text-green-500"><Check className="w-3 h-3" /></button>
                           <button onClick={() => setEditMemId(null)} className="text-red-400"><X className="w-3 h-3" /></button>
                         </>
@@ -728,7 +728,7 @@ function ChatPageInner() {
                   <button onClick={exportMd} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-theme hover:bg-theme-hover"><Download className="w-3.5 h-3.5" />خروجی Markdown</button>
                   <span className="text-theme-muted">{hasSummary ? "خلاصه فعال است؛ پیام‌های قدیمی با خلاصه در حافظه کاری می‌مانند" : "هنوز نیازی به خلاصه نبوده است"}</span>
                 </div>
-                {panelNote && <div className="text-xs text-blue-600 dark:text-blue-300">{panelNote}</div>}
+                {panelNote && <div className="text-xs text-brand-600 dark:text-brand-300">{panelNote}</div>}
                 <p className="text-[11px] text-theme-muted">پیام‌های قدیمی هرگز حذف نمی‌شوند؛ فقط برای مدل خلاصه می‌شوند تا حافظه کاری نترکد. با تغییر خودکار مدل توسط مسیریاب، کل تاریخچه همراه هر درخواست ارسال می‌شود.</p>
               </div>
             </motion.div>
@@ -739,9 +739,9 @@ function ChatPageInner() {
         <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-y-auto">
           {activeId && threadState !== "ready" && messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center min-h-full gap-3 text-sm text-theme-muted">
-              {threadState === "loading" ? <><div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" /> در حال بارگذاری گفتگو…</> : <>
+              {threadState === "loading" ? <><div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /> در حال بارگذاری گفتگو…</> : <>
                 <span className="text-red-500">پیام‌های این گفتگو بارگذاری نشد</span>
-                <button onClick={() => loadConvo(activeId)} className="px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-xs">تلاش دوباره</button>
+                <button onClick={() => loadConvo(activeId)} className="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs">تلاش دوباره</button>
               </>}
             </div>
           ) : (!activeId || messages.length === 0) && !streaming ? (
@@ -761,11 +761,11 @@ function ChatPageInner() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-lg w-full">
                   {quickPrompts.map(q => (
                     <button key={q} onClick={() => { setInput(q); inputRef.current?.focus(); }}
-                      className="text-start text-sm text-theme-secondary bg-theme-card hover:bg-blue-500/5 border border-theme hover:border-blue-500/40 rounded-2xl px-4 py-3.5 transition-all hover:-translate-y-0.5 hover:shadow-md">{q}</button>
+                      className="text-start text-sm text-theme-secondary bg-theme-card hover:bg-brand-500/5 border border-theme hover:border-brand-500/40 rounded-2xl px-4 py-3.5 transition-all hover:-translate-y-0.5 hover:shadow-md">{q}</button>
                   ))}
                 </div>
               )}
-              {memories.length > 0 && <p className="text-blue-500 text-xs mt-5 flex items-center gap-1"><Brain className="w-3 h-3" /> {fa(memories.length)} حافظه فعال است</p>}
+              {memories.length > 0 && <p className="text-brand-500 text-xs mt-5 flex items-center gap-1"><Brain className="w-3 h-3" /> {fa(memories.length)} حافظه فعال است</p>}
             </div>
           ) : (
             <div className="max-w-3xl mx-auto px-3 sm:px-4 py-6 space-y-6">
@@ -784,7 +784,7 @@ function ChatPageInner() {
                     <div className="max-w-[88%] sm:max-w-[75%] min-w-0">
                       {!!msg.attachments?.length && <div className="flex justify-start"><AttachmentGrid atts={msg.attachments} /></div>}
                       {editingId === msg.id ? (
-                        <div className="rounded-2xl border border-blue-500/40 bg-theme-card p-2 w-[min(560px,80vw)]">
+                        <div className="rounded-2xl border border-brand-500/40 bg-theme-card p-2 w-[min(560px,80vw)]">
                           <textarea autoFocus value={editText} onChange={e => setEditText(e.target.value)} rows={4} dir="auto" className="w-full bg-transparent outline-none text-[15px] leading-7 text-theme-primary resize-y" />
                           <div className="flex gap-2 justify-end mt-1">
                             <button onClick={() => setEditingId(null)} className="text-xs px-3 py-1.5 rounded-lg border border-theme hover:bg-theme-hover">انصراف</button>
@@ -792,7 +792,7 @@ function ChatPageInner() {
                           </div>
                         </div>
                       ) : msg.content && (
-                        <div className="bg-gradient-to-br from-blue-500/15 to-purple-500/10 border border-blue-500/20 rounded-3xl rounded-tr-lg px-5 py-3 text-[15px] leading-7 text-theme-primary shadow-sm whitespace-pre-wrap break-words" dir="auto">{msg.content}</div>
+                        <div className="bg-gradient-to-br from-brand-500/15 to-brand-700/10 border border-brand-500/20 rounded-3xl rounded-tr-lg px-5 py-3 text-[15px] leading-7 text-theme-primary shadow-sm whitespace-pre-wrap break-words" dir="auto">{msg.content}</div>
                       )}
                       <div className="flex items-center gap-1 mt-1 px-1 text-theme-muted">
                         <span className="text-[10px] text-theme-muted/70 me-2">{formatTs(msg.createdAt)}</span>
@@ -807,7 +807,7 @@ function ChatPageInner() {
                 const waiting = msg.streaming && !msg.content && !msg.reasoning;
                 return (
                   <motion.div key={msg.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex gap-3 group/msg">
-                    <div className="w-8 h-8 bg-ai-gradient rounded-xl flex items-center justify-center shrink-0 shadow-md shadow-blue-500/20 mt-0.5"><Sparkles className="w-4 h-4 text-white" /></div>
+                    <div className="w-8 h-8 bg-ai-gradient rounded-xl flex items-center justify-center shrink-0 shadow-md shadow-brand-500/20 mt-0.5"><Sparkles className="w-4 h-4 text-white" /></div>
                     <div className="min-w-0 flex-1">
                       {(msg.reasoning || (msg.streaming && reasoning && caps?.reasoning)) && <Thinking text={msg.reasoning || ""} active={!!msg.streaming && !msg.content} ms={msg.thinkingMs} />}
                       {waiting && <TypingDots />}
@@ -816,7 +816,7 @@ function ChatPageInner() {
                         : msg.content && (
                           <div className="text-theme-primary" dir="auto">
                             <Markdown text={msg.content} />
-                            {msg.streaming && <span className="inline-block w-2 h-4 bg-blue-500/70 align-middle ms-0.5 animate-pulse rounded-sm" />}
+                            {msg.streaming && <span className="inline-block w-2 h-4 bg-brand-500/70 align-middle ms-0.5 animate-pulse rounded-sm" />}
                           </div>
                         )}
                       {msg.stopped && <div className="mt-1 text-[11px] text-amber-600 dark:text-amber-400 flex items-center gap-1"><Square className="w-2.5 h-2.5 fill-current" /> پاسخ متوقف شد</div>}
@@ -864,9 +864,9 @@ function ChatPageInner() {
         <AnimatePresence>
           {dragging && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              className="absolute inset-0 z-30 bg-blue-500/10 backdrop-blur-[2px] border-2 border-dashed border-blue-500/60 rounded-xl flex flex-col items-center justify-center pointer-events-none">
-              <UploadCloud className="w-12 h-12 text-blue-500 mb-2" />
-              <div className="text-blue-600 dark:text-blue-300 font-semibold">فایل را اینجا رها کنید</div>
+              className="absolute inset-0 z-30 bg-brand-500/10 backdrop-blur-[2px] border-2 border-dashed border-brand-500/60 rounded-xl flex flex-col items-center justify-center pointer-events-none">
+              <UploadCloud className="w-12 h-12 text-brand-500 mb-2" />
+              <div className="text-brand-600 dark:text-brand-300 font-semibold">فایل را اینجا رها کنید</div>
               <div className="text-xs text-theme-muted mt-1">تصویر، PDF، Word، Excel، متن، صدا یا ویدیو</div>
             </motion.div>
           )}

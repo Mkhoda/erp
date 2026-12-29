@@ -52,7 +52,7 @@ export default function HolidaysPage() {
   return (
     <div className="max-w-4xl mx-auto p-4 space-y-5" dir="rtl">
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-blue-500 flex items-center justify-center"><CalendarOff className="w-5 h-5 text-white" /></div>
+        <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center"><CalendarOff className="w-5 h-5 text-white" /></div>
         <div><h1 className="text-xl font-bold text-theme-primary">تعطیلات</h1><p className="text-sm text-theme-muted">روزهای تعطیل در محاسبه‌ی حضور لحاظ می‌شوند</p></div>
       </div>
 
@@ -81,7 +81,7 @@ export default function HolidaysPage() {
               const on = form.scheduleIds.includes(g.id);
               return (
                 <button key={g.id} type="button" onClick={() => toggleGroup(g.id)}
-                  className={`px-2.5 py-1 rounded-lg text-xs border transition-colors ${on ? "bg-blue-500 text-white border-blue-500" : "bg-theme-secondary text-theme-secondary border-theme hover:bg-theme-hover"}`}>
+                  className={`px-2.5 py-1 rounded-lg text-xs border transition-colors ${on ? "bg-brand-600 text-white border-brand-500" : "bg-theme-secondary text-theme-secondary border-theme hover:bg-theme-hover"}`}>
                   {g.name}{g.isDefault ? " (پیش‌فرض)" : ""}
                 </button>
               );
@@ -90,7 +90,7 @@ export default function HolidaysPage() {
         </div>
         <div className="flex items-center justify-end gap-3">
           {msg && <span className="text-sm text-theme-muted">{msg}</span>}
-          <button onClick={add} disabled={saving} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-sm disabled:opacity-50">
+          <button onClick={add} disabled={saving} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm disabled:opacity-50">
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />} افزودن تعطیلی
           </button>
         </div>
@@ -99,7 +99,7 @@ export default function HolidaysPage() {
 
       {/* List */}
       <div className="bg-theme-card border border-theme rounded-xl overflow-hidden">
-        {loading ? <div className="flex items-center justify-center h-40"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div> : (
+        {loading ? <div className="flex items-center justify-center h-40"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-center">
               <thead><tr className="text-theme-muted border-b border-theme bg-theme-secondary/30">

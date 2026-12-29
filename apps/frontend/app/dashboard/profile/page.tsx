@@ -111,7 +111,7 @@ function ProfilePageContent() {
   if (!me) return (
     <div className="flex justify-center items-center min-h-64">
       <div className="flex flex-col items-center gap-3 text-theme-muted">
-        <div className="border-blue-600 border-t-transparent border-2 rounded-full w-8 h-8 animate-spin" />
+        <div className="border-brand-600 border-t-transparent border-2 rounded-full w-8 h-8 animate-spin" />
         <span className="text-sm">در حال بارگذاری...</span>
       </div>
     </div>
@@ -133,7 +133,7 @@ function ProfilePageContent() {
       <div className="card-theme">
         <div className="card-theme-body">
           <div className="flex items-center gap-4">
-            <div className="flex justify-center items-center bg-gradient-to-br from-blue-600 to-purple-600 shadow-lg shadow-blue-500/20 rounded-2xl w-16 h-16 text-2xl font-bold text-white shrink-0">
+            <div className="flex justify-center items-center bg-gradient-to-br from-brand-600 to-brand-700 shadow-lg shadow-brand-500/20 rounded-2xl w-16 h-16 text-2xl font-bold text-white shrink-0">
               {initial}
             </div>
             <div>
@@ -156,7 +156,7 @@ function ProfilePageContent() {
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-5 py-3.5 text-sm font-medium transition-all border-b-2 ${
                 activeTab === tab.id
-                  ? 'border-blue-600 text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/30'
+                  ? 'border-brand-600 text-brand-600 dark:text-brand-400 bg-brand-50/50 dark:bg-brand-950/30'
                   : 'border-transparent text-theme-muted hover:text-theme-secondary hover:bg-theme-hover'
               }`}
             >
@@ -222,9 +222,9 @@ function ProfilePageContent() {
               <h2 className="font-semibold text-theme-primary">تغییر رمز عبور</h2>
 
               {me.phone ? (
-                <div className="bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/50 dark:border-blue-800/50 rounded-xl p-4 space-y-4">
+                <div className="bg-brand-50/50 dark:bg-brand-950/20 border border-brand-200/50 dark:border-brand-800/50 rounded-xl p-4 space-y-4">
                   <div className="flex items-center gap-2">
-                    <Phone className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                    <Phone className="w-4 h-4 text-brand-600 dark:text-brand-400" />
                     <span className="text-theme-secondary text-sm">شماره: <span className="font-mono text-theme-primary" dir="ltr">{me.phone}</span></span>
                   </div>
 
@@ -248,7 +248,7 @@ function ProfilePageContent() {
                           {canResend ? 'می‌توانید کد را مجدد ارسال کنید' : `ارسال مجدد: ${Math.floor(remainingSec / 60)}:${String(remainingSec % 60).padStart(2, '0')}`}
                         </span>
                         {canResend && (
-                          <button onClick={sendOtp} disabled={sendingOtp} className="text-blue-600 dark:text-blue-400 text-xs underline">ارسال مجدد</button>
+                          <button onClick={sendOtp} disabled={sendingOtp} className="text-brand-600 dark:text-brand-400 text-xs underline">ارسال مجدد</button>
                         )}
                       </div>
                       <div className="gap-3 grid md:grid-cols-2">
@@ -305,7 +305,7 @@ function ProfilePageContent() {
                   </div>
                   <label className="relative inline-flex items-center cursor-pointer">
                     <input type="checkbox" className="sr-only peer" defaultChecked={n.on} />
-                    <div className="bg-theme-secondary peer-checked:bg-blue-600 rounded-full w-10 h-5 after:absolute after:top-0.5 after:right-0.5 peer-checked:after:right-auto peer-checked:after:left-0.5 after:bg-white after:rounded-full after:w-4 after:h-4 after:transition-all" />
+                    <div className="bg-theme-secondary peer-checked:bg-brand-600 rounded-full w-10 h-5 after:absolute after:top-0.5 after:right-0.5 peer-checked:after:right-auto peer-checked:after:left-0.5 after:bg-white after:rounded-full after:w-4 after:h-4 after:transition-all" />
                   </label>
                 </div>
               ))}

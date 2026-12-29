@@ -50,7 +50,7 @@ export default function WorkLogReportsPage() {
     <div className="max-w-7xl mx-auto p-4 space-y-4" dir="rtl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-500 flex items-center justify-center"><NotebookPen className="w-5 h-5 text-white" /></div>
+          <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center"><NotebookPen className="w-5 h-5 text-white" /></div>
           <div>
             <h1 className="text-xl font-bold text-theme-primary">گزارش عملکرد کاربران</h1>
             <p className="text-sm text-theme-muted">گزارش کار روزانه، وظایف و زمان ثبت‌شده در کنار حضور</p>
@@ -212,7 +212,7 @@ function ReportsTab({ h, personOptions, departments, isAdmin }: { h: any; person
       {ConfirmDlg}
       {isAdmin && (
         <div className="flex justify-end">
-          <button onClick={() => setPicker({ userId, date: localTodayIso() })} className="flex items-center gap-1 text-sm px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white"><Clock className="w-4 h-4" /> ثبت زمان برای کاربر</button>
+          <button onClick={() => setPicker({ userId, date: localTodayIso() })} className="flex items-center gap-1 text-sm px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white"><Clock className="w-4 h-4" /> ثبت زمان برای کاربر</button>
         </div>
       )}
       <div className="bg-theme-card border border-theme rounded-xl p-3 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-2">
@@ -245,7 +245,7 @@ function ReportsTab({ h, personOptions, departments, isAdmin }: { h: any; person
             { l: "کل زمان ثبت‌شده", v: fmtMin(s.loggedMinutes), c: "text-violet-600", f: null },
           ].map(c => (
             <button key={c.l} type="button" disabled={c.f === null} onClick={() => c.f !== null && setStateF(c.f)}
-              className={`text-right bg-theme-card border rounded-2xl px-3 py-2.5 ${c.f !== null && stateF === c.f && c.f ? "border-blue-500" : "border-theme"} enabled:hover:border-blue-400/50`}>
+              className={`text-right bg-theme-card border rounded-2xl px-3 py-2.5 ${c.f !== null && stateF === c.f && c.f ? "border-brand-500" : "border-theme"} enabled:hover:border-brand-400/50`}>
               <div className="text-xs text-theme-muted">{c.l}</div>
               <div className={`text-lg font-extrabold ${c.c}`} dir="ltr">{c.v}</div>
             </button>
@@ -254,7 +254,7 @@ function ReportsTab({ h, personOptions, departments, isAdmin }: { h: any; person
       )}
 
       {isAdmin && sel.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2 bg-blue-500/10 border border-blue-500/30 rounded-xl px-3 py-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 bg-brand-500/10 border border-brand-500/30 rounded-xl px-3 py-2 text-sm">
           <span className="text-theme-primary font-medium">{faNum(rows.filter(r => sel.has(r.id)).length)} روز انتخاب شده</span>
           <button disabled={waiving} onClick={() => setWaived(true)} className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white disabled:opacity-50">{waiving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <TimerOff className="w-3.5 h-3.5" />} حذف تأخیر</button>
           <button disabled={waiving} onClick={() => setWaived(false)} className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-theme-card border border-theme text-theme-primary disabled:opacity-50"><RotateCcw className="w-3.5 h-3.5" /> برگرداندن تأخیر</button>
@@ -264,7 +264,7 @@ function ReportsTab({ h, personOptions, departments, isAdmin }: { h: any; person
 
       <div className="bg-theme-card border border-theme rounded-xl overflow-hidden">
         {loading && !data ? (
-          <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>
+          <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-center">
@@ -293,7 +293,7 @@ function ReportsTab({ h, personOptions, departments, isAdmin }: { h: any; person
                       {r.hasLateEntry && <div className="text-[10px] text-amber-600 mt-0.5">زمان با تأخیر</div>}
                     </td>
                     <td className="px-2 text-xs text-theme-muted whitespace-nowrap">{r.report ? faDateTime(r.report.submittedAt) : "—"}</td>
-                    <td className="px-2"><button onClick={e => { e.stopPropagation(); openDetail(r); }} className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-blue-500 hover:bg-blue-500/10"><Eye className="w-4 h-4" /></button></td>
+                    <td className="px-2"><button onClick={e => { e.stopPropagation(); openDetail(r); }} className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-brand-500 hover:bg-brand-500/10"><Eye className="w-4 h-4" /></button></td>
                   </tr>
                 ))}
               </tbody>
@@ -317,7 +317,7 @@ function ReportsTab({ h, personOptions, departments, isAdmin }: { h: any; person
         subtitle={detail ? `${DOW_FA[detail.row.dow]} ${faDate(detail.row.date)}` : undefined}
         footer={<button onClick={() => setDetail(null)} className="btn-theme-secondary text-sm">بستن</button>}>
         {detailLoading || detail?.loading ? (
-          <div className="flex items-center justify-center h-40"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>
+          <div className="flex items-center justify-center h-40"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div>
         ) : detail && <DayDetail d={detail} h={h} onChanged={() => refreshDetail(detail.row)} />}
       </Modal>
 
@@ -408,7 +408,7 @@ function DayDetail({ d, h, onChanged }: { d: any; h: any; onChanged: () => Promi
       <div>
         <div className="flex items-center justify-between mb-1.5">
           <span className="font-semibold text-theme-primary">کارهای انجام‌شده</span>
-          {d.canEditTime && !form && <button onClick={() => setForm({ taskId: "", h: "", m: "", note: "" })} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white"><Plus className="w-3.5 h-3.5" /> ثبت زمان</button>}
+          {d.canEditTime && !form && <button onClick={() => setForm({ taskId: "", h: "", m: "", note: "" })} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white"><Plus className="w-3.5 h-3.5" /> ثبت زمان</button>}
         </div>
         {form && (
           <div className="mb-2 grid grid-cols-1 sm:grid-cols-2 gap-2 bg-theme-secondary/40 rounded-lg p-2">
@@ -439,7 +439,7 @@ function DayDetail({ d, h, onChanged }: { d: any; h: any; onChanged: () => Promi
                   <td className="text-center whitespace-nowrap">{e.isLate ? <span className="text-amber-600">با تأخیر ({faNum(e.lateDays)} روز)</span> : <span className="text-theme-muted">{faDateTime(e.createdAt)}</span>}</td>
                   {d.canEditTime && (
                     <td className="whitespace-nowrap text-left">
-                      <button title="ویرایش" onClick={() => setForm({ id: e.id, taskId: e.task.id, h: String(Math.floor(e.minutes / 60)), m: String(e.minutes % 60), note: e.note || "" })} className="p-1 rounded text-theme-muted hover:text-blue-600"><Pencil className="w-3.5 h-3.5" /></button>
+                      <button title="ویرایش" onClick={() => setForm({ id: e.id, taskId: e.task.id, h: String(Math.floor(e.minutes / 60)), m: String(e.minutes % 60), note: e.note || "" })} className="p-1 rounded text-theme-muted hover:text-brand-600"><Pencil className="w-3.5 h-3.5" /></button>
                       <button title="حذف" onClick={() => removeEntry(e)} className="p-1 rounded text-theme-muted hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>
                     </td>
                   )}
@@ -555,7 +555,7 @@ function PersonTab({ h, personOptions }: { h: any; personOptions: any[] }) {
       {!userId ? (
         <div className="bg-theme-card border border-theme rounded-xl py-12 text-center text-sm text-theme-muted">یک نفر را انتخاب کنید تا داشبورد عملکرد او نمایش داده شود.</div>
       ) : loading && !data ? (
-        <div className="flex items-center justify-center h-48"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>
+        <div className="flex items-center justify-center h-48"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div>
       ) : data && (
         <>
           <div className="text-sm text-theme-muted">
@@ -642,7 +642,7 @@ function CatalogTab({ h, personOptions, isAdmin }: { h: any; personOptions: any[
       <div className="bg-theme-card border border-theme rounded-xl p-3 flex flex-wrap items-center gap-3">
         <span className="text-sm text-theme-secondary">محدوده:</span>
         {isAdmin && (
-          <button onClick={() => setScopeUser("")} className={`text-sm px-3 py-1.5 rounded-lg border ${!scopeUser ? "bg-blue-600 text-white border-blue-600" : "border-theme text-theme-primary"}`}>عمومی (همه کاربران)</button>
+          <button onClick={() => setScopeUser("")} className={`text-sm px-3 py-1.5 rounded-lg border ${!scopeUser ? "bg-brand-600 text-white border-brand-600" : "border-theme text-theme-primary"}`}>عمومی (همه کاربران)</button>
         )}
         <div className="w-72"><SearchSelect options={personOptions} value={scopeUser} onChange={setScopeUser} searchKey="search" placeholder="یا انتخاب یک کاربر" /></div>
         {scopeUser && (
@@ -655,7 +655,7 @@ function CatalogTab({ h, personOptions, isAdmin }: { h: any; personOptions: any[
       {!canEditScope ? (
         <div className="bg-theme-card border border-theme rounded-xl p-6 text-center text-sm text-theme-muted">برای مدیریت دسته‌ها و وظایف، یک کاربر از دپارتمان خود را انتخاب کنید.</div>
       ) : loading ? (
-        <div className="flex items-center justify-center h-40"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>
+        <div className="flex items-center justify-center h-40"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* Categories */}
@@ -675,7 +675,7 @@ function CatalogTab({ h, personOptions, isAdmin }: { h: any; personOptions: any[
                   <span className="flex-1 text-theme-primary">{c.name}</span>
                   <span className="text-[11px] text-theme-muted">{faNum(c._count?.tasks || 0)} وظیفه</span>
                   {c.isAdminDefined ? <>
-                    <button onClick={() => setCatForm({ id: c.id, name: c.name, color: c.color || "#3b82f6" })} className="p-1 text-theme-muted hover:text-blue-600"><Pencil className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => setCatForm({ id: c.id, name: c.name, color: c.color || "#3b82f6" })} className="p-1 text-theme-muted hover:text-brand-600"><Pencil className="w-3.5 h-3.5" /></button>
                     <button onClick={async () => { if (await confirm("حذف دسته", `دسته‌ی «${c.name}» حذف شود؟`)) call(`/work-log/admin/categories/${c.id}`, "DELETE", undefined, "حذف شد"); }} className="p-1 text-theme-muted hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>
                   </> : <span className="text-[11px] text-theme-muted">شخصی</span>}
                 </li>
@@ -687,7 +687,7 @@ function CatalogTab({ h, personOptions, isAdmin }: { h: any; personOptions: any[
           <div className="lg:col-span-2 bg-theme-card border border-theme rounded-xl overflow-hidden">
             <div className="flex items-center justify-between px-3 py-2.5 border-b border-theme">
               <span className="text-sm font-semibold text-theme-primary">وظایف {scopeUser ? "این کاربر" : "عمومی"}</span>
-              <button onClick={() => setTaskModal({ ...EMPTY_TASK })} className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white"><Plus className="w-3.5 h-3.5" /> وظیفه جدید</button>
+              <button onClick={() => setTaskModal({ ...EMPTY_TASK })} className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white"><Plus className="w-3.5 h-3.5" /> وظیفه جدید</button>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -703,7 +703,7 @@ function CatalogTab({ h, personOptions, isAdmin }: { h: any; personOptions: any[
                       <td className="text-xs text-theme-muted"><span className="inline-block w-2 h-2 rounded-full ml-1" style={{ background: t.category?.color || "#94a3b8" }} />{t.category?.name || "—"}</td>
                       <td className="text-center text-xs">
                         {t.recurring ? <span className="inline-flex items-center gap-0.5 text-theme-muted"><Repeat className="w-3 h-3" /> مستمر</span>
-                          : t.deadline ? <span className="inline-flex items-center gap-0.5 text-blue-600"><CalendarClock className="w-3 h-3" /> {faDate(t.deadline)}</span> : "—"}
+                          : t.deadline ? <span className="inline-flex items-center gap-0.5 text-brand-600"><CalendarClock className="w-3 h-3" /> {faDate(t.deadline)}</span> : "—"}
                       </td>
                       <td className="text-center text-xs text-violet-600" dir="ltr">{t.totalMinutes ? fmtMin(t.totalMinutes) : "—"}</td>
                       <td className="text-center text-xs">
@@ -712,7 +712,7 @@ function CatalogTab({ h, personOptions, isAdmin }: { h: any; personOptions: any[
                           : `${faNum(t.doneCount)} نفر`}
                       </td>
                       <td className="text-center whitespace-nowrap">
-                          <button title="ویرایش" onClick={() => setTaskModal({ ...t, categoryId: t.categoryId || "", deadline: t.deadline ? t.deadline.slice(0, 10) : "", estimateH: t.estimatedMinutes ? String(+(t.estimatedMinutes / 60).toFixed(2)) : "" })} className="p-1 text-theme-muted hover:text-blue-600"><Pencil className="w-3.5 h-3.5" /></button>
+                          <button title="ویرایش" onClick={() => setTaskModal({ ...t, categoryId: t.categoryId || "", deadline: t.deadline ? t.deadline.slice(0, 10) : "", estimateH: t.estimatedMinutes ? String(+(t.estimatedMinutes / 60).toFixed(2)) : "" })} className="p-1 text-theme-muted hover:text-brand-600"><Pencil className="w-3.5 h-3.5" /></button>
                           <button onClick={async () => { if (await confirm("حذف وظیفه", `وظیفه‌ی «${t.title}» حذف شود؟ زمان‌های ثبت‌شده در گزارش‌ها باقی می‌مانند.`)) call(`/work-log/admin/tasks/${t.id}`, "DELETE", undefined, "حذف شد"); }} title="حذف" className="p-1 text-theme-muted hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>
                           {!t.isAdminDefined && <span className="text-[11px] text-theme-muted mr-1">شخصی</span>}
                       </td>
@@ -782,7 +782,7 @@ function SettingsTab({ h }: { h: any }) {
     } finally { setSaving(false); }
   }
 
-  if (!s) return <div className="flex items-center justify-center h-40"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>;
+  if (!s) return <div className="flex items-center justify-center h-40"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div>;
   const grace = +s.lateGraceMinutes || 0;
   return (
     <div className="bg-theme-card border border-theme rounded-xl p-4 space-y-5 max-w-2xl">

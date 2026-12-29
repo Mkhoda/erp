@@ -178,7 +178,7 @@ export default function AssetDetailPage() {
   if (!asset) return (
     <div className="flex justify-center items-center min-h-64">
       <div className="flex flex-col items-center gap-3 text-theme-muted">
-        <div className="border-blue-600 border-t-transparent border-2 rounded-full w-8 h-8 animate-spin" />
+        <div className="border-brand-600 border-t-transparent border-2 rounded-full w-8 h-8 animate-spin" />
         <span className="text-sm">در حال بارگذاری...</span>
       </div>
     </div>

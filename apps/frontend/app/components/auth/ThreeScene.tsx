@@ -52,7 +52,7 @@ export default function ThreeScene({ onLabels, activeKey, className }: Props) {
     renderer.domElement.style.cssText = "display:block;width:100%;height:100%";
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x050b1f, 0.045);
+    scene.fog = new THREE.FogExp2(0x0b1e0e, 0.045);
     const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 100);
     camera.position.set(0, 0.6, 11);
 
@@ -64,11 +64,11 @@ export default function ThreeScene({ onLabels, activeKey, className }: Props) {
     root.add(core);
     const coreMesh = new THREE.Mesh(
       new THREE.IcosahedronGeometry(1.25, 2),
-      new THREE.MeshBasicMaterial({ color: 0x2563eb, wireframe: true, transparent: true, opacity: 0.55 })
+      new THREE.MeshBasicMaterial({ color: 0x5fa312, wireframe: true, transparent: true, opacity: 0.55 })
     );
     const coreInner = new THREE.Mesh(
       new THREE.IcosahedronGeometry(0.85, 1),
-      new THREE.MeshBasicMaterial({ color: 0x7dd3fc, wireframe: true, transparent: true, opacity: 0.9 })
+      new THREE.MeshBasicMaterial({ color: 0x9be020, wireframe: true, transparent: true, opacity: 0.9 })
     );
     const coreGlow = new THREE.Mesh(
       new THREE.SphereGeometry(0.55, 32, 32),
@@ -82,8 +82,8 @@ export default function ThreeScene({ onLabels, activeKey, className }: Props) {
     const hctx = haloCanvas.getContext("2d")!;
     const grad = hctx.createRadialGradient(64, 64, 0, 64, 64, 64);
     grad.addColorStop(0, "rgba(125,211,252,0.9)");
-    grad.addColorStop(0.35, "rgba(59,130,246,0.35)");
-    grad.addColorStop(1, "rgba(59,130,246,0)");
+    grad.addColorStop(0.35, "rgba(95,163,18,0.35)");
+    grad.addColorStop(1, "rgba(95,163,18,0)");
     hctx.fillStyle = grad;
     hctx.fillRect(0, 0, 128, 128);
     const haloTex = new THREE.CanvasTexture(haloCanvas);
@@ -130,7 +130,7 @@ export default function ThreeScene({ onLabels, activeKey, className }: Props) {
       for (let a = 0; a <= 128; a++) { const t = (a / 128) * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(t) * r, 0, Math.sin(t) * r)); }
       const g = new THREE.BufferGeometry().setFromPoints(pts);
       geoms.push(g);
-      const mat = new THREE.LineBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.16 });
+      const mat = new THREE.LineBasicMaterial({ color: 0x87c645, transparent: true, opacity: 0.16 });
       orbitMats.push(mat);
       const ring = new THREE.LineLoop(g, mat);
       const pivotRef = nodes.find((n) => n.radius === r)!.pivot;
@@ -141,7 +141,7 @@ export default function ThreeScene({ onLabels, activeKey, className }: Props) {
     const pCount = 900;
     const pos = new Float32Array(pCount * 3);
     const pcol = new Float32Array(pCount * 3);
-    const palette = [new THREE.Color("#60a5fa"), new THREE.Color("#a78bfa"), new THREE.Color("#22d3ee"), new THREE.Color("#ffffff")];
+    const palette = [new THREE.Color("#9be020"), new THREE.Color("#8ed14e"), new THREE.Color("#5fa312"), new THREE.Color("#ffffff")];
     for (let i = 0; i < pCount; i++) {
       const r = 6 + Math.random() * 14;
       const th = Math.random() * Math.PI * 2;

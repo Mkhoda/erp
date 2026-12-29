@@ -59,7 +59,7 @@ export default function FloorsPage() {
   return (
     <div className="space-y-4" dir="rtl">
       {ConfirmDlg}
-      <PageHeader title="طبقات" subtitle={loading ? undefined : `${floors.length.toLocaleString("fa-IR")} طبقه`} icon={Layers} iconColor="from-indigo-500 to-indigo-600" actions={[{ label: "طبقه جدید", icon: Plus, onClick: () => { setEditing({}); setOpen(true); } }]} />
+      <PageHeader title="طبقات" subtitle={loading ? undefined : `${floors.length.toLocaleString("fa-IR")} طبقه`} icon={Layers} iconColor="from-brand-500 to-brand-600" actions={[{ label: "طبقه جدید", icon: Plus, onClick: () => { setEditing({}); setOpen(true); } }]} />
 
       <div className="table-theme-container">
         <div className="overflow-x-auto">

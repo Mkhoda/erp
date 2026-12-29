@@ -111,7 +111,7 @@ export default function AnnouncementCenter() {
                       <p className="text-xs text-theme-secondary mt-0.5 leading-relaxed line-clamp-3 whitespace-pre-wrap">{ann.body}</p>
                       <AttachmentList items={ann.attachments} compact />
                       <Link href="/dashboard/announcements" onClick={() => closeCard(ann.id)}
-                        className="inline-flex items-center gap-1 mt-2 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+                        className="inline-flex items-center gap-1 mt-2 text-xs font-medium text-brand-600 dark:text-brand-400 hover:underline">
                         مشاهده <ArrowLeft className="w-3 h-3" />
                       </Link>
                     </div>
@@ -143,8 +143,8 @@ export default function AnnouncementCenter() {
           }
         >
           <div className="flex items-start gap-3">
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/15 flex items-center justify-center shrink-0">
-              <Megaphone className="w-4 h-4 text-indigo-500" />
+            <div className="w-8 h-8 rounded-lg bg-brand-500/15 flex items-center justify-center shrink-0">
+              <Megaphone className="w-4 h-4 text-brand-500" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm text-theme-secondary leading-relaxed whitespace-pre-wrap">{popup.body}</p>

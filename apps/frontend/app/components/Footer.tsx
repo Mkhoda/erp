@@ -1,5 +1,6 @@
 "use client";
 import { motion } from "framer-motion";
+import BrandLogo from "./BrandLogo";
 import Link from "next/link";
 
 export default function Footer() {
@@ -20,9 +21,7 @@ export default function Footer() {
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6, delay: 0.1 }}
             >
-              <h3 className="mb-4 font-bold text-theme-primary text-xl">
-                ارزش ERP
-              </h3>
+              <BrandLogo variant="horizontal" className="h-16 mb-4" />
               <p className="text-theme-secondary leading-relaxed">
                 سامانه جامع مدیریت منابع سازمانی با رویکرد مدرن و کاربرپسند
                 برای بهبود فرآیندهای کسب‌وکار شما
@@ -53,7 +52,7 @@ export default function Footer() {
                   >
                     <Link 
                       href={link.href}
-                      className="text-gray-600 hover:text-blue-600 dark:hover:text-blue-400 dark:text-gray-300 transition-colors duration-200"
+                      className="text-gray-600 hover:text-brand-600 dark:hover:text-brand-400 dark:text-gray-300 transition-colors duration-200"
                     >
                       {link.label}
                     </Link>

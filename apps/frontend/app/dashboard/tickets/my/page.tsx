@@ -45,7 +45,7 @@ type TicketRow = any;
 
 function TicketList({ rows, loading }: { rows: TicketRow[]; loading: boolean }) {
   if (loading) {
-    return <div className="flex items-center justify-center h-48"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>;
+    return <div className="flex items-center justify-center h-48"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div>;
   }
   if (rows.length === 0) {
     return (
@@ -193,7 +193,7 @@ export default function MyTicketsPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-blue-600 flex items-center justify-center shadow-lg shadow-violet-500/30">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-brand-600 flex items-center justify-center shadow-lg shadow-violet-500/30">
             <TicketCheck className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -202,7 +202,7 @@ export default function MyTicketsPage() {
           </div>
         </div>
         <Link href="/dashboard/tickets/new"
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium">
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium">
           <Plus className="w-4 h-4" /> تیکت جدید
         </Link>
       </div>
@@ -211,13 +211,13 @@ export default function MyTicketsPage() {
       {isManager && (
         <div className="flex gap-1 bg-theme-card border border-theme rounded-xl p-1">
           <button onClick={() => setActiveTab("my")}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm transition-colors ${activeTab === "my" ? "bg-blue-600 text-white" : "text-theme-secondary hover:bg-theme-hover"}`}>
+            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm transition-colors ${activeTab === "my" ? "bg-brand-600 text-white" : "text-theme-secondary hover:bg-theme-hover"}`}>
             <Inbox className="w-4 h-4" />
             تیکت‌های ثبتی من
             {myTotal > 0 && <span className={`text-xs px-1.5 py-0.5 rounded-full ${activeTab === "my" ? "bg-white/20" : "bg-theme-secondary"}`}>{faNum(myTotal)}</span>}
           </button>
           <button onClick={() => setActiveTab("dept")}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm transition-colors ${activeTab === "dept" ? "bg-blue-600 text-white" : "text-theme-secondary hover:bg-theme-hover"}`}>
+            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm transition-colors ${activeTab === "dept" ? "bg-brand-600 text-white" : "text-theme-secondary hover:bg-theme-hover"}`}>
             <Users className="w-4 h-4" />
             تیکت‌های دپارتمان
             {deptTotal > 0 && <span className={`text-xs px-1.5 py-0.5 rounded-full ${activeTab === "dept" ? "bg-white/20" : "bg-theme-secondary"}`}>{faNum(deptTotal)}</span>}

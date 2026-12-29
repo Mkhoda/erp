@@ -20,7 +20,7 @@ export const SERIES_LIGHT = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba
 export const SERIES_DARK = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181"];
 export const INK = {
   light: { grid: "#e1e0d9", axis: "#c3c2b7", muted: "#898781", text: "#52514e", surface: "#fcfcfb" },
-  dark: { grid: "#2c2c2a", axis: "#383835", muted: "#898781", text: "#c3c2b7", surface: "#1a1a19" },
+  dark: { grid: "#2a452d", axis: "#435440", muted: "#97a78f", text: "#c3c2b7", surface: "#15301a" },
 };
 export function useIsDark() {
   const [dark, setDark] = React.useState(false);
@@ -326,7 +326,7 @@ function FullTable({ head, rows, focus }: { head: string[]; rows: (string | numb
           </tr></thead>
           <tbody>{shown.map((r, i) => {
             const hit = focus != null && String(r[0]) === focus;
-            return <tr key={i} ref={hit ? focusRef : undefined} className={`border-b border-theme/40 ${hit ? "bg-blue-500/10" : ""}`}>{r.map((c, j) => <td key={j} className="py-1.5 px-2 text-theme-secondary">{typeof c === "number" ? faNum(c) : c}</td>)}</tr>;
+            return <tr key={i} ref={hit ? focusRef : undefined} className={`border-b border-theme/40 ${hit ? "bg-brand-500/10" : ""}`}>{r.map((c, j) => <td key={j} className="py-1.5 px-2 text-theme-secondary">{typeof c === "number" ? faNum(c) : c}</td>)}</tr>;
           })}</tbody>
         </table>
       </div>

@@ -117,7 +117,7 @@ export default function AnalyticsPage() {
     <div className="max-w-7xl mx-auto p-4 space-y-4" dir="rtl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-500 flex items-center justify-center"><PieChart className="w-5 h-5 text-white" /></div>
+          <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center"><PieChart className="w-5 h-5 text-white" /></div>
           <div>
             <h1 className="text-xl font-bold text-theme-primary">داشبورد مدیریتی</h1>
             <p className="text-sm text-theme-muted">متریک‌های حضور، اموال، عملکرد، تیکت‌ها و سامانه در یک‌جا</p>
@@ -140,7 +140,7 @@ export default function AnalyticsPage() {
         <div className="flex flex-wrap items-center gap-2">
           <DateRangeFilter value={curRange} onChange={tab === "assets" ? setAssetRange : setRange} allowAll={cur.allowAll} />
           {tab === "assets" && <span className="text-[11px] text-theme-muted">بر اساس تاریخ ثبت دارایی</span>}
-          <button onClick={() => setDetailsOpen(true)} className="mr-auto flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white"><TableProperties className="w-4 h-4" /> جزئیات ریز و ردگیری</button>
+          <button onClick={() => setDetailsOpen(true)} className="mr-auto flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white"><TableProperties className="w-4 h-4" /> جزئیات ریز و ردگیری</button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {sel("departmentId", "همه دپارتمان‌ها", named(departments))}
@@ -161,7 +161,7 @@ export default function AnalyticsPage() {
               return (
                 <button key={g.id} type="button" disabled={last} title={last ? "حداقل یک گروه باید انتخاب باشد" : on ? "حذف از فیلتر" : "افزودن به فیلتر"}
                   onClick={() => setGroupSel(on ? groupIds.filter(x => x !== g.id) : [...groupIds, g.id])}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs border transition ${on ? "bg-blue-500/15 border-blue-500/50 text-blue-700 dark:text-blue-300" : "border-dashed border-theme text-theme-muted hover:bg-theme-hover"} ${last ? "opacity-70 cursor-not-allowed" : ""}`}>
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs border transition ${on ? "bg-brand-500/15 border-brand-500/50 text-brand-700 dark:text-brand-300" : "border-dashed border-theme text-theme-muted hover:bg-theme-hover"} ${last ? "opacity-70 cursor-not-allowed" : ""}`}>
                   {on ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
                   {g.isDefault ? "پیش‌فرض سازمان" : g.name} <span className="opacity-70">({faNum(g.count)})</span>
                 </button>
@@ -179,7 +179,7 @@ export default function AnalyticsPage() {
 
       {error && <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-xl p-3 text-sm text-red-700 dark:text-red-300">{error}</div>}
       {!d ? (
-        loading ? <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div> : null
+        loading ? <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div> : null
       ) : tab === "overview" ? <OverviewTab d={d} />
         : tab === "attendance" ? <AttendanceTab d={d} fq={filterQs} onPick={(date, k) => setPick({ section: "attendance", date, initial: ATT_PICK[k] ? { status: ATT_PICK[k] } : {}, label: k })} />
         : tab === "assets" ? <AssetsTab d={d} />
@@ -341,7 +341,7 @@ function LatestRequests({ rows }: { rows: any[] }) {
     <div className="bg-theme-card border border-theme rounded-xl overflow-hidden">
       <div className="flex items-center justify-between px-3 py-2.5 border-b border-theme">
         <span className="text-sm font-semibold text-theme-primary">آخرین درخواست‌ها</span>
-        <a href="/dashboard/attendance/approvals" className="text-xs text-blue-600 hover:underline">صف تایید</a>
+        <a href="/dashboard/attendance/approvals" className="text-xs text-brand-600 hover:underline">صف تایید</a>
       </div>
       {rows.length === 0 ? <div className="py-6 text-center text-xs text-theme-muted">درخواستی ثبت نشده است</div> : (
         <div className="max-h-72 overflow-auto">
@@ -404,13 +404,13 @@ function LiveAttendance({ fq }: { fq: string }) {
       </div>
       <div className="flex flex-wrap gap-1.5 px-3 py-2 border-b border-theme">
         {LIVE_GROUPS.map(([k, label, st]) => (
-          <button key={k} onClick={() => setGrp(k)} className={`px-2.5 py-1 rounded-full text-xs border ${grp === k ? "bg-blue-500/15 border-blue-500/50 text-blue-700 dark:text-blue-300" : "border-theme text-theme-muted hover:bg-theme-hover"}`}>
+          <button key={k} onClick={() => setGrp(k)} className={`px-2.5 py-1 rounded-full text-xs border ${grp === k ? "bg-brand-500/15 border-brand-500/50 text-brand-700 dark:text-brand-300" : "border-theme text-theme-muted hover:bg-theme-hover"}`}>
             {label} {live && <span className="opacity-70">({faNum(k === "ALL" ? live.total : cnt(st))})</span>}
           </button>
         ))}
       </div>
       {err && <div className="px-3 py-2 text-xs text-red-600">{err}</div>}
-      {!live ? <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-blue-500" /></div> : rows.length === 0 ? (
+      {!live ? <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-brand-500" /></div> : rows.length === 0 ? (
         <div className="py-6 text-center text-xs text-theme-muted">موردی یافت نشد</div>
       ) : (
         <div className="max-h-96 overflow-auto">

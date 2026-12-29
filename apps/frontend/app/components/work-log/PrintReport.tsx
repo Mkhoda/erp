@@ -19,8 +19,8 @@ html, body { background: #e5e7eb !important; color-scheme: light !important; mar
 .wl-runhead { border-bottom: 1px solid #cbd5e1; margin-bottom: 4mm; }
 .wl-runfoot { border-top: 1px solid #cbd5e1; margin-top: 4mm; }
 .wl-page > tbody > tr > td { padding: 0 12mm; vertical-align: top; }
-.wl-head { display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: center; gap: 14px; border-top: 3px double #1e3a8a; border-bottom: 3px double #1e3a8a; padding: 10px 0; margin-bottom: 14px; }
-.wl-head .brand { font-size: 15px; font-weight: 800; color: #1e3a8a; }
+.wl-head { display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: center; gap: 14px; border-top: 3px double #163a06; border-bottom: 3px double #163a06; padding: 10px 0; margin-bottom: 14px; }
+.wl-head .brand { font-size: 15px; font-weight: 800; color: #163a06; }
 .wl-head .brand small { display: block; font-size: 9px; font-weight: 400; color: #6b7280; margin-top: 2px; }
 .wl-head .title { text-align: center; }
 .wl-head h1 { font-size: 18px; font-weight: 800; margin: 0; color: #111827; }
@@ -37,7 +37,7 @@ html, body { background: #e5e7eb !important; color-scheme: light !important; mar
 .wl-sign { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 18px; text-align: center; font-size: 10px; color: #374151; }
 .wl-sign .line { height: 34px; border-bottom: 1px dotted #6b7280; margin-top: 6px; }
 .wl-sign .stamp { border: 1px dashed #9ca3af; border-radius: 6px; height: 56px; margin-top: 0; }
-.wl-sec > h2 { font-size: 12px; font-weight: 700; color: #111827; margin: 0 0 6px; padding-right: 7px; border-right: 3px solid #1d4ed8; line-height: 1.4; break-after: avoid; }
+.wl-sec > h2 { font-size: 12px; font-weight: 700; color: #111827; margin: 0 0 6px; padding-right: 7px; border-right: 3px solid #457f10; line-height: 1.4; break-after: avoid; }
 .wl-sec > h2 small { font-weight: 400; color: #6b7280; font-size: 9.5px; margin-right: 6px; }
 .wl-keep { break-inside: avoid; }
 .wl-t { width: 100%; border-collapse: collapse; table-layout: fixed; }
@@ -50,7 +50,7 @@ html, body { background: #e5e7eb !important; color-scheme: light !important; mar
 .wl-t tr.off td { color: #9ca3af; }
 .wl-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 4px; }
 .wl-bar { height: 8px; background: #eef2f7; border-radius: 2px; overflow: hidden; margin-top: 4px; }
-.wl-bar > i { display: block; height: 100%; background: #2a78d6; }
+.wl-bar > i { display: block; height: 100%; background: #5fa312; }
 .wl-chart { display: flex; align-items: flex-end; gap: 2px; height: 110px; border-bottom: 1px solid #9ca3af; }
 .wl-chart > div { flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; gap: 1px; height: 100%; }
 .wl-chart i { display: block; width: 42%; max-width: 14px; border-radius: 2px 2px 0 0; }
@@ -65,7 +65,7 @@ html, body { background: #e5e7eb !important; color-scheme: light !important; mar
 .wl-late { color: #b45309; } .wl-miss { color: #b91c1c; } .wl-ok { color: #15803d; } .wl-mute { color: #9ca3af; }
 .wl-empty { color: #9ca3af; text-align: center; padding: 10px; border: 1px dashed #d1d5db; border-radius: 5px; }
 .wl-tools { position: sticky; top: 0; z-index: 5; display: flex; justify-content: center; gap: 8px; padding: 10px; background: #e5e7eb; }
-.wl-tools button { padding: 7px 18px; border-radius: 8px; background: #2563eb; color: #fff; font-size: 13px; }
+.wl-tools button { padding: 7px 18px; border-radius: 8px; background: #457f10; color: #fff; font-size: 13px; }
 @media print {
   html, body { background: #fff !important; }
   .wl-doc { width: 100%; margin: 0; box-shadow: none; }
@@ -138,8 +138,8 @@ export default function PrintReport({ data }: { data: any }) {
           <section className="wl-sec wl-keep">
             <h2>زمان ثبت‌شده در برابر کارکرد حضور <small>{monthly ? "به تفکیک ماه" : "به تفکیک روز"}</small></h2>
             {logged + worked === 0 ? <div className="wl-empty">داده‌ای وجود ندارد</div> : <>
-              <div className="wl-legend"><span><i style={{ background: "#2a78d6" }} />زمان ثبت‌شده</span><span><i style={{ background: "#c3c9d2" }} />کارکرد حضور</span><span>بیشترین: <T m={max} /></span></div>
-              <div className="wl-chart">{bars.map(b => <div key={b.key}><i style={{ height: `${(b.logged / max) * 100}%`, background: "#2a78d6" }} /><i style={{ height: `${(b.worked / max) * 100}%`, background: "#c3c9d2" }} /></div>)}</div>
+              <div className="wl-legend"><span><i style={{ background: "#5fa312" }} />زمان ثبت‌شده</span><span><i style={{ background: "#c3c9d2" }} />کارکرد حضور</span><span>بیشترین: <T m={max} /></span></div>
+              <div className="wl-chart">{bars.map(b => <div key={b.key}><i style={{ height: `${(b.logged / max) * 100}%`, background: "#5fa312" }} /><i style={{ height: `${(b.worked / max) * 100}%`, background: "#c3c9d2" }} /></div>)}</div>
               <div className="wl-axis">{bars.map(b => <span key={b.key}>{b.label}</span>)}</div>
             </>}
           </section>

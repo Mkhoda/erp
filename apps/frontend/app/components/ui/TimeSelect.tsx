@@ -214,7 +214,7 @@ export default function TimeSelect({ value, onChange, disabled, className = "inp
     face: dark ? "#374151" : "#E5E7EB",
     num:  dark ? "#F3F4F6" : "#1F2937",
     dim:  dark ? "#9CA3AF" : "#6B7280",
-    accent: "#2563EB",
+    accent: "#457F10",
     sel: "#FFFFFF",
   };
 
@@ -250,8 +250,8 @@ export default function TimeSelect({ value, onChange, disabled, className = "inp
             onClick={e => e.stopPropagation()}
           >
             {/* Header — editable inputs for direct typing */}
-            <div className="bg-blue-600 px-6 py-5">
-              <div className="text-blue-200 text-xs tracking-widest mb-3 select-none">انتخاب زمان</div>
+            <div className="bg-brand-600 px-6 py-5">
+              <div className="text-brand-200 text-xs tracking-widest mb-3 select-none">انتخاب زمان</div>
               <div className="flex items-center gap-0.5">
                 <input
                   type="text"
@@ -263,11 +263,11 @@ export default function TimeSelect({ value, onChange, disabled, className = "inp
                   onBlur={onHourBlur}
                   onFocus={e => { applyPhase("h"); e.target.select(); }}
                   className={`text-5xl font-light w-16 text-center rounded-lg py-1 border-none outline-none bg-transparent transition-colors ${
-                    phase === "h" ? "bg-blue-500/40 text-white" : "text-blue-200 hover:bg-blue-500/20"
+                    phase === "h" ? "bg-brand-500/40 text-white" : "text-brand-200 hover:bg-brand-500/20"
                   }`}
                   style={{ caretColor: "white" }}
                 />
-                <span className="text-5xl font-light text-blue-300 mx-0.5 select-none">:</span>
+                <span className="text-5xl font-light text-brand-300 mx-0.5 select-none">:</span>
                 <input
                   ref={minuteRef}
                   type="text"
@@ -279,7 +279,7 @@ export default function TimeSelect({ value, onChange, disabled, className = "inp
                   onBlur={onMinBlur}
                   onFocus={e => { applyPhase("m"); e.target.select(); }}
                   className={`text-5xl font-light w-16 text-center rounded-lg py-1 border-none outline-none bg-transparent transition-colors ${
-                    phase === "m" ? "bg-blue-500/40 text-white" : "text-blue-200 hover:bg-blue-500/20"
+                    phase === "m" ? "bg-brand-500/40 text-white" : "text-brand-200 hover:bg-brand-500/20"
                   }`}
                   style={{ caretColor: "white" }}
                 />
@@ -361,8 +361,8 @@ export default function TimeSelect({ value, onChange, disabled, className = "inp
 
             {/* Footer */}
             <div className={`flex items-center justify-end gap-1 px-4 py-3 border-t ${dark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-100"}`}>
-              <button onClick={cancel}  className="px-4 py-2 rounded-lg text-sm font-medium text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors">لغو</button>
-              <button onClick={confirm} className="px-4 py-2 rounded-lg text-sm font-medium text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors">تأیید</button>
+              <button onClick={cancel}  className="px-4 py-2 rounded-lg text-sm font-medium text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-950/30 transition-colors">لغو</button>
+              <button onClick={confirm} className="px-4 py-2 rounded-lg text-sm font-medium text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-950/30 transition-colors">تأیید</button>
             </div>
           </div>
         </div>,

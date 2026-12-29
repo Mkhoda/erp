@@ -27,7 +27,7 @@ type Cfg = { indicators: Record<string, { enabled: boolean; weight: number; poin
 
 function Switch({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
   return (
-    <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className={`relative shrink-0 w-11 h-6 rounded-full transition-colors ${on ? "bg-blue-600" : "bg-slate-400/50"}`}>
+    <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className={`relative shrink-0 w-11 h-6 rounded-full transition-colors ${on ? "bg-brand-600" : "bg-slate-400/50"}`}>
       <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${on ? "right-0.5" : "right-[1.375rem]"}`} />
     </button>
   );
@@ -134,7 +134,7 @@ export default function PerformanceSettingsPage() {
     setCfg(JSON.parse(JSON.stringify(defaults)));
   }
 
-  if (loading || !cfg) return <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>;
+  if (loading || !cfg) return <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div>;
   const g = cfg.general;
   const on = (k: string) => cfg.indicators[k].enabled;
   const scoreAll = catalog.filter(d => d.kind === "score");
@@ -181,7 +181,7 @@ export default function PerformanceSettingsPage() {
             <p className="text-sm text-theme-muted">تعیین کنید امتیاز هر نفر از چه چیزهایی و با چه ارزشی ساخته شود</p>
           </div>
         </div>
-        <Link href="/dashboard/performance" className="flex items-center gap-1 text-sm text-blue-600 dark:text-blue-400 hover:underline">جدول امتیازها <ArrowRight className="w-4 h-4 rotate-180" /></Link>
+        <Link href="/dashboard/performance" className="flex items-center gap-1 text-sm text-brand-600 dark:text-brand-400 hover:underline">جدول امتیازها <ArrowRight className="w-4 h-4 rotate-180" /></Link>
       </div>
 
       <div className="sticky top-0 z-20 px-3 py-2.5 rounded-xl bg-theme-card/95 backdrop-blur border border-theme shadow-sm flex flex-wrap items-center gap-2">
@@ -198,7 +198,7 @@ export default function PerformanceSettingsPage() {
         <div className="bg-theme-card border border-theme rounded-2xl p-4 space-y-4">
           <div className="flex flex-wrap items-stretch justify-center gap-2 text-center">
             {[
-              { t: "امتیاز پایه", s: `میانگین وزنی ${faNum(baseOn.length)} شاخص اصلی`, v: "۰ تا ۱۰۰", c: "border-blue-500/50 bg-blue-500/10 text-blue-700 dark:text-blue-300" },
+              { t: "امتیاز پایه", s: `میانگین وزنی ${faNum(baseOn.length)} شاخص اصلی`, v: "۰ تا ۱۰۰", c: "border-brand-500/50 bg-brand-500/10 text-brand-700 dark:text-brand-300" },
               { op: "+" },
               { t: "پاداش‌ها", s: `${faNum(catalog.filter(d => d.kind === "bonus" && on(d.key)).length)} مورد روشن`, v: `تا +${faNum(g.maxBonus)}`, c: "border-green-500/50 bg-green-500/10 text-green-700 dark:text-green-300" },
               { op: "−" },
@@ -242,10 +242,10 @@ export default function PerformanceSettingsPage() {
       <Section n="۲" title="اثر تنظیمات روی افراد (زنده)" sub="با هر تغییر، امتیاز همه‌ی افراد با تنظیمات این صفحه دوباره محاسبه و با تنظیمات ذخیره‌شده مقایسه می‌شود">
         <div className="flex flex-wrap items-center gap-2">
           <DateRangeFilter value={range} onChange={setRange} />
-          {pvLoading && <span className="flex items-center gap-1 text-xs text-theme-muted"><Loader2 className="w-3.5 h-3.5 animate-spin text-blue-500" /> در حال محاسبه…</span>}
+          {pvLoading && <span className="flex items-center gap-1 text-xs text-theme-muted"><Loader2 className="w-3.5 h-3.5 animate-spin text-brand-500" /> در حال محاسبه…</span>}
           {pv && <span className="text-[11px] text-theme-muted">بازه: {faDate(pv.from)} تا {faDate(pv.to)}</span>}
         </div>
-        {!pv ? <div className="flex items-center justify-center h-40 bg-theme-card border border-theme rounded-2xl"><Loader2 className="w-5 h-5 animate-spin text-blue-500" /></div> : (
+        {!pv ? <div className="flex items-center justify-center h-40 bg-theme-card border border-theme rounded-2xl"><Loader2 className="w-5 h-5 animate-spin text-brand-500" /></div> : (
           <>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
               {[
@@ -278,7 +278,7 @@ export default function PerformanceSettingsPage() {
                           <td className="text-center text-theme-muted">{has ? faNum(w) : "—"}</td>
                           <td className="text-center font-medium text-theme-primary" dir="ltr">{has && sampleW ? faNum(Math.round(((it.value * w) / sampleW) * 10) / 10) : "—"}</td>
                         </tr>); })}
-                      <tr className="bg-blue-500/5"><td className="py-2 font-semibold text-theme-primary" colSpan={4}>امتیاز پایه <span className="text-[11px] font-normal text-theme-muted">(جمع سهم‌ها)</span></td><td className="text-center font-bold text-blue-600" dir="ltr">{sample.base == null ? "—" : faNum(sample.base)}</td></tr>
+                      <tr className="bg-brand-500/5"><td className="py-2 font-semibold text-theme-primary" colSpan={4}>امتیاز پایه <span className="text-[11px] font-normal text-theme-muted">(جمع سهم‌ها)</span></td><td className="text-center font-bold text-brand-600" dir="ltr">{sample.base == null ? "—" : faNum(sample.base)}</td></tr>
                       {catalog.filter(d => d.kind === "bonus" && on(d.key) && (sample.items?.[d.key]?.points || 0) > 0).map(d => <tr key={d.key} className="border-b border-theme/40"><td className="py-1.5 text-green-700 dark:text-green-300">+ {d.label}</td><td className="text-xs text-theme-muted" colSpan={3}>{sample.items[d.key].text}</td><td className="text-center text-green-600" dir="ltr">+{faNum(sample.items[d.key].points)}</td></tr>)}
                       {g.maxBonus > 0 && sample.bonus >= g.maxBonus && <tr><td colSpan={5} className="text-[11px] text-amber-600 py-1">مجموع پاداش‌ها به سقف کل ({faNum(g.maxBonus)}) رسید.</td></tr>}
                       {catalog.filter(d => d.kind === "penalty" && on(d.key) && (sample.items?.[d.key]?.points || 0) > 0).map(d => <tr key={d.key} className="border-b border-theme/40"><td className="py-1.5 text-red-700 dark:text-red-300">− {d.label}</td><td className="text-xs text-theme-muted" colSpan={3}>{sample.items[d.key].text}</td><td className="text-center text-red-600" dir="ltr">−{faNum(sample.items[d.key].points)}</td></tr>)}

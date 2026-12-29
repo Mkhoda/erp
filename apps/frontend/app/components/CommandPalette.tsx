@@ -169,7 +169,7 @@ export default function CommandPalette({ open, onClose }: Props) {
                           onMouseEnter={() => setActiveIdx(idx)}
                           onClick={() => navigate(item.href)}
                           className={`w-full flex items-center gap-3 px-4 py-2.5 text-right transition-colors ${
-                            isActive ? "bg-blue-500 text-white" : "hover:bg-theme-hover text-theme-secondary"
+                            isActive ? "bg-brand-600 text-white" : "hover:bg-theme-hover text-theme-secondary"
                           }`}
                         >
                           <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${

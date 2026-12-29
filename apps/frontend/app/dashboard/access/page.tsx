@@ -340,7 +340,7 @@ export default function AccessPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-theme-primary flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-blue-600" />
+            <ShieldCheck className="w-5 h-5 text-brand-600" />
             مدیریت دسترسی و ناوبری
           </h1>
           <p className="text-theme-muted text-sm mt-0.5">کنترل دسترسی هر بخش به صفحات و منوی ناوبری سامانه</p>
@@ -367,7 +367,7 @@ export default function AccessPage() {
       {/* Department selector */}
       {/* relative z-30: own stacking layer so the dropdown opens above the cards below */}
       <div className="relative z-30 flex items-center gap-3 px-4 py-3 rounded-xl border border-theme bg-theme-card">
-        <Building2 className="w-4 h-4 text-blue-500 shrink-0" />
+        <Building2 className="w-4 h-4 text-brand-500 shrink-0" />
         <span className="text-sm font-medium text-theme-primary">بخش سازمانی:</span>
         <div className="relative" ref={deptRef}>
           <button onClick={() => setDeptOpen(!deptOpen)}
@@ -379,7 +379,7 @@ export default function AccessPage() {
             <div className="absolute top-full right-0 mt-1 z-50 bg-theme-card border border-theme rounded-xl shadow-xl w-56 overflow-hidden">
               {depts.map(d => (
                 <button key={d.id} onClick={() => { setSelectedDept(d.id); setDeptOpen(false); }}
-                  className={`w-full text-right px-3 py-2.5 text-sm transition-colors hover:bg-theme-hover ${d.id === selectedDept ? "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-medium" : "text-theme-secondary"}`}>
+                  className={`w-full text-right px-3 py-2.5 text-sm transition-colors hover:bg-theme-hover ${d.id === selectedDept ? "bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400 font-medium" : "text-theme-secondary"}`}>
                   {d.name}
                 </button>
               ))}
@@ -393,9 +393,9 @@ export default function AccessPage() {
       </div>
 
       {/* Navigation info note */}
-      <div className="flex items-start gap-2.5 px-4 py-3 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/20 text-sm">
-        <Navigation className="w-4 h-4 text-blue-500 mt-0.5 shrink-0" />
-        <span className="text-blue-700 dark:text-blue-300">
+      <div className="flex items-start gap-2.5 px-4 py-3 rounded-xl border border-brand-200 dark:border-brand-800 bg-brand-50/50 dark:bg-brand-950/20 text-sm">
+        <Navigation className="w-4 h-4 text-brand-500 mt-0.5 shrink-0" />
+        <span className="text-brand-700 dark:text-brand-300">
           دسترسی به هر صفحه، نمایش آن در <strong>منوی ناوبری سمت راست</strong> کاربران آن بخش را نیز کنترل می‌کند.
         </span>
       </div>
@@ -481,7 +481,7 @@ export default function AccessPage() {
                         <div className={`flex items-center gap-3 px-4 py-3 border-b border-theme cursor-pointer select-none transition-colors
                           ${isOpen ? "bg-theme-secondary/50" : "hover:bg-theme-hover"}`}
                           onClick={() => toggleGroup(group.id)}>
-                          <GroupIcon className="w-4 h-4 text-blue-500 shrink-0" />
+                          <GroupIcon className="w-4 h-4 text-brand-500 shrink-0" />
                           <span className="font-medium text-sm text-theme-primary flex-1">{group.title}</span>
                           <span className="text-xs text-theme-muted">
                             {group.resolvedPages.length} صفحه
@@ -497,8 +497,8 @@ export default function AccessPage() {
                               groupAllOn
                                 ? "bg-emerald-500 border-emerald-400 text-white hover:bg-emerald-600"
                                 : groupSomeOn
-                                ? "bg-blue-100 dark:bg-blue-900/30 border-blue-300 dark:border-blue-700 text-blue-600 dark:text-blue-400"
-                                : "bg-theme-secondary border-theme text-theme-muted hover:border-blue-400 hover:text-blue-500"
+                                ? "bg-brand-100 dark:bg-brand-900/30 border-brand-300 dark:border-brand-700 text-brand-600 dark:text-brand-400"
+                                : "bg-theme-secondary border-theme text-theme-muted hover:border-brand-400 hover:text-brand-500"
                             }`}
                           >
                             {isGroupSaving
@@ -602,10 +602,10 @@ export default function AccessPage() {
                                           className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-all ${
                                             saving === allKey ? "opacity-60 cursor-wait" :
                                             allOn
-                                              ? "bg-blue-500 border-blue-400 text-white hover:bg-blue-600"
+                                              ? "bg-brand-500 border-brand-400 text-white hover:bg-brand-600"
                                               : someOn
-                                              ? "bg-blue-100 dark:bg-blue-900/30 border-blue-300 dark:border-blue-700 text-blue-600 dark:text-blue-400"
-                                              : "bg-theme-secondary border-theme text-theme-muted hover:border-blue-400 hover:text-blue-500"
+                                              ? "bg-brand-100 dark:bg-brand-900/30 border-brand-300 dark:border-brand-700 text-brand-600 dark:text-brand-400"
+                                              : "bg-theme-secondary border-theme text-theme-muted hover:border-brand-400 hover:text-brand-500"
                                           }`}
                                         >
                                           {saving === allKey
@@ -723,7 +723,7 @@ function PersonAccess({ sections, pageMap, authH }: { sections: Section[]; pageM
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3 px-4 py-3 rounded-xl border border-theme bg-theme-card">
-        <UserCheck className="w-4 h-4 text-blue-500 shrink-0" />
+        <UserCheck className="w-4 h-4 text-brand-500 shrink-0" />
         <span className="text-sm font-medium text-theme-primary">شخص:</span>
         <div className="w-80 max-w-full"><SearchSelect options={personOptions} value={userId} onChange={setUserId} searchKey="search" placeholder="جستجوی کاربر (نام/موبایل/کارت)" /></div>
         <span className="text-xs text-theme-muted mr-auto">این دسترسی‌ها به دسترسی بخش و نقش شخص اضافه می‌شوند و چیزی را از او نمی‌گیرند.</span>
@@ -776,7 +776,7 @@ function PersonAccess({ sections, pageMap, authH }: { sections: Section[]; pageM
           <ul className="divide-y divide-theme">
             {byUser.map(([uid, gs]) => (
               <li key={uid} className="px-4 py-2.5 flex flex-wrap items-center gap-2 text-sm">
-                <button onClick={() => setUserId(uid)} className="font-medium text-blue-600 hover:underline">{gs[0].user ? `${gs[0].user.firstName} ${gs[0].user.lastName}` : uid}</button>
+                <button onClick={() => setUserId(uid)} className="font-medium text-brand-600 hover:underline">{gs[0].user ? `${gs[0].user.firstName} ${gs[0].user.lastName}` : uid}</button>
                 {gs[0].user?.department?.name && <span className="text-xs text-theme-muted">({gs[0].user.department.name})</span>}
                 <span className="flex flex-wrap gap-1">
                   {gs.map(g => (

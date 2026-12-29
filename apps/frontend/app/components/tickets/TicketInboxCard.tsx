@@ -25,8 +25,8 @@ export default function TicketInboxCard({ data, role, compact = false }: { data:
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold text-theme-primary text-sm flex items-center gap-1.5"><Ticket className="w-4 h-4 text-amber-500" /> تیکت‌ها</h2>
         <div className="flex items-center gap-3">
-          <Link href={tab === "inbox" && role === "ADMIN" ? "/dashboard/tickets" : "/dashboard/tickets/my"} className="text-blue-600 dark:text-blue-400 text-xs hover:underline flex items-center gap-1">مشاهده همه <ArrowLeft className="w-3 h-3" /></Link>
-          <Link href="/dashboard/tickets/new" className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white"><Plus className="w-3.5 h-3.5" /> تیکت جدید</Link>
+          <Link href={tab === "inbox" && role === "ADMIN" ? "/dashboard/tickets" : "/dashboard/tickets/my"} className="text-brand-600 dark:text-brand-400 text-xs hover:underline flex items-center gap-1">مشاهده همه <ArrowLeft className="w-3 h-3" /></Link>
+          <Link href="/dashboard/tickets/new" className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white"><Plus className="w-3.5 h-3.5" /> تیکت جدید</Link>
         </div>
       </div>
       <div className="flex bg-theme-secondary border border-theme p-0.5 rounded-lg text-xs w-fit">
@@ -55,7 +55,7 @@ export default function TicketInboxCard({ data, role, compact = false }: { data:
                   <div className="flex flex-wrap gap-x-2 text-[11px] text-theme-muted">
                     <span>{t.department?.name}</span>
                     {tab === "inbox" && <span>{t.requester?.firstName} {t.requester?.lastName}</span>}
-                    {tab === "inbox" && <span className="text-blue-600 dark:text-blue-400">{REASON[t.reason]}</span>}
+                    {tab === "inbox" && <span className="text-brand-600 dark:text-brand-400">{REASON[t.reason]}</span>}
                     {PRIORITY[t.priority] && <span className={PRIORITY[t.priority].c}>{PRIORITY[t.priority].l}</span>}
                     {t.isOverSla && <span className="text-red-600">دیرکرد</span>}
                   </div>

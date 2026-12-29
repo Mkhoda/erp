@@ -59,8 +59,8 @@ export default function FilesTab() {
 
   return (
     <div className="space-y-4 max-w-4xl">
-      <div className="flex items-start gap-3 bg-blue-50 dark:bg-blue-900/15 border border-blue-200 dark:border-blue-800 rounded-xl p-4 text-sm text-theme-secondary">
-        <ShieldCheck className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
+      <div className="flex items-start gap-3 bg-brand-50 dark:bg-brand-900/15 border border-brand-200 dark:border-brand-800 rounded-xl p-4 text-sm text-theme-secondary">
+        <ShieldCheck className="w-5 h-5 text-brand-500 shrink-0 mt-0.5" />
         <div className="leading-7">
           نوع فایل از <b>محتوای واقعی آن</b> تشخیص داده می‌شود، نه پسوند یا نوع اعلام‌شده؛ فایل اجرایی، اسکریپت، HTML/SVG، آرشیو و فایل‌های جعلی همیشه رد می‌شوند.
           این‌جا فقط می‌توانید فرمت‌های شناخته‌شده را خاموش کنید یا حجم مجاز را کاهش دهید (افزودن فرمت جدید ممکن نیست). توانایی هر مدل (دیدن تصویر، شنیدن صدا، …) خودکار از OpenRouter خوانده می‌شود و دکمه‌های پیوست بر همان اساس فعال می‌شوند.
@@ -90,7 +90,7 @@ export default function FilesTab() {
           return (
             <div key={c} className={`bg-theme-card border border-theme rounded-xl p-4 transition-opacity ${p.enabled && policy.enabled ? "" : "opacity-60"}`}>
               <div className="flex items-center gap-2 mb-1">
-                <span className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center"><m.Icon className="w-4 h-4" /></span>
+                <span className="w-8 h-8 rounded-lg bg-brand-500/10 text-brand-500 flex items-center justify-center"><m.Icon className="w-4 h-4" /></span>
                 <span className="font-semibold text-sm text-theme-primary flex-1">{m.label}</span>
                 <Toggle on={p.enabled} onChange={v => setCat(c, { enabled: v })} />
               </div>
@@ -100,7 +100,7 @@ export default function FilesTab() {
                   const on = p.exts.includes(e);
                   return (
                     <button key={e} type="button" onClick={() => toggleExt(c, e)}
-                      className={`px-2 py-0.5 rounded-md text-xs font-mono border transition-colors ${on ? "bg-blue-500/15 border-blue-500/40 text-blue-600 dark:text-blue-300" : "border-theme text-theme-muted line-through"}`}>.{e}</button>
+                      className={`px-2 py-0.5 rounded-md text-xs font-mono border transition-colors ${on ? "bg-brand-500/15 border-brand-500/40 text-brand-600 dark:text-brand-300" : "border-theme text-theme-muted line-through"}`}>.{e}</button>
                   );
                 })}
               </div>

@@ -92,14 +92,14 @@ function MarkdownImpl({ text }: { text: string }) {
         remarkPlugins={[remarkGfm]}
         urlTransform={(u) => (/^(https?:|mailto:|tel:|#)/i.test(u) ? u : "")}
         components={{
-          a: ({ children, href }) => <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="text-blue-500 hover:underline break-all">{children}</a>,
+          a: ({ children, href }) => <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="text-brand-500 hover:underline break-all">{children}</a>,
           p: ({ children }) => <p className="my-1.5 first:mt-0 last:mb-0">{children}</p>,
           ul: ({ children }) => <ul className="list-disc ps-5 my-2 space-y-0.5">{children}</ul>,
           ol: ({ children }) => <ol className="list-decimal ps-5 my-2 space-y-0.5">{children}</ol>,
           h1: ({ children }) => <h1 className="text-lg font-bold mt-4 mb-2">{children}</h1>,
           h2: ({ children }) => <h2 className="text-base font-bold mt-3 mb-1.5">{children}</h2>,
           h3: ({ children }) => <h3 className="text-sm font-bold mt-3 mb-1">{children}</h3>,
-          blockquote: ({ children }) => <blockquote className="border-s-4 border-blue-400/60 ps-3 my-2 text-theme-secondary">{children}</blockquote>,
+          blockquote: ({ children }) => <blockquote className="border-s-4 border-brand-400/60 ps-3 my-2 text-theme-secondary">{children}</blockquote>,
           hr: () => <hr className="my-3 border-theme" />,
           table: ({ children }) => <div className="my-3 overflow-x-auto rounded-lg border border-theme"><table className="w-full text-xs">{children}</table></div>,
           th: ({ children }) => <th className="bg-theme-hover px-3 py-1.5 text-start font-semibold border-b border-theme">{children}</th>,

@@ -148,10 +148,10 @@ function TodoWidget({ token }: { token: string }) {
           onChange={e => setInput(e.target.value)}
           onKeyDown={e => e.key === "Enter" && add()}
           placeholder="یادداشت جدید بنویسید و Enter بزنید"
-          className="flex-1 bg-theme-secondary border border-theme rounded-lg px-2.5 py-1.5 text-xs text-theme-primary placeholder:text-theme-muted outline-none focus:border-blue-500 transition-colors"
+          className="flex-1 bg-theme-secondary border border-theme rounded-lg px-2.5 py-1.5 text-xs text-theme-primary placeholder:text-theme-muted outline-none focus:border-brand-500 transition-colors"
         />
         <button onClick={add} disabled={!input.trim() || adding} aria-label="افزودن یادداشت"
-          className="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 transition-colors shrink-0">
+          className="flex items-center justify-center w-8 h-8 rounded-lg bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-40 transition-colors shrink-0">
           {adding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
         </button>
       </div>
@@ -162,7 +162,7 @@ function TodoWidget({ token }: { token: string }) {
           {shown.map(t => (
             <li key={t.id} className={`flex items-center gap-2 group rounded-lg px-1.5 py-1 transition-colors ${t.done ? "bg-emerald-500/5" : "hover:bg-theme-hover"}`}>
               <button onClick={() => toggle(t.id)} aria-label={t.done ? "برگرداندن" : "انجام شد"}
-                className={`flex items-center justify-center w-4 h-4 rounded border shrink-0 transition-all ${t.done ? "bg-emerald-500 border-emerald-500 text-white" : "border-theme hover:border-blue-400"}`}>
+                className={`flex items-center justify-center w-4 h-4 rounded border shrink-0 transition-all ${t.done ? "bg-emerald-500 border-emerald-500 text-white" : "border-theme hover:border-brand-400"}`}>
                 {t.done && <Check className="w-2.5 h-2.5" />}
               </button>
               <span className={`flex-1 truncate text-xs transition-all ${t.done ? "line-through text-theme-primary opacity-50" : "text-theme-secondary"}`}>{t.title}</span>
@@ -197,9 +197,9 @@ function NotificationsCard({ token }: { token: string }) {
           <Bell className="w-4 h-4 text-rose-500" /> آخرین اعلان‌ها
           {unread > 0 && <span className="text-[10px] px-1.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300">{faNum(unread)} جدید</span>}
         </h2>
-        <Link href="/dashboard/notifications" className="text-blue-600 dark:text-blue-400 text-xs hover:underline flex items-center gap-1">همه <ArrowLeft className="w-3 h-3" /></Link>
+        <Link href="/dashboard/notifications" className="text-brand-600 dark:text-brand-400 text-xs hover:underline flex items-center gap-1">همه <ArrowLeft className="w-3 h-3" /></Link>
       </div>
-      {rows === null ? <div className="flex justify-center py-4"><Loader2 className="w-4 h-4 animate-spin text-blue-500" /></div>
+      {rows === null ? <div className="flex justify-center py-4"><Loader2 className="w-4 h-4 animate-spin text-brand-500" /></div>
         : shown.length === 0 ? <p className="text-xs text-theme-muted py-2">اعلانی ندارید.</p>
         : (
           <ul className="divide-y divide-theme">
@@ -208,7 +208,7 @@ function NotificationsCard({ token }: { token: string }) {
                 <Link href={typeof n.link === "string" && n.link.startsWith("/") ? n.link : "/dashboard/notifications"}
                   className="block py-2 px-1 rounded-lg hover:bg-theme-hover">
                   <div className="flex items-center gap-2">
-                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${n.isRead ? "bg-transparent" : "bg-blue-500"}`} />
+                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${n.isRead ? "bg-transparent" : "bg-brand-500"}`} />
                     <span className="flex-1 truncate text-sm text-theme-primary">{n.title}</span>
                     <span className="text-[10px] text-theme-muted shrink-0">{faShortTime(n.createdAt)}</span>
                   </div>
@@ -226,7 +226,7 @@ function NotificationsCard({ token }: { token: string }) {
 function TicketsCard({ data, role }: { data: any; role?: string }) {
   return (
     <div className="card-theme p-4 h-full flex flex-col overflow-hidden">
-      {data ? <TicketInboxCard data={data} role={role} compact /> : <Loader2 className="w-4 h-4 animate-spin text-blue-500 mx-auto" />}
+      {data ? <TicketInboxCard data={data} role={role} compact /> : <Loader2 className="w-4 h-4 animate-spin text-brand-500 mx-auto" />}
     </div>
   );
 }
@@ -237,9 +237,9 @@ function LeaveSummary({ leave }: { leave: any }) {
   const total = leave.entitlement || 1;
   const usedPct = Math.min(100, ((leave.usedDays || 0) / total) * 100);
   return (
-    <Link href="/dashboard/attendance/my" className="card-theme p-4 h-full flex flex-col gap-2 overflow-hidden hover:border-blue-500/50">
+    <Link href="/dashboard/attendance/my" className="card-theme p-4 h-full flex flex-col gap-2 overflow-hidden hover:border-brand-500/50">
       <div className="flex items-center justify-between text-xs text-theme-secondary">
-        <span className="flex items-center gap-1.5"><CalendarDays className="w-4 h-4 text-blue-500" /> مرخصی {toFa(String(leave.jYear))}</span>
+        <span className="flex items-center gap-1.5"><CalendarDays className="w-4 h-4 text-brand-500" /> مرخصی {toFa(String(leave.jYear))}</span>
         <ArrowLeft className="w-3.5 h-3.5 text-theme-muted" />
       </div>
       <div className="flex flex-wrap items-baseline gap-x-2">
@@ -275,7 +275,7 @@ function GamesCard({ token }: { token: string }) {
     <div className="card-theme p-4 h-full flex flex-col gap-2 overflow-hidden">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold text-theme-primary text-sm flex items-center gap-1.5"><Brain className="w-4 h-4 text-fuchsia-500" /> ذهن‌گرم‌کن</h2>
-        <Link href="/dashboard/games" className="text-blue-600 dark:text-blue-400 text-xs hover:underline flex items-center gap-1">رتبه‌بندی <ArrowLeft className="w-3 h-3" /></Link>
+        <Link href="/dashboard/games" className="text-brand-600 dark:text-brand-400 text-xs hover:underline flex items-center gap-1">رتبه‌بندی <ArrowLeft className="w-3 h-3" /></Link>
       </div>
       <div className="text-xs text-theme-secondary">
         {data ? (data.playedToday ? "امروز بازی کرده‌اید ✓" : "امروز هنوز بازی نکرده‌اید") : "در حال بارگذاری..."}
@@ -339,7 +339,7 @@ function WorkCalendar({ token, board, onOpenDay }: { token: string; board: any; 
             <div className="text-[11px] text-theme-muted">تقویم عملکرد</div>
           </div>
           <button onClick={next} aria-label="ماه بعد" className="p-1.5 rounded-lg hover:bg-theme-hover text-theme-muted"><ChevronLeft className="w-4 h-4" /></button>
-          {!isCurrent && <button onClick={() => { setVy(todayJ.jy); setVm(todayJ.jm); }} className="text-xs text-blue-600 dark:text-blue-400 hover:underline mr-2">امروز</button>}
+          {!isCurrent && <button onClick={() => { setVy(todayJ.jy); setVm(todayJ.jm); }} className="text-xs text-brand-600 dark:text-brand-400 hover:underline mr-2">امروز</button>}
         </div>
         <div className="flex items-center gap-4 text-xs text-theme-secondary">
           <span>ثبت‌شده: <b className="text-theme-primary" dir="ltr">{fmtMin(totalMin)}</b></span>
@@ -351,7 +351,7 @@ function WorkCalendar({ token, board, onOpenDay }: { token: string; board: any; 
         {J_DAYS.map(d => <div key={d} className="text-center text-[11px] font-medium text-theme-muted">{d}</div>)}
       </div>
       <div className="grid grid-cols-7 gap-1.5 flex-1 min-h-0 relative" style={{ gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }}>
-        {loading && <div className="absolute inset-0 z-10 flex items-center justify-center bg-theme-card/60 rounded-lg"><Loader2 className="w-5 h-5 animate-spin text-blue-500" /></div>}
+        {loading && <div className="absolute inset-0 z-10 flex items-center justify-center bg-theme-card/60 rounded-lg"><Loader2 className="w-5 h-5 animate-spin text-brand-500" /></div>}
         {cells.map((day, i) => {
           if (!day) return <div key={i} />;
           const d = byDay.get(day);
@@ -365,11 +365,11 @@ function WorkCalendar({ token, board, onOpenDay }: { token: string; board: any; 
           return (
             <button key={i} type="button" onClick={() => onOpenDay(iso)} disabled={future && !isToday}
               title={future ? "" : `${faLongDate(iso)}${d ? ` — ${fmtMin(mins)} ثبت‌شده` : ""}`}
-              style={alpha ? { backgroundColor: `rgba(59,130,246,${alpha})` } : undefined}
+              style={alpha ? { backgroundColor: `rgba(95,163,18,${alpha})` } : undefined}
               className={`relative flex flex-col justify-between rounded-xl border px-1.5 py-1 min-h-0 overflow-hidden text-right transition-colors
-                ${isToday ? "border-blue-600 ring-2 ring-blue-600/40" : d?.state === "MISSING" ? "border-red-500/50" : "border-theme"}
+                ${isToday ? "border-brand-600 ring-2 ring-brand-600/40" : d?.state === "MISSING" ? "border-red-500/50" : "border-theme"}
                 ${off ? "bg-theme-secondary/60" : !alpha ? "bg-theme-card" : ""}
-                ${future ? "opacity-40 cursor-default" : "hover:border-blue-500 cursor-pointer"}`}>
+                ${future ? "opacity-40 cursor-default" : "hover:border-brand-500 cursor-pointer"}`}>
               <span className="flex items-center justify-between">
                 <span className={`text-sm font-semibold leading-none ${off ? "text-theme-muted" : "text-theme-primary"}`}>{toFa(String(day))}</span>
                 {rs && d.state !== "NOT_REQUIRED" && <span className={`w-2 h-2 rounded-full ${rs.dot}`} title={rs.label} />}
@@ -399,7 +399,7 @@ function WorkCalendar({ token, board, onOpenDay }: { token: string; board: any; 
           <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500" />ثبت نشده</span>
           <span className="hidden sm:inline">ورود–خروج · <DayBadge tone="violet">اضافه‌کار</DayBadge> <DayBadge tone="blue">مرخصی</DayBadge> <DayBadge tone="orange">کسری</DayBadge></span>
         </span>
-        <Link href="/dashboard/work-log/my" className="text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">گزارش کامل عملکرد <ArrowLeft className="w-3 h-3" /></Link>
+        <Link href="/dashboard/work-log/my" className="text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1">گزارش کامل عملکرد <ArrowLeft className="w-3 h-3" /></Link>
       </div>
     </div>
   );
@@ -426,7 +426,7 @@ function DayModal({ iso, token, onClose }: { iso: string | null; token: string; 
         <Link href="/dashboard/work-log/my" className="btn-theme-primary text-sm flex items-center gap-1">ثبت و ویرایش عملکرد <ArrowLeft className="w-3.5 h-3.5" /></Link>
       </>}>
       {err ? <p className="text-sm text-red-600">دریافت اطلاعات این روز ممکن نشد. دوباره تلاش کنید.</p>
-        : !b ? <div className="flex justify-center py-10"><Loader2 className="w-5 h-5 animate-spin text-blue-500" /></div> : (
+        : !b ? <div className="flex justify-center py-10"><Loader2 className="w-5 h-5 animate-spin text-brand-500" /></div> : (
         <div className="space-y-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
             <div className="bg-theme-secondary/50 rounded-xl px-3 py-2"><div className="text-[11px] text-theme-muted">حضور</div><div className="font-semibold text-theme-primary">{att ? STATUS_FA[att.status] || att.status : "ثبت نشده"}</div></div>
@@ -443,7 +443,7 @@ function DayModal({ iso, token, onClose }: { iso: string | null; token: string; 
                     <span className="w-2 h-2 rounded-full shrink-0" style={{ background: e.task?.category?.color || "#94a3b8" }} />
                     <span className="flex-1 truncate text-theme-primary">{e.task?.title}</span>
                     {e.task?.category?.name && <span className="text-[11px] text-theme-muted">{e.task.category.name}</span>}
-                    <span className="text-xs text-blue-600" dir="ltr">{fmtMin(e.minutes)}</span>
+                    <span className="text-xs text-brand-600" dir="ltr">{fmtMin(e.minutes)}</span>
                   </li>
                 ))}
               </ul>
@@ -514,7 +514,7 @@ export default function WorkspacePage() {
       {/* ── Header: greeting, today's facts, quick actions ── */}
       <div className="card-theme px-4 py-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center font-semibold text-base shrink-0">
+          <div className="w-10 h-10 rounded-full bg-brand-500/15 text-brand-600 dark:text-brand-400 flex items-center justify-center font-semibold text-base shrink-0">
             {me?.firstName?.[0] || "؟"}
           </div>
           <div className="min-w-0">

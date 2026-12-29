@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, Info, BookOpen, Phone, Sparkles, Menu, X, LogIn, UserRound, LayoutDashboard, Settings, LogOut, Moon, Sun } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import BrandLogo from './BrandLogo';
 
 const links = [
   { href: '/', label: 'خانه', icon: Home },
@@ -60,8 +61,8 @@ export default function Navbar() {
           </button>
           
           {/* Logo */}
-          <Link href="/" className="font-semibold text-theme-primary tracking-tight shrink-0">
-            ارزش ERP
+          <Link href="/" className="shrink-0">
+            <BrandLogo variant="horizontal" className="h-10" />
           </Link>
           
           {/* Desktop nav */}
@@ -80,8 +81,8 @@ export default function Navbar() {
                     onClick={() => setMobileOpen(false)}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all duration-200 ${
                       active 
-                        ? 'bg-blue-600 text-white' 
-                        : 'text-theme-secondary hover:bg-theme-hover hover:text-blue-700 dark:hover:text-blue-400'
+                        ? 'bg-brand-600 text-white' 
+                        : 'text-theme-secondary hover:bg-theme-hover hover:text-brand-700 dark:hover:text-brand-400'
                     }`}
                   >
                     <Icon className="w-4 h-4" />
@@ -134,8 +135,8 @@ export default function Navbar() {
                           onClick={() => setMobileOpen(false)}
                           className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${
                             active 
-                              ? 'bg-blue-600 text-white' 
-                              : 'text-theme-secondary hover:bg-theme-hover hover:text-blue-700 dark:hover:text-blue-400'
+                              ? 'bg-brand-600 text-white' 
+                              : 'text-theme-secondary hover:bg-theme-hover hover:text-brand-700 dark:hover:text-brand-400'
                           }`}
                         >
                           <Icon className="w-4 h-4" />
@@ -193,7 +194,7 @@ function AuthCorner({ onAction }: { onAction?: () => void } = {}) {
     <Link 
       href="/signin" 
       onClick={onAction} 
-      className="inline-flex items-center gap-1.5 hover:bg-theme-hover px-3 py-1.5 rounded-full font-medium text-blue-600 dark:text-blue-400 transition-colors"
+      className="inline-flex items-center gap-1.5 hover:bg-theme-hover px-3 py-1.5 rounded-full font-medium text-brand-600 dark:text-brand-400 transition-colors"
     >
       <LogIn className="w-4 h-4" />
       <span className="hidden sm:inline text-sm">ورود</span>

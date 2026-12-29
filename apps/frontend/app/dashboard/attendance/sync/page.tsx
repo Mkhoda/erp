@@ -220,13 +220,13 @@ export default function SyncMonitorPage() {
     finally { setLeaveFixBusy(false); }
   }
 
-  if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>;
+  if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div>;
 
   return (
     <div className="max-w-5xl mx-auto p-4 space-y-5" dir="rtl">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-500 flex items-center justify-center"><Activity className="w-5 h-5 text-white" /></div>
+          <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center"><Activity className="w-5 h-5 text-white" /></div>
           <div>
             <h1 className="text-xl font-bold text-theme-primary">پایش همگام‌سازی</h1>
             <p className="text-sm text-theme-muted">وضعیت اتصال دستگاه‌ها و تاریخچه همگام‌سازی</p>
@@ -238,12 +238,12 @@ export default function SyncMonitorPage() {
       {/* Data maintenance */}
       <div className="bg-theme-card border border-theme rounded-xl p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold text-theme-primary text-sm flex items-center gap-2"><Database className="w-4 h-4 text-blue-500" /> نگهداری و اطلاعات داده</h2>
+          <h2 className="font-semibold text-theme-primary text-sm flex items-center gap-2"><Database className="w-4 h-4 text-brand-500" /> نگهداری و اطلاعات داده</h2>
           <div className="flex items-center gap-2">
             <button onClick={provisionCards} disabled={maintBusy} className="flex items-center gap-1 text-sm px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50">
               {maintBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Users className="w-4 h-4" />} ساخت کاربر از کارت‌ها
             </button>
-            <button onClick={relink} disabled={maintBusy} className="flex items-center gap-1 text-sm px-3 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white disabled:opacity-50">
+            <button onClick={relink} disabled={maintBusy} className="flex items-center gap-1 text-sm px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white disabled:opacity-50">
               {maintBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <TimerReset className="w-4 h-4" />} اتصال و بازمحاسبه
             </button>
           </div>
@@ -251,7 +251,7 @@ export default function SyncMonitorPage() {
         {maintMsg && <div className="text-sm text-green-600 bg-green-500/10 rounded-lg px-3 py-2">{maintMsg}</div>}
 
         <div className="pt-2 border-t border-theme space-y-2">
-          <span className="text-xs text-theme-muted flex items-center gap-1"><TimerReset className="w-3.5 h-3.5 text-blue-500" /> پیش‌نمایش بازمحاسبه یک ماه برای یک کاربر (شامل روزهای آینده — برای مرخصی/ماموریت از‌پیش‌ثبت‌شده) — فقط گزارش، چیزی تغییر نمی‌کند</span>
+          <span className="text-xs text-theme-muted flex items-center gap-1"><TimerReset className="w-3.5 h-3.5 text-brand-500" /> پیش‌نمایش بازمحاسبه یک ماه برای یک کاربر (شامل روزهای آینده — برای مرخصی/ماموریت از‌پیش‌ثبت‌شده) — فقط گزارش، چیزی تغییر نمی‌کند</span>
           <div className="flex flex-wrap items-center gap-2">
             <JalaliMonthNav jYear={+rmYear} jMonth={+rmMonth} onChange={(y, m) => { setRmYear(String(y)); setRmMonth(String(m)); }} />
             <SearchSelect
@@ -277,7 +277,7 @@ export default function SyncMonitorPage() {
         </div>
 
         <div className="pt-2 border-t border-theme space-y-2">
-          <span className="text-xs text-theme-muted flex items-center gap-1"><Clock className="w-3.5 h-3.5 text-blue-500" /> اصلاح مرخصی‌های ساعتی قدیمی — روزهایی که بازه‌ی مرخصی جای ورود و خروج حساب شده بود</span>
+          <span className="text-xs text-theme-muted flex items-center gap-1"><Clock className="w-3.5 h-3.5 text-brand-500" /> اصلاح مرخصی‌های ساعتی قدیمی — روزهایی که بازه‌ی مرخصی جای ورود و خروج حساب شده بود</span>
           <button onClick={previewLeaveFix} disabled={leaveFixBusy} className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white disabled:opacity-50">
             {leaveFixBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Clock className="w-4 h-4" />} پیش‌نمایش روزهای درگیر
           </button>
@@ -286,7 +286,7 @@ export default function SyncMonitorPage() {
         {diag && (
           <div className="border border-theme rounded-lg">
             <button onClick={() => setDiagOpen(o => !o)} className="w-full flex items-center justify-between px-3 py-2">
-              <span className="text-xs text-theme-muted flex items-center gap-1"><Stethoscope className="w-3.5 h-3.5 text-blue-500" /> خام: {faNum(diag.rawTotal)} · متصل: {faNum(diag.rawMapped)} · بدون‌کاربر: {faNum(diag.rawUnmapped)} · روزها: {faNum(diag.dayTotal)} · کاربران دارای کارت: {faNum(diag.usersWithCard)}</span>
+              <span className="text-xs text-theme-muted flex items-center gap-1"><Stethoscope className="w-3.5 h-3.5 text-brand-500" /> خام: {faNum(diag.rawTotal)} · متصل: {faNum(diag.rawMapped)} · بدون‌کاربر: {faNum(diag.rawUnmapped)} · روزها: {faNum(diag.dayTotal)} · کاربران دارای کارت: {faNum(diag.usersWithCard)}</span>
               <ChevronDown className={`w-4 h-4 text-theme-muted transition-transform ${diagOpen ? "rotate-180" : ""}`} />
             </button>
             {diagOpen && (
@@ -330,14 +330,14 @@ export default function SyncMonitorPage() {
           <motion.div key={s.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="bg-theme-card border border-theme rounded-xl p-5">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-2">
-                <Database className="w-4 h-4 text-blue-500" />
+                <Database className="w-4 h-4 text-brand-500" />
                 <h3 className="font-semibold text-theme-primary">{s.name}</h3>
-                {s.running && <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-500 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> در حال اجرا</span>}
+                {s.running && <span className="text-xs px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-500 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> در حال اجرا</span>}
                 {!s.syncEnabled && <span className="text-xs px-2 py-0.5 rounded-full bg-theme-secondary text-theme-muted">غیرفعال</span>}
               </div>
               <div className="flex items-center gap-1.5">
                 <button onClick={() => runNow(s.id)} disabled={s.running || runningId === s.id}
-                  className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-blue-500 hover:bg-blue-600 text-white disabled:opacity-50">
+                  className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white disabled:opacity-50">
                   {runningId === s.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />} اجرای دستی
                 </button>
                 <button onClick={() => fullResync(s.id)} disabled={s.running || runningId === s.id}
@@ -360,7 +360,7 @@ export default function SyncMonitorPage() {
 
       {/* Sync log history */}
       <div className="bg-theme-card border border-theme rounded-xl p-5">
-        <div className="flex items-center gap-2 mb-4"><Clock className="w-4 h-4 text-blue-500" /><h2 className="font-semibold text-theme-primary">تاریخچه همگام‌سازی</h2></div>
+        <div className="flex items-center gap-2 mb-4"><Clock className="w-4 h-4 text-brand-500" /><h2 className="font-semibold text-theme-primary">تاریخچه همگام‌سازی</h2></div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead><tr className="text-theme-muted text-right border-b border-theme">

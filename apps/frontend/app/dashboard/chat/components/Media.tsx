@@ -56,7 +56,7 @@ function FileCard({ att }: { att: Att }) {
   return (
     <a href={fileUrl(att.url)} target="_blank" rel="noopener noreferrer" download={att.name}
       className="flex items-center gap-3 rounded-xl border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition-colors px-3 py-2 w-[240px] max-w-full text-theme-primary">
-      <span className="w-9 h-9 rounded-lg bg-blue-500/15 text-blue-500 flex items-center justify-center shrink-0"><FileGlyph att={att} /></span>
+      <span className="w-9 h-9 rounded-lg bg-brand-500/15 text-brand-500 flex items-center justify-center shrink-0"><FileGlyph att={att} /></span>
       <span className="min-w-0 flex-1 text-start">
         <span className="block text-xs font-medium truncate" dir="auto">{att.name}</span>
         <span className="block text-[10px] text-theme-muted mt-0.5">{fmtSize(att.sizeBytes)} · {(att.name.split(".").pop() || "").toUpperCase()}</span>

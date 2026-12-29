@@ -77,7 +77,7 @@ export function AttachmentList({ items, compact = false }: { items?: AnnAttachme
           {files.map(a => (
             <a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" download={a.name}
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-theme bg-theme-secondary hover:bg-theme-hover text-xs text-theme-secondary transition-colors">
-              <FileText className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+              <FileText className="w-3.5 h-3.5 text-brand-500 shrink-0" />
               <span className="truncate max-w-[220px]">{a.name}</span>
               {a.size ? <span className="text-theme-muted" dir="ltr">{fmtSize(a.size)}</span> : null}
               <Download className="w-3 h-3 text-theme-muted shrink-0" />

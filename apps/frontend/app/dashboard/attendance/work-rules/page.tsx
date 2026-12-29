@@ -14,7 +14,7 @@ import AttendanceSettingsPage from "../settings/page";
 import SyncMonitorPage from "../sync/page";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
-const inputCls = "w-full bg-theme-primary border border-theme rounded-lg px-3 py-2 text-theme-primary text-sm focus:outline-none focus:border-blue-500";
+const inputCls = "w-full bg-theme-primary border border-theme rounded-lg px-3 py-2 text-theme-primary text-sm focus:outline-none focus:border-brand-500";
 const faNum = (n: number) => (n ?? 0).toLocaleString("fa-IR");
 const hrs = (m: number) => (m ? `≈ ${faNum(Math.round((m / 60) * 10) / 10)} ساعت` : "");
 
@@ -76,10 +76,10 @@ const ymdUTC = (iso: string) => { const d = new Date(iso); return d.getUTCFullYe
 const ymdLocal = (d: Date) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (<label className="block"><span className="text-sm text-theme-muted mb-1 block">{label} {hint && <span className="text-[11px] text-blue-500">{hint}</span>}</span>{children}</label>);
+  return (<label className="block"><span className="text-sm text-theme-muted mb-1 block">{label} {hint && <span className="text-[11px] text-brand-500">{hint}</span>}</span>{children}</label>);
 }
 function Section({ title, icon: Icon, children }: { title: string; icon: any; children: React.ReactNode }) {
-  return (<div className="bg-theme-card border border-theme rounded-xl p-5"><div className="flex items-center gap-2 mb-4"><Icon className="w-4 h-4 text-blue-500" /><h2 className="font-semibold text-theme-primary">{title}</h2></div>{children}</div>);
+  return (<div className="bg-theme-card border border-theme rounded-xl p-5"><div className="flex items-center gap-2 mb-4"><Icon className="w-4 h-4 text-brand-500" /><h2 className="font-semibold text-theme-primary">{title}</h2></div>{children}</div>);
 }
 
 export default function WorkRulesPage() {
@@ -163,7 +163,7 @@ export default function WorkRulesPage() {
     setSelId(list[0]?.id || ""); await loadAll();
   }
 
-  if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>;
+  if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div>;
 
   const len = jMonthLen(vy, vm);
   const firstGreg = jalaliToGregorian(vy, vm, 1);
@@ -176,7 +176,7 @@ export default function WorkRulesPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-500 flex items-center justify-center"><SlidersHorizontal className="w-5 h-5 text-white" /></div>
+          <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center"><SlidersHorizontal className="w-5 h-5 text-white" /></div>
           <div><h1 className="text-xl font-bold text-theme-primary">قوانین و تقویم کاری</h1><p className="text-sm text-theme-muted">گروه‌ها، تعطیلات و تغییر ساعت‌کاری — همه در یک‌جا</p></div>
         </div>
         <div className="flex items-center gap-2">
@@ -189,7 +189,7 @@ export default function WorkRulesPage() {
       <div className="flex flex-wrap items-center gap-2">
         {list.map(g => (
           <button key={g.id} onClick={() => setSelId(g.id)}
-            className={`px-3 py-1.5 rounded-lg text-sm border transition-colors ${selId === g.id ? "bg-blue-600 text-white border-blue-600" : "bg-theme-card text-theme-secondary border-theme hover:bg-theme-hover"}`}>
+            className={`px-3 py-1.5 rounded-lg text-sm border transition-colors ${selId === g.id ? "bg-brand-600 text-white border-brand-600" : "bg-theme-card text-theme-secondary border-theme hover:bg-theme-hover"}`}>
             {g.isDefault ? "پیش‌فرض سازمان" : g.name} <span className="opacity-70 text-xs">({faNum(g.userCount || 0)})</span>
           </button>
         ))}
@@ -200,7 +200,7 @@ export default function WorkRulesPage() {
       {/* Tabs */}
       <div className="flex items-center gap-1 bg-theme-card border border-theme rounded-xl p-1 w-fit">
         {([["calendar", "تقویم", CalendarRange], ["settings", "تنظیمات گروه", LayoutGrid], ["agenda", "فهرست استثناها", List]] as const).map(([k, lbl, Ic]) => (
-          <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm transition-colors ${tab === k ? "bg-blue-600 text-white" : "text-theme-muted hover:bg-theme-hover"}`}>
+          <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm transition-colors ${tab === k ? "bg-brand-600 text-white" : "text-theme-muted hover:bg-theme-hover"}`}>
             <Ic className="w-4 h-4" /> {lbl}
           </button>
         ))}
@@ -226,9 +226,9 @@ export default function WorkRulesPage() {
               else if (info.override) { dot = "#3b82f6"; label = "ساعت ویژه"; bg = "bg-blue-500/5 border-blue-500/30"; }
               return (
                 <button key={i} onClick={() => openDay(day)}
-                  className={`relative text-right rounded-lg border p-1.5 min-h-[58px] hover:ring-1 hover:ring-blue-400 transition-all ${bg} ${isToday ? "ring-2 ring-blue-500" : ""}`}>
+                  className={`relative text-right rounded-lg border p-1.5 min-h-[58px] hover:ring-1 hover:ring-brand-400 transition-all ${bg} ${isToday ? "ring-2 ring-brand-500" : ""}`}>
                   <div className="flex items-center justify-between">
-                    <span className={`text-xs font-bold ${isToday ? "text-blue-600" : "text-theme-primary"}`}>{faNum(day)}</span>
+                    <span className={`text-xs font-bold ${isToday ? "text-brand-600" : "text-theme-primary"}`}>{faNum(day)}</span>
                     {dot && <span className="w-2 h-2 rounded-full" style={{ background: dot }} />}
                   </div>
                   {label && <div className="text-[9px] text-theme-muted mt-1 leading-tight truncate">{label}</div>}
@@ -283,7 +283,7 @@ export default function WorkRulesPage() {
           <Section title="روزهای کاری" icon={CalendarDays}>
             <div className="flex flex-wrap gap-2">
               {WEEK.map(w => { const on = (form.workDays || []).includes(w.d); return (
-                <button key={w.d} type="button" onClick={() => toggleDay(w.d)} className={`px-3 py-1.5 rounded-lg text-sm border transition-colors ${on ? "bg-blue-600 text-white border-blue-600" : "bg-theme-primary text-theme-secondary border-theme"}`}>{w.name}</button>
+                <button key={w.d} type="button" onClick={() => toggleDay(w.d)} className={`px-3 py-1.5 rounded-lg text-sm border transition-colors ${on ? "bg-brand-600 text-white border-brand-600" : "bg-theme-primary text-theme-secondary border-theme"}`}>{w.name}</button>
               ); })}
             </div>
           </Section>
@@ -368,7 +368,7 @@ export default function WorkRulesPage() {
             <div>{form.id && !form.isDefault && <button onClick={removeGroup} className="flex items-center gap-1 px-3 py-2 rounded-lg text-red-600 hover:bg-red-500/10 text-sm"><Trash2 className="w-4 h-4" /> حذف گروه</button>}</div>
             <div className="flex items-center gap-3">
               {msg && <span className="text-sm text-theme-muted">{msg}</span>}
-              <button onClick={saveSchedule} disabled={saving} className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium disabled:opacity-50">
+              <button onClick={saveSchedule} disabled={saving} className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium disabled:opacity-50">
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : selId === "new" ? <Plus className="w-4 h-4" /> : <Save className="w-4 h-4" />} {selId === "new" ? "ایجاد گروه" : "ذخیره و بازمحاسبه"}
               </button>
             </div>
@@ -430,7 +430,7 @@ function AgendaTab({ group, holidays, overrides, groupName, onDelete, onEdit }: 
                 <td className="px-2 text-theme-primary" dir="ltr">{faD(r.startDate)}</td>
                 <td className="px-2 text-theme-primary" dir="ltr">{faD(r.endDate)}</td>
                 <td className="px-2 text-theme-muted text-xs">{(!r.scheduleIds?.length) ? "همه" : r.scheduleIds.map(groupName).join("، ")}</td>
-                <td className="px-2"><div className="flex items-center justify-center gap-1"><button onClick={() => onEdit("holiday", r)} className="px-2 py-1 rounded text-blue-600 hover:bg-blue-500/10 text-xs">ویرایش</button><button onClick={() => onDelete("holiday", r.id)} className="inline-flex w-7 h-7 items-center justify-center rounded-lg text-red-600 hover:bg-red-500/10"><Trash2 className="w-4 h-4" /></button></div></td>
+                <td className="px-2"><div className="flex items-center justify-center gap-1"><button onClick={() => onEdit("holiday", r)} className="px-2 py-1 rounded text-brand-600 hover:bg-brand-500/10 text-xs">ویرایش</button><button onClick={() => onDelete("holiday", r.id)} className="inline-flex w-7 h-7 items-center justify-center rounded-lg text-red-600 hover:bg-red-500/10"><Trash2 className="w-4 h-4" /></button></div></td>
               </tr>
             ))}
           </tbody>
@@ -448,7 +448,7 @@ function AgendaTab({ group, holidays, overrides, groupName, onDelete, onEdit }: 
                 <td className="px-2 text-theme-muted text-xs" dir="ltr">{faD(r.startDate)} — {faD(r.endDate)}</td>
                 <td className="px-2 text-theme-muted text-xs">{r.isOff ? "تعطیل" : [r.checkInEnd && `ورود تا ${r.checkInEnd}`, r.checkOutEnd && `خروج تا ${r.checkOutEnd}`, r.dailyMinutes != null && `موظف ${r.dailyMinutes}`].filter(Boolean).join(" · ") || "—"}</td>
                 <td className="px-2 text-theme-muted text-xs">{(!r.scheduleIds?.length) ? "همه" : r.scheduleIds.map(groupName).join("، ")}</td>
-                <td className="px-2"><div className="flex items-center justify-center gap-1"><button onClick={() => onEdit("override", r)} className="px-2 py-1 rounded text-blue-600 hover:bg-blue-500/10 text-xs">ویرایش</button><button onClick={() => onDelete("override", r.id)} className="inline-flex w-7 h-7 items-center justify-center rounded-lg text-red-600 hover:bg-red-500/10"><Trash2 className="w-4 h-4" /></button></div></td>
+                <td className="px-2"><div className="flex items-center justify-center gap-1"><button onClick={() => onEdit("override", r)} className="px-2 py-1 rounded text-brand-600 hover:bg-brand-500/10 text-xs">ویرایش</button><button onClick={() => onDelete("override", r.id)} className="inline-flex w-7 h-7 items-center justify-center rounded-lg text-red-600 hover:bg-red-500/10"><Trash2 className="w-4 h-4" /></button></div></td>
               </tr>
             ))}
           </tbody>
@@ -543,9 +543,9 @@ function DayActionModal({ open, ctx, group, onClose, onSaved, authHeaders }: any
           <div className="border border-theme rounded-lg divide-y divide-theme">
             {existing.map((it, i) => (
               <div key={i} className="flex items-center justify-between px-3 py-2 text-sm">
-                <span className={`text-theme-secondary ${editId === it.r.id ? "font-bold text-blue-600" : ""}`}>{it.label}</span>
+                <span className={`text-theme-secondary ${editId === it.r.id ? "font-bold text-brand-600" : ""}`}>{it.label}</span>
                 <div className="flex items-center gap-1">
-                  <button onClick={() => startEdit(it.kind, it.r)} className="px-2 py-1 rounded text-blue-600 hover:bg-blue-500/10 text-xs">ویرایش</button>
+                  <button onClick={() => startEdit(it.kind, it.r)} className="px-2 py-1 rounded text-brand-600 hover:bg-brand-500/10 text-xs">ویرایش</button>
                   <button onClick={() => del(it.kind, it.r.id)} className="inline-flex w-6 h-6 items-center justify-center rounded text-red-600 hover:bg-red-500/10"><Trash2 className="w-3.5 h-3.5" /></button>
                 </div>
               </div>
@@ -555,7 +555,7 @@ function DayActionModal({ open, ctx, group, onClose, onSaved, authHeaders }: any
 
         <div className="flex gap-1 bg-theme-secondary p-1 rounded-lg w-fit">
           {([["holiday", "تعطیلی"], ["override", "تغییر ساعت کاری"]] as const).map(([k, l]) => (
-            <button key={k} onClick={() => setMode(k)} className={`px-3 py-1.5 rounded-md text-sm ${mode === k ? "bg-blue-600 text-white" : "text-theme-muted"}`}>{l}</button>
+            <button key={k} onClick={() => setMode(k)} className={`px-3 py-1.5 rounded-md text-sm ${mode === k ? "bg-brand-600 text-white" : "text-theme-muted"}`}>{l}</button>
           ))}
         </div>
 
@@ -573,7 +573,7 @@ function DayActionModal({ open, ctx, group, onClose, onSaved, authHeaders }: any
               <span className="text-sm text-theme-muted mb-1 block">نوع تعطیلی</span>
               <div className="flex gap-2">
                 {HOLIDAY_TYPES.map(t => (
-                  <button key={t.k} type="button" onClick={() => setHType(t.k)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm border ${hType === t.k ? "border-blue-500 bg-blue-500/10 text-theme-primary" : "border-theme text-theme-muted"}`}>
+                  <button key={t.k} type="button" onClick={() => setHType(t.k)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm border ${hType === t.k ? "border-brand-500 bg-brand-500/10 text-theme-primary" : "border-theme text-theme-muted"}`}>
                     <span className="w-2 h-2 rounded-full" style={{ background: t.color }} /> {t.fa}
                   </button>
                 ))}
@@ -597,7 +597,7 @@ function DayActionModal({ open, ctx, group, onClose, onSaved, authHeaders }: any
               <span className="text-sm text-theme-muted mb-1 block">فقط این روزهای هفته (اختیاری — برای بازه)</span>
               <div className="flex flex-wrap gap-1.5">
                 {WEEK.map(w => { const on = weekdays.includes(w.d); return (
-                  <button key={w.d} type="button" onClick={() => setWeekdays(s => s.includes(w.d) ? s.filter(x => x !== w.d) : [...s, w.d])} className={`px-2.5 py-1 rounded-lg text-xs border ${on ? "bg-blue-600 text-white border-blue-600" : "bg-theme-primary text-theme-secondary border-theme"}`}>{w.name}</button>
+                  <button key={w.d} type="button" onClick={() => setWeekdays(s => s.includes(w.d) ? s.filter(x => x !== w.d) : [...s, w.d])} className={`px-2.5 py-1 rounded-lg text-xs border ${on ? "bg-brand-600 text-white border-brand-600" : "bg-theme-primary text-theme-secondary border-theme"}`}>{w.name}</button>
                 ); })}
               </div>
             </div>

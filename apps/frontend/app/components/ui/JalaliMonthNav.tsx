@@ -20,7 +20,7 @@ export default function JalaliMonthNav({ jYear, jMonth, onChange, min, max, arro
     <div className="flex items-center gap-1.5">
       {arrows && <button type="button" onClick={() => onChange(prev.y, prev.m)} disabled={out(prev.y, prev.m)} title="ماه قبل" className={navBtnCls}><ChevronRight className="w-4 h-4" /></button>}
       <button type="button" ref={btn} onClick={() => setOpen(o => !o)} className={triggerCls(open)}>
-        <CalendarDays className="w-4 h-4 text-blue-500" />
+        <CalendarDays className="w-4 h-4 text-brand-500" />
         <span className="text-theme-primary whitespace-nowrap"><span className="font-semibold">{J_MONTHS[jMonth - 1]}</span> <span className="text-theme-muted">{faN(jYear)}</span></span>
         <ChevronDown className={`w-3.5 h-3.5 text-theme-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>

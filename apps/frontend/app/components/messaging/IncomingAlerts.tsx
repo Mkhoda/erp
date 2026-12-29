@@ -81,7 +81,7 @@ export default function IncomingAlerts() {
           onKeyDown={(e) => { if (e.key === "Enter") { dismiss(a.id); router.push(a.url); } }}
           className="flex items-start gap-3 rounded-2xl border border-theme bg-theme-card p-3 shadow-xl cursor-pointer hover:bg-theme-hover"
         >
-          <div className="w-9 h-9 rounded-full bg-blue-500/15 text-blue-500 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-full bg-brand-500/15 text-brand-500 flex items-center justify-center shrink-0">
             <Bell className="w-4 h-4" />
           </div>
           <div className="flex-1 min-w-0">

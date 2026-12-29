@@ -138,7 +138,7 @@ const OpenCtx = React.createContext<(k: "day" | "person" | "ticket" | "asset", a
 function PersonLink({ r }: { r: any }) {
   const open = React.useContext(OpenCtx);
   if (!r.userId) return <>{r.name || "—"}</>;
-  return <button type="button" onClick={e => { e.stopPropagation(); open("person", { userId: r.userId }); }} className="text-blue-600 dark:text-blue-400 hover:underline text-right">{r.name}</button>;
+  return <button type="button" onClick={e => { e.stopPropagation(); open("person", { userId: r.userId }); }} className="text-brand-600 dark:text-brand-400 hover:underline text-right">{r.name}</button>;
 }
 
 function useGet(h: any) {
@@ -238,7 +238,7 @@ export default function AnalyticsDetails({ open, onClose, section, base, initial
                 <input key={x.k} type="number" dir="ltr" min={1} placeholder={x.label} value={f[x.k] || ""} onChange={e => setFilter(x.k, e.target.value)} className="input-theme text-sm !w-40 py-1.5" />
               ))}
               {Object.entries(f).some(([k, v]) => v && v !== (k === "departmentId" ? base.departmentId : k === "userId" ? base.userId : "") ) && <button onClick={() => { setF({ departmentId: base.departmentId || "", userId: base.userId || "" }); setSearch(""); setPage(1); }} className="text-xs text-red-600 hover:underline">حذف فیلترها</button>}
-              {loading && <Loader2 className="w-4 h-4 animate-spin text-blue-500" />}
+              {loading && <Loader2 className="w-4 h-4 animate-spin text-brand-500" />}
             </div>
           </div>
 
@@ -291,7 +291,7 @@ function useLoad(fn: () => Promise<any>) {
   React.useEffect(() => { let alive = true; fn().then(x => alive && setD(x)).catch(e => alive && setErr(e.message)); return () => { alive = false; }; /* eslint-disable-next-line */ }, []);
   return { d, err };
 }
-const Spin = ({ err }: { err: string }) => err ? <div className="text-sm text-red-600">{err}</div> : <div className="flex items-center justify-center h-40"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>;
+const Spin = ({ err }: { err: string }) => err ? <div className="text-sm text-red-600">{err}</div> : <div className="flex items-center justify-center h-40"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div>;
 const KV = ({ l, v }: { l: string; v: React.ReactNode }) => <div className="bg-theme-secondary/40 rounded-lg px-3 py-2"><div className="text-[11px] text-theme-muted">{l}</div><div className="text-sm font-semibold text-theme-primary">{v}</div></div>;
 const Sec = ({ t, children }: { t: string; children: React.ReactNode }) => <div><div className="text-sm font-semibold text-theme-primary mb-1.5">{t}</div>{children}</div>;
 
@@ -317,13 +317,13 @@ function PersonModal({ args, range, get, base, onClose }: { args: any; range: Da
               <KV l="کارکرد" v={MIN(d.attendance.workedMinutes)} /><KV l="اضافه‌کار" v={MIN(d.attendance.overtimeMinutes)} /><KV l="تاخیر" v={MIN(d.attendance.delayMinutes)} /><KV l="تعجیل" v={MIN(d.attendance.earlyLeaveMinutes)} /><KV l="کسری" v={MIN(d.attendance.deficitMinutes)} /><KV l="دورکاری" v={MIN(d.attendance.remoteMinutes)} />
             </div>
             <div className="flex flex-wrap gap-1.5 mt-2">{Object.entries(d.attendance.statuses).map(([k, n]) => <span key={k} className="text-[11px] px-2 py-0.5 rounded-full bg-theme-secondary text-theme-secondary">{STATUS_FA[k] || k}: {faNum(n as number)}</span>)}</div>
-            <button onClick={() => setSub("attendance")} className="mt-2 text-xs text-blue-600 hover:underline">مشاهده روز به روز ←</button></Sec>
+            <button onClick={() => setSub("attendance")} className="mt-2 text-xs text-brand-600 hover:underline">مشاهده روز به روز ←</button></Sec>
             <Sec t="عملکرد و گزارش کار"><div className="grid grid-cols-3 md:grid-cols-6 gap-2">
               <KV l="روز الزامی" v={faNum(d.workLog.required)} /><KV l="به‌موقع" v={faNum(d.workLog.submitted)} /><KV l="با تأخیر" v={faNum(d.workLog.late)} /><KV l="ثبت‌نشده" v={faNum(d.workLog.missing)} /><KV l="زمان ثبت‌شده" v={MIN(d.workLog.loggedMinutes)} /><KV l="کارکرد حضور" v={MIN(d.workLog.workedMinutes)} />
-            </div><button onClick={() => setSub("worklog")} className="mt-2 text-xs text-blue-600 hover:underline">مشاهده روز به روز ←</button></Sec>
+            </div><button onClick={() => setSub("worklog")} className="mt-2 text-xs text-brand-600 hover:underline">مشاهده روز به روز ←</button></Sec>
             <Sec t="تیکت‌ها"><div className="grid grid-cols-2 md:grid-cols-5 gap-2">
               <KV l="ثبت‌شده توسط او" v={faNum(d.tickets.created)} /><KV l="ارجاع‌شده به او" v={faNum(d.tickets.assigned)} /><KV l="باز در کارتابل" v={faNum(d.tickets.assignedOpen)} /><KV l="حل‌شده" v={faNum(d.tickets.resolved)} /><KV l="معوق" v={faNum(d.tickets.overdue)} />
-            </div><button onClick={() => setSub("tickets")} className="mt-2 text-xs text-blue-600 hover:underline">مشاهده تیکت‌های ارجاع‌شده ←</button></Sec>
+            </div><button onClick={() => setSub("tickets")} className="mt-2 text-xs text-brand-600 hover:underline">مشاهده تیکت‌های ارجاع‌شده ←</button></Sec>
             <Sec t={`اموال در اختیار (${faNum(d.assets.length)})`}>
               {d.assets.length === 0 ? <div className="text-xs text-theme-muted">دارایی‌ای در اختیار ندارد</div> : <div className="flex flex-wrap gap-1.5">{d.assets.map((a: any) => <button key={a.id} onClick={() => open("asset", { id: a.id })} className="text-xs px-2 py-1 rounded-lg border border-theme text-theme-primary hover:bg-theme-hover">{a.name} <bdi dir="ltr" className="text-theme-muted">{a.barcode}</bdi></button>)}</div>}
             </Sec>
@@ -372,7 +372,7 @@ function TicketModal({ args, get, onClose }: { args: any; get: any; onClose: () 
       {!d ? <Spin err={err} /> : (
         <div className="space-y-4 text-sm">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2"><KV l="وضعیت" v={TICKET_FA[d.status] || d.status} /><KV l="اولویت" v={PRIORITY_FA[d.priority] || d.priority} /><KV l="ثبت" v={faDateTime(d.createdAt)} /><KV l="مهلت" v={d.dueAt ? faDateTime(d.dueAt) : "—"} />
-            <KV l="پاسخ اول" v={d.firstResponseAt ? faDateTime(d.firstResponseAt) : "—"} /><KV l="حل‌شده" v={d.resolvedAt ? faDateTime(d.resolvedAt) : "—"} /><KV l="درخواست‌کننده" v={<button className="text-blue-600 hover:underline" onClick={() => open("person", { userId: d.requesterId })}>{d.requester}</button>} /><KV l="مسئول" v={d.assigneeId ? <button className="text-blue-600 hover:underline" onClick={() => open("person", { userId: d.assigneeId })}>{d.assignee}</button> : "بدون مسئول"} /></div>
+            <KV l="پاسخ اول" v={d.firstResponseAt ? faDateTime(d.firstResponseAt) : "—"} /><KV l="حل‌شده" v={d.resolvedAt ? faDateTime(d.resolvedAt) : "—"} /><KV l="درخواست‌کننده" v={<button className="text-brand-600 hover:underline" onClick={() => open("person", { userId: d.requesterId })}>{d.requester}</button>} /><KV l="مسئول" v={d.assigneeId ? <button className="text-brand-600 hover:underline" onClick={() => open("person", { userId: d.assigneeId })}>{d.assignee}</button> : "بدون مسئول"} /></div>
           {d.sla && <div className="text-xs text-theme-muted">SLA: پاسخ اول {d.sla.firstResponseBreached ? <b className="text-red-600">نقض‌شده</b> : "در مهلت"} · حل {d.sla.resolutionBreached ? <b className="text-red-600">نقض‌شده</b> : "در مهلت"} · انتظار برای کاربر {MIN(d.sla.waitingUserMinutes)} · انتظار برای دپارتمان {MIN(d.sla.waitingDeptMinutes)}</div>}
           {d.description != null && <Sec t="شرح"><div className="whitespace-pre-wrap text-theme-secondary bg-theme-secondary/30 rounded-lg px-3 py-2">{d.description}</div></Sec>}
           <Sec t="سابقه"><ol className="space-y-1.5 text-xs">{d.events.map((e: any) => <li key={e.id} className="flex gap-2"><span className="text-theme-muted whitespace-nowrap">{faDateTime(e.createdAt)}</span><span className="text-theme-primary">{EVENT_FA[e.type] || e.type}</span>{e.actor && <span className="text-theme-secondary">— {e.actor}</span>}{(e.from || e.to) && <span className="text-theme-muted">({TICKET_FA[e.from] || PRIORITY_FA[e.from] || e.from || "—"} ← {TICKET_FA[e.to] || PRIORITY_FA[e.to] || e.to || "—"})</span>}</li>)}</ol></Sec>
@@ -392,7 +392,7 @@ function AssetModal({ args, get, onClose }: { args: any; get: any; onClose: () =
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2"><KV l="بارکد" v={<bdi dir="ltr">{d.barcode}</bdi>} /><KV l="سریال" v={d.serialNumber || "—"} /><KV l="وضعیت" v={AVAIL_FA[d.availability] || d.availability} /><KV l="فیزیکی" v={COND_FA[d.condition] || d.condition} /><KV l="تعلق" v={d.owner || "—"} /><KV l="ارزش" v={money(d.cost)} /><KV l="خرید" v={d.purchaseDate ? faDate(String(d.purchaseDate).slice(0, 10)) : "—"} /><KV l="ثبت" v={faDate(String(d.createdAt).slice(0, 10))} /></div>
           {d.description && <p className="text-xs text-theme-secondary">{d.description}</p>}
           <Sec t={`تاریخچه‌ی واگذاری (${faNum(d.assignments.length)})`}>
-            {d.assignments.length === 0 ? <div className="text-xs text-theme-muted">واگذاری ثبت نشده</div> : <table className="w-full text-xs"><thead><tr className="text-theme-muted border-b border-theme"><th className="text-right py-1">به</th><th className="text-right">محل</th><th className="text-right">از</th><th className="text-right">تا</th><th className="text-right">توسط</th></tr></thead><tbody>{d.assignments.map((x: any) => <tr key={x.id} className="border-b border-theme/40"><td className="py-1.5">{x.userId ? <button className="text-blue-600 hover:underline" onClick={() => open("person", { userId: x.userId })}>{x.user}</button> : x.department || "—"}</td><td className="text-theme-muted">{x.place || "—"}</td><td className="whitespace-nowrap">{faDate(String(x.assignedAt).slice(0, 10))}</td><td className="whitespace-nowrap">{x.returnedAt ? faDate(String(x.returnedAt).slice(0, 10)) : <span className="text-green-600">فعال</span>}</td><td className="text-theme-muted">{x.by || "—"}</td></tr>)}</tbody></table>}
+            {d.assignments.length === 0 ? <div className="text-xs text-theme-muted">واگذاری ثبت نشده</div> : <table className="w-full text-xs"><thead><tr className="text-theme-muted border-b border-theme"><th className="text-right py-1">به</th><th className="text-right">محل</th><th className="text-right">از</th><th className="text-right">تا</th><th className="text-right">توسط</th></tr></thead><tbody>{d.assignments.map((x: any) => <tr key={x.id} className="border-b border-theme/40"><td className="py-1.5">{x.userId ? <button className="text-brand-600 hover:underline" onClick={() => open("person", { userId: x.userId })}>{x.user}</button> : x.department || "—"}</td><td className="text-theme-muted">{x.place || "—"}</td><td className="whitespace-nowrap">{faDate(String(x.assignedAt).slice(0, 10))}</td><td className="whitespace-nowrap">{x.returnedAt ? faDate(String(x.returnedAt).slice(0, 10)) : <span className="text-green-600">فعال</span>}</td><td className="text-theme-muted">{x.by || "—"}</td></tr>)}</tbody></table>}
           </Sec>
           {d.maintenances.length > 0 && <Sec t="تعمیر و نگهداری"><ul className="space-y-1 text-xs text-theme-secondary">{d.maintenances.map((m: any) => <li key={m.id}>{faDate(String(m.startDate).slice(0, 10))}{m.endDate ? ` تا ${faDate(String(m.endDate).slice(0, 10))}` : " (جاری)"} — {m.description}{m.cost ? ` — ${money(m.cost)}` : ""}</li>)}</ul></Sec>}
         </div>

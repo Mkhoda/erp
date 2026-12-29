@@ -138,19 +138,19 @@ export default function DepartmentsPage() {
     return (
       <div key={d.id} style={{ marginRight: depth ? 20 : 0 }} className={depth ? "border-r border-dashed border-theme pr-3" : ""}>
         <div {...dropProps(key, d)}
-          className={`rounded-xl border bg-theme-card mb-2 transition-colors ${over === key ? "border-blue-500 ring-2 ring-blue-500/30" : "border-theme"}`}>
+          className={`rounded-xl border bg-theme-card mb-2 transition-colors ${over === key ? "border-brand-500 ring-2 ring-brand-500/30" : "border-theme"}`}>
           <div className="flex items-center gap-2 px-3 py-2 border-b border-theme/60">
             <span draggable onDragStart={e => { setDrag({ kind: "dept", id: d.id }); e.dataTransfer.effectAllowed = "move"; }} onDragEnd={() => { setDrag(null); setOver(null); }}
               title="برای تغییر والد، دپارتمان را بکشید" className="cursor-grab text-theme-muted"><GripVertical className="w-4 h-4" /></span>
             <button onClick={() => setCollapsed(s => { const n = new Set(s); if (n.has(d.id)) n.delete(d.id); else n.add(d.id); return n; })} className="text-theme-muted">
               {isCollapsed ? <ChevronLeft className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
             </button>
-            <FolderTree className="w-4 h-4 text-blue-500" />
+            <FolderTree className="w-4 h-4 text-brand-500" />
             <span className="font-medium text-sm text-theme-primary flex-1">{d.name}</span>
             <span className="text-xs text-theme-muted">{d.members.length.toLocaleString("fa-IR")} نفر</span>
-            <button onClick={() => setAddTo(d.id)} title="افزودن عضو" className="p-1 rounded text-theme-muted hover:text-blue-600"><Plus className="w-3.5 h-3.5" /></button>
-            <button onClick={() => setEditing({ id: undefined, name: "", parentId: d.id })} title="زیرمجموعه جدید" className="p-1 rounded text-theme-muted hover:text-blue-600"><FolderTree className="w-3.5 h-3.5" /></button>
-            <button onClick={() => setEditing({ id: d.id, name: d.name, parentId: d.parentId || "" })} title="ویرایش" className="p-1 rounded text-theme-muted hover:text-blue-600"><Pencil className="w-3.5 h-3.5" /></button>
+            <button onClick={() => setAddTo(d.id)} title="افزودن عضو" className="p-1 rounded text-theme-muted hover:text-brand-600"><Plus className="w-3.5 h-3.5" /></button>
+            <button onClick={() => setEditing({ id: undefined, name: "", parentId: d.id })} title="زیرمجموعه جدید" className="p-1 rounded text-theme-muted hover:text-brand-600"><FolderTree className="w-3.5 h-3.5" /></button>
+            <button onClick={() => setEditing({ id: d.id, name: d.name, parentId: d.parentId || "" })} title="ویرایش" className="p-1 rounded text-theme-muted hover:text-brand-600"><Pencil className="w-3.5 h-3.5" /></button>
             <button onClick={() => removeDept(d)} title="حذف" className="p-1 rounded text-theme-muted hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>
           </div>
           {!isCollapsed && (
@@ -189,10 +189,10 @@ export default function DepartmentsPage() {
     <div className="space-y-4" dir="rtl">
       {ConfirmDlg}
       <PageHeader title="دپارتمان‌ها" subtitle={loading ? undefined : `${depts.length.toLocaleString("fa-IR")} دپارتمان · ${unassigned.length.toLocaleString("fa-IR")} نفر بدون دپارتمان`}
-        icon={FolderTree} iconColor="from-blue-500 to-blue-600"
+        icon={FolderTree} iconColor="from-brand-500 to-brand-600"
         actions={[{ label: "دپارتمان جدید", icon: Plus, onClick: () => setEditing({ name: "", parentId: "" }) }]} />
 
-      <div className="flex flex-wrap items-center gap-3 px-4 py-2.5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/20 text-xs text-blue-700 dark:text-blue-300">
+      <div className="flex flex-wrap items-center gap-3 px-4 py-2.5 rounded-xl border border-brand-200 dark:border-brand-800 bg-brand-50/50 dark:bg-brand-950/20 text-xs text-brand-700 dark:text-brand-300">
         <span>کاربر را روی دپارتمان دیگر بکشید تا <b>منتقل</b> شود؛ با نگه داشتن <b>Ctrl</b> هنگام رها کردن، به آن دپارتمان <b>اضافه</b> می‌شود (عضویت چندگانه).</span>
         <span>دپارتمان را با دستگیره بکشید تا زیرمجموعه‌ی دپارتمان دیگری شود؛ روی «سطح اول» رها کنید تا به بالا برگردد.</span>
         <span className="flex items-center gap-1"><Star className="w-3 h-3 text-amber-500 fill-amber-500" /> دپارتمان اصلی</span>
@@ -205,12 +205,12 @@ export default function DepartmentsPage() {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center h-48"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>
+        <div className="flex items-center justify-center h-48"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 items-start">
           <div className="lg:col-span-3">
             {drag?.kind === "dept" && (
-              <div {...dropProps("root", null)} className={`mb-2 rounded-xl border-2 border-dashed px-3 py-2 text-xs text-center ${over === "root" ? "border-blue-500 text-blue-600" : "border-theme text-theme-muted"}`}>
+              <div {...dropProps("root", null)} className={`mb-2 rounded-xl border-2 border-dashed px-3 py-2 text-xs text-center ${over === "root" ? "border-brand-500 text-brand-600" : "border-theme text-theme-muted"}`}>
                 رها کنید تا دپارتمان به سطح اول منتقل شود
               </div>
             )}
@@ -281,7 +281,7 @@ function AddMemberList({ people, onAdd }: { people: Person[]; onAdd: (userId: st
         {list.map(p => (
           <li key={p.id} className="flex items-center justify-between px-3 py-2 text-sm">
             <span className={p.disabled ? "text-theme-muted" : "text-theme-primary"}>{p.firstName} {p.lastName}{p.attendanceCardNo ? <span className="text-xs text-theme-muted mr-1" dir="ltr">#{p.attendanceCardNo}</span> : null}</span>
-            <button onClick={() => onAdd(p.id, role)} className="text-xs px-2 py-1 rounded-lg text-blue-600 hover:bg-blue-500/10 flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> افزودن</button>
+            <button onClick={() => onAdd(p.id, role)} className="text-xs px-2 py-1 rounded-lg text-brand-600 hover:bg-brand-500/10 flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> افزودن</button>
           </li>
         ))}
       </ul>

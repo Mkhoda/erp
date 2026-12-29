@@ -76,7 +76,7 @@ export default function PWAInstaller() {
   }
 
   return (
-    <div className="right-4 bottom-4 left-4 z-50 fixed flex justify-between items-center bg-blue-600 shadow-lg p-4 rounded-lg text-white">
+    <div className="right-4 bottom-4 left-4 z-50 fixed flex justify-between items-center bg-brand-600 shadow-lg p-4 rounded-lg text-white">
       <div className="flex-1">
         <h3 className="font-bold text-sm">نصب اپلیکیشن</h3>
         <p className="opacity-90 text-xs">{getSystemName()} را روی دستگاه خود نصب کنید</p>
@@ -90,7 +90,7 @@ export default function PWAInstaller() {
         </button>
         <button
           onClick={handleInstallClick}
-          className="bg-theme-card hover:bg-theme-hover px-3 py-1 rounded font-medium text-blue-600 text-xs"
+          className="bg-theme-card hover:bg-theme-hover px-3 py-1 rounded font-medium text-brand-600 text-xs"
         >
           نصب
         </button>

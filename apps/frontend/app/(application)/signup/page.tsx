@@ -1,9 +1,10 @@
 "use client";
+import BrandLogo from "../../components/BrandLogo";
 import React from 'react';
 import { normalizeTo98, isValidPhone } from '../../../lib/phone';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
-import { Eye, EyeOff, Phone, Lock, User, UserPlus, ArrowRight, Moon, Sun } from 'lucide-react';
+import { Eye, EyeOff, Phone, Lock, User, ArrowRight, Moon, Sun } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 const SIGNUP_ENABLED = process.env.NEXT_PUBLIC_SIGNUP_ENABLED === 'true';
@@ -188,8 +189,8 @@ export default function SignUpPage() {
   return (
     <div className="relative flex justify-center items-center bg-gradient-theme-light px-4 py-10 min-h-screen overflow-hidden" dir="rtl">
       {/* Background blobs */}
-      <div className="top-[-10%] left-[-5%] absolute bg-purple-500/10 dark:bg-purple-500/5 blur-3xl rounded-full w-96 h-96 pointer-events-none" />
-      <div className="bottom-[-10%] right-[-5%] absolute bg-blue-500/10 dark:bg-blue-500/5 blur-3xl rounded-full w-96 h-96 pointer-events-none" />
+      <div className="top-[-10%] left-[-5%] absolute bg-brand-300/20 dark:bg-brand-400/5 blur-3xl rounded-full w-96 h-96 pointer-events-none" />
+      <div className="bottom-[-10%] right-[-5%] absolute bg-brand-500/10 dark:bg-brand-500/5 blur-3xl rounded-full w-96 h-96 pointer-events-none" />
 
       {/* Theme toggle */}
       <button
@@ -206,9 +207,7 @@ export default function SignUpPage() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-6 text-center"
         >
-          <div className="inline-flex justify-center items-center bg-gradient-to-br from-purple-600 to-blue-600 shadow-lg shadow-purple-500/30 mb-4 rounded-2xl w-16 h-16">
-            <UserPlus className="w-7 h-7 text-white" />
-          </div>
+          <div className="flex justify-center mb-4"><BrandLogo variant="vertical" className="h-32" /></div>
           <h1 className="font-bold text-theme-primary text-2xl">
             {step === 'form' ? 'ثبت نام' : 'تایید شماره موبایل'}
           </h1>
@@ -219,8 +218,8 @@ export default function SignUpPage() {
 
         {/* Step indicator */}
         <div className="flex items-center gap-2 mb-5 px-1">
-          <div className={`flex-1 h-1 rounded-full transition-colors ${step === 'form' ? 'bg-blue-600' : 'bg-blue-600'}`} />
-          <div className={`flex-1 h-1 rounded-full transition-colors ${step === 'otp' ? 'bg-blue-600' : 'bg-theme-secondary'}`} />
+          <div className={`flex-1 h-1 rounded-full transition-colors ${step === 'form' ? 'bg-brand-600' : 'bg-brand-600'}`} />
+          <div className={`flex-1 h-1 rounded-full transition-colors ${step === 'otp' ? 'bg-brand-600' : 'bg-theme-secondary'}`} />
         </div>
 
         <AnimatePresence mode="wait">
@@ -357,7 +356,7 @@ export default function SignUpPage() {
               <div className="mt-5 text-center">
                 <p className="text-theme-muted text-sm">
                   قبلاً حساب دارید؟{' '}
-                  <Link href="/signin" className="font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 transition-colors">وارد شوید</Link>
+                  <Link href="/signin" className="font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400 transition-colors">وارد شوید</Link>
                 </p>
               </div>
             </motion.div>
@@ -400,7 +399,7 @@ export default function SignUpPage() {
                           const lastIdx = Math.min(pasted.length, 5);
                           otpRefs[lastIdx].current?.focus();
                         }}
-                        className="bg-theme-primary focus:bg-white dark:focus:bg-slate-700 border border-theme focus:border-blue-500 rounded-xl outline-none focus:ring-2 focus:ring-blue-200 dark:focus:ring-blue-900 w-11 h-12 font-semibold text-theme-primary text-lg text-center transition-all"
+                        className="bg-theme-primary focus:bg-white dark:focus:bg-slate-700 border border-theme focus:border-brand-500 rounded-xl outline-none focus:ring-2 focus:ring-brand-200 dark:focus:ring-brand-900 w-11 h-12 font-semibold text-theme-primary text-lg text-center transition-all"
                       />
                     ))}
                   </div>
@@ -419,7 +418,7 @@ export default function SignUpPage() {
                           catch (e: any) { setError(e.message); }
                         }}
                         disabled={loading}
-                        className="text-blue-600 hover:text-blue-700 dark:text-blue-400 text-sm underline"
+                        className="text-brand-600 hover:text-brand-700 dark:text-brand-400 text-sm underline"
                       >
                         ارسال مجدد کد
                       </button>

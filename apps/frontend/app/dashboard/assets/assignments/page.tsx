@@ -167,7 +167,7 @@ export default function AssignmentsPage() {
                 ) : filtered.map(r => (
                   <tr key={r.id}>
                     <td>
-                      <Link href={`/dashboard/assets/${r.assetId}`} className="font-medium text-theme-primary hover:text-blue-600 hover:underline">{r.asset?.name || r.assetId}</Link>
+                      <Link href={`/dashboard/assets/${r.assetId}`} className="font-medium text-theme-primary hover:text-brand-600 hover:underline">{r.asset?.name || r.assetId}</Link>
                       {r.asset?.barcode && <div className="font-mono text-theme-muted text-[11px]">{r.asset.barcode}</div>}
                     </td>
                     <td>

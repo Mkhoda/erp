@@ -85,7 +85,7 @@ function BaleTab() {
 
   return (
     <div className="space-y-6">
-      <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 text-sm text-blue-800 dark:text-blue-200">
+      <div className="p-4 rounded-xl bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800 text-sm text-brand-800 dark:text-brand-200">
         تنظیمات ارسال OTP از طریق <strong>Bale Safir</strong>.
         مقادیر را از <strong>پنل بیل → تنظیمات Safir</strong> دریافت کنید.
         تغییرات بلافاصله اعمال می‌شوند — نیازی به ری‌استارت سرور نیست.
@@ -219,7 +219,7 @@ function SecurityTab() {
           <input type="number" min={0} value={form[name]} onChange={e => setForm(f => ({ ...f, [name]: e.target.value }))} className="input-theme w-28 text-center" dir="ltr" />
           <span className="text-sm text-theme-muted">{unit}</span>
         </div>
-        {helpZero && Number(form[name]) === 0 && <p className="text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1"><Info className="w-3 h-3" />{helpZero}</p>}
+        {helpZero && Number(form[name]) === 0 && <p className="text-xs text-brand-600 dark:text-brand-400 flex items-center gap-1"><Info className="w-3 h-3" />{helpZero}</p>}
         <p className="text-xs text-theme-muted">{hint}</p>
       </div>
     );
@@ -230,11 +230,11 @@ function SecurityTab() {
   return (
     <div className="space-y-6">
       {settings && (
-        <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-xl p-4 flex items-start gap-3">
-          <Shield className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
-          <div className="text-sm text-blue-800 dark:text-blue-200">
+        <div className="bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800 rounded-xl p-4 flex items-start gap-3">
+          <Shield className="w-5 h-5 text-brand-500 shrink-0 mt-0.5" />
+          <div className="text-sm text-brand-800 dark:text-brand-200">
             <p className="font-medium">نسخه توکن سراسری: {faNum(settings.globalTokenVersion)}</p>
-            <p className="text-xs text-blue-600 dark:text-blue-300 mt-0.5">با هر ذخیره این عدد افزایش می‌یابد و توکن‌های قدیمی باطل می‌شوند.</p>
+            <p className="text-xs text-brand-600 dark:text-brand-300 mt-0.5">با هر ذخیره این عدد افزایش می‌یابد و توکن‌های قدیمی باطل می‌شوند.</p>
           </div>
         </div>
       )}
@@ -254,7 +254,7 @@ function SecurityTab() {
             ⚠️ ذخیره این تنظیمات نسخه توکن را افزایش می‌دهد و همه کاربران خارج می‌شوند.
           </div>
           <button onClick={save} disabled={saving}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm disabled:opacity-50">
+            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm disabled:opacity-50">
             {saving ? <><RefreshCw className="w-4 h-4 animate-spin" />در حال ذخیره...</> : <><Save className="w-4 h-4" />ذخیره تنظیمات</>}
           </button>
         </div>
@@ -303,7 +303,7 @@ function MessagingTab() {
           <input type="number" min={0} value={form[name]} onChange={e => setForm(f => ({ ...f, [name]: e.target.value }))} className="input-theme w-28 text-center" dir="ltr" />
           <span className="text-sm text-theme-muted">{unit}</span>
         </div>
-        {helpZero && Number(form[name]) === 0 && <p className="text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1"><Info className="w-3 h-3" />{helpZero}</p>}
+        {helpZero && Number(form[name]) === 0 && <p className="text-xs text-brand-600 dark:text-brand-400 flex items-center gap-1"><Info className="w-3 h-3" />{helpZero}</p>}
         <p className="text-xs text-theme-muted">{hint}</p>
       </div>
     );
@@ -333,7 +333,7 @@ function MessagingTab() {
         <h3 className="text-sm font-semibold text-theme-primary pb-2 border-b border-theme">نگهداری داده</h3>
         <Field label="نگهداری پیام‌ها" name="retentionDays" unit="روز" hint="پیام‌های قدیمی‌تر حذف می‌شوند" helpZero="بدون محدودیت" />
       </div>
-      <button onClick={save} disabled={saving} className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm disabled:opacity-50">
+      <button onClick={save} disabled={saving} className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm disabled:opacity-50">
         {saving ? <><RefreshCw className="w-4 h-4 animate-spin" />در حال ذخیره...</> : <><Save className="w-4 h-4" />ذخیره تنظیمات</>}
       </button>
     </div>
@@ -471,7 +471,7 @@ function UpdateRunPanel() {
           <p className="text-xs text-theme-muted mt-0.5">همان کاری که آپدیت خودکار انجام می‌دهد، همین حالا و با نمایش پیشرفت</p>
         </div>
         <button onClick={start} disabled={running || starting}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium disabled:opacity-50">
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium disabled:opacity-50">
           {running || starting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Rocket className="w-4 h-4" />}
           {running ? "در حال اجرا..." : "اجرای آپدیت الان"}
         </button>
@@ -490,14 +490,14 @@ function UpdateRunPanel() {
             <span className="font-mono text-theme-primary" dir="ltr">{st.percent}%</span>
           </div>
           <div className="h-2.5 rounded-full bg-theme-secondary overflow-hidden" role="progressbar" aria-valuenow={st.percent} aria-valuemin={0} aria-valuemax={100}>
-            <div className={`h-full transition-all duration-500 ${st.state === "failed" || st.state === "stale" ? "bg-red-500" : "bg-gradient-to-r from-blue-500 to-indigo-500"}`}
+            <div className={`h-full transition-all duration-500 ${st.state === "failed" || st.state === "stale" ? "bg-red-500" : "bg-gradient-to-r from-brand-500 to-brand-700"}`}
               style={{ width: `${st.percent}%` }} />
           </div>
 
           <ol className="space-y-1.5 text-sm">
             {st.steps.map((s: any, i: number) => (
               <li key={`${s.name}-${i}`} className="flex items-center gap-2">
-                {s.status === "running" && <Loader2 className="w-4 h-4 animate-spin text-blue-500" />}
+                {s.status === "running" && <Loader2 className="w-4 h-4 animate-spin text-brand-500" />}
                 {s.status === "ok" && <CheckCircle2 className="w-4 h-4 text-green-600" />}
                 {s.status === "fail" && <XCircle className="w-4 h-4 text-red-600" />}
                 <span className="text-theme-primary">{s.name}</span>
@@ -578,12 +578,12 @@ function VersionTab() {
           {commits.map(c => (
             <div key={c.hash} className="flex items-center gap-3 px-4 py-2 text-sm hover:bg-theme-hover">
               <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-theme-secondary text-theme-muted shrink-0" dir="ltr">{c.shortHash}</span>
-              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 shrink-0 hidden md:inline" dir="ltr">v{c.version}</span>
+              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-brand-50 dark:bg-brand-950/40 text-brand-600 dark:text-brand-300 shrink-0 hidden md:inline" dir="ltr">v{c.version}</span>
               <span className="flex-1 min-w-0 truncate text-theme-primary" title={c.message}>{c.message}</span>
               <span className="text-xs text-theme-muted shrink-0 hidden sm:inline">{c.author}</span>
               <span className="text-xs text-theme-muted shrink-0 w-24 text-left hidden sm:inline" dir="ltr">{faDate(c.date)}</span>
               <button onClick={() => setSelected(c)} title="جزئیات بیشتر"
-                className="shrink-0 p-1.5 rounded-lg text-theme-muted hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors">
+                className="shrink-0 p-1.5 rounded-lg text-theme-muted hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-950/30 transition-colors">
                 <Maximize2 className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -752,7 +752,7 @@ function GamesTab() {
         <p className="text-xs text-theme-muted">امتیاز نهایی = درست × امتیاز هر پاسخ − غلط × کسر − (ثانیه باقی‌مانده × امتیاز هر ثانیه). اگر زمان تمام شود امتیاز صفر است.</p>
       </div>
 
-      <button onClick={save} disabled={saving} className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm disabled:opacity-50">
+      <button onClick={save} disabled={saving} className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm disabled:opacity-50">
         {saving ? <><RefreshCw className="w-4 h-4 animate-spin" />در حال ذخیره...</> : <><Save className="w-4 h-4" />ذخیره تنظیمات</>}
       </button>
     </div>
@@ -791,7 +791,7 @@ export default function SettingsPage() {
           {tabs.map(t => (
             <button key={t.id} onClick={() => setTab(t.id)}
               className={`flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap -mb-px ${
-                tab === t.id ? "border-blue-500 text-blue-600 dark:text-blue-400" : "border-transparent text-theme-secondary hover:text-theme-primary"}`}>
+                tab === t.id ? "border-brand-500 text-brand-600 dark:text-brand-400" : "border-transparent text-theme-secondary hover:text-theme-primary"}`}>
               <t.icon className="w-4 h-4" />
               {t.label}
             </button>

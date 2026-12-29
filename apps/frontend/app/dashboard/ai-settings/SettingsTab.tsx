@@ -151,14 +151,14 @@ export default function SettingsTab() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="flex items-center gap-2 font-bold text-theme-primary text-xl">
-            <Cpu className="w-5 h-5 text-blue-600" />
+            <Cpu className="w-5 h-5 text-brand-600" />
             تنظیمات هوش مصنوعی
           </h1>
           <p className="mt-1 text-theme-muted text-sm">مدیریت مدل‌های هوش مصنوعی — هر مدل می‌تواند نام سفارشی داشته باشد</p>
         </div>
         <button
           onClick={openCreate}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-xl text-white text-sm transition-colors"
+          className="flex items-center gap-2 bg-brand-600 hover:bg-brand-700 px-4 py-2 rounded-xl text-white text-sm transition-colors"
         >
           <Plus className="w-4 h-4" />
           افزودن مدل
@@ -184,7 +184,7 @@ export default function SettingsTab() {
         <div className="py-16 border border-dashed border-theme rounded-2xl text-center text-theme-muted">
           <Cpu className="mx-auto mb-3 w-10 h-10 opacity-30" />
           <p className="text-sm">هیچ مدلی تنظیم نشده</p>
-          <button onClick={openCreate} className="mt-3 text-blue-500 hover:text-blue-600 text-sm underline">افزودن اولین مدل</button>
+          <button onClick={openCreate} className="mt-3 text-brand-500 hover:text-brand-600 text-sm underline">افزودن اولین مدل</button>
         </div>
       ) : (
         <div className="space-y-3">
@@ -234,7 +234,7 @@ export default function SettingsTab() {
                     <button
                       onClick={() => handleTest(p.id)}
                       disabled={isTesting}
-                      className="flex items-center gap-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 px-2.5 py-1.5 rounded-xl text-white text-xs transition-colors"
+                      className="flex items-center gap-1 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 px-2.5 py-1.5 rounded-xl text-white text-xs transition-colors"
                     >
                       {isTesting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Zap className="w-3 h-3" />}
                       تست
@@ -242,7 +242,7 @@ export default function SettingsTab() {
 
                     <button
                       onClick={() => openEdit(p)}
-                      className="flex items-center gap-1 bg-theme-hover hover:bg-blue-50 dark:hover:bg-blue-950/30 px-2.5 py-1.5 rounded-xl text-theme-secondary hover:text-blue-600 text-xs transition-colors"
+                      className="flex items-center gap-1 bg-theme-hover hover:bg-brand-50 dark:hover:bg-brand-950/30 px-2.5 py-1.5 rounded-xl text-theme-secondary hover:text-brand-600 text-xs transition-colors"
                     >
                       <RefreshCw className="w-3 h-3" />
                       ویرایش
@@ -256,7 +256,7 @@ export default function SettingsTab() {
                     </button>
 
                     {info?.docUrl && (
-                      <a href={info.docUrl} target="_blank" rel="noopener noreferrer" className="p-1.5 rounded-xl text-theme-muted hover:text-blue-500 transition-colors">
+                      <a href={info.docUrl} target="_blank" rel="noopener noreferrer" className="p-1.5 rounded-xl text-theme-muted hover:text-brand-500 transition-colors">
                         <ExternalLink className="w-3.5 h-3.5" />
                       </a>
                     )}
@@ -307,7 +307,7 @@ export default function SettingsTab() {
           <button
             onClick={handleSave}
             disabled={saving || (modal?.mode === "create" && !form.apiKey && !PROVIDER_INFO[form.type]?.noApiKey)}
-            className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 px-4 py-2 rounded-xl text-white text-sm transition-colors"
+            className="flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 px-4 py-2 rounded-xl text-white text-sm transition-colors"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             ذخیره
@@ -355,7 +355,7 @@ export default function SettingsTab() {
           </div>
           <div className="flex flex-col gap-2 pt-1">
             <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={form.isActive} onChange={e => setForm(f => ({ ...f, isActive: e.target.checked }))} className="rounded accent-blue-600 w-4 h-4" />
+              <input type="checkbox" checked={form.isActive} onChange={e => setForm(f => ({ ...f, isActive: e.target.checked }))} className="rounded accent-brand-600 w-4 h-4" />
               <span className="text-sm text-theme-secondary">فعال — کاربران می‌توانند از این مدل استفاده کنند</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">

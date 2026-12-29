@@ -57,7 +57,7 @@ export default function LeavesPage() {
   return (
     <div dir="rtl" className="p-4 md:p-6 space-y-4 text-theme-primary">
       <div className="flex flex-wrap items-center gap-3 justify-between">
-        <h1 className="flex items-center gap-2 text-lg font-bold"><CalendarRange className="w-5 h-5 text-blue-500" /> مرخصی‌های کاربران</h1>
+        <h1 className="flex items-center gap-2 text-lg font-bold"><CalendarRange className="w-5 h-5 text-brand-500" /> مرخصی‌های کاربران</h1>
         <div className="flex flex-wrap items-center gap-2">
           <div className="w-72"><SearchSelect options={personOptions} value={userId} onChange={setUserId} displayKey="fullName" searchKey="fullName" placeholder="انتخاب کاربر" /></div>
           <select value={jYear} onChange={(e) => setJYear(+e.target.value)} className="input-theme text-sm">
@@ -117,7 +117,7 @@ export default function LeavesPage() {
                       <tr key={d.date} className="align-top">
                         <td className="px-3 py-2 whitespace-nowrap">{jStr(d.jalali)}</td>
                         <td className="px-3 py-2 whitespace-nowrap">
-                          <span className={`text-xs px-1.5 py-0.5 rounded ${d.kind === "SICK" ? "bg-rose-500/10 text-rose-600" : "bg-blue-500/10 text-blue-600"}`}>
+                          <span className={`text-xs px-1.5 py-0.5 rounded ${d.kind === "SICK" ? "bg-rose-500/10 text-rose-600" : "bg-brand-500/10 text-brand-600"}`}>
                             {d.kind === "SICK" ? "استعلاجی" : "مرخصی"} {d.fullDay ? "روزانه" : "ساعتی"}
                           </span>
                         </td>

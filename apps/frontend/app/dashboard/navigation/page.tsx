@@ -138,7 +138,7 @@ export default function NavigationPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-bold text-theme-primary">
-            <Compass className="w-5 h-5 text-blue-600" />
+            <Compass className="w-5 h-5 text-brand-600" />
             مدیریت ناوبری
           </h1>
           <p className="mt-0.5 text-sm text-theme-muted">برچسب و آیکون گزینه‌های منوی کناری را تغییر دهید. فقط مدیر ارشد به این صفحه دسترسی دارد.</p>
@@ -150,7 +150,7 @@ export default function NavigationPage() {
           </button>
           <button onClick={autoSuggest} disabled={loading}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-theme text-theme-secondary text-sm hover:bg-theme-hover">
-            <Sparkles className="w-3.5 h-3.5 text-blue-500" /> پیشنهاد خودکار آیکون
+            <Sparkles className="w-3.5 h-3.5 text-brand-500" /> پیشنهاد خودکار آیکون
           </button>
           <button onClick={resetAll} disabled={loading || (customCount === 0 && !dirty)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-theme text-theme-secondary text-sm hover:bg-theme-hover disabled:opacity-40">
@@ -163,7 +163,7 @@ export default function NavigationPage() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/20 px-4 py-3 text-sm text-blue-700 dark:text-blue-300 leading-7">
+      <div className="rounded-xl border border-brand-200 dark:border-brand-800 bg-brand-50/50 dark:bg-brand-950/20 px-4 py-3 text-sm text-brand-700 dark:text-brand-300 leading-7">
         این صفحه فقط ظاهر منو را تغییر می‌دهد. اینکه هر کاربر کدام صفحه را ببیند همچنان در <strong>دسترسی صفحات</strong> تعیین می‌شود.
         ترتیب و ساختار گروه‌ها ثابت است. گزینه‌های سفارشی‌شده: {customCount.toLocaleString("fa-IR")}
         {dirty && <span className="ms-2 font-medium text-amber-600 dark:text-amber-400">• تغییرات ذخیره‌نشده دارید</span>}
@@ -193,7 +193,7 @@ export default function NavigationPage() {
                 <div className={`flex items-center gap-3 px-4 py-2.5 border-b border-theme ${r.depth === 1 ? "ps-10" : ""} ${custom ? "bg-amber-50/40 dark:bg-amber-950/10" : ""}`}>
                   <button type="button" onClick={() => { setOpenId(open ? null : r.id); setIconQuery(""); }}
                     title="تغییر آیکون"
-                    className="w-9 h-9 shrink-0 rounded-lg border border-theme bg-theme-secondary flex items-center justify-center text-blue-600 dark:text-blue-400 hover:border-blue-500/50">
+                    className="w-9 h-9 shrink-0 rounded-lg border border-theme bg-theme-secondary flex items-center justify-center text-brand-600 dark:text-brand-400 hover:border-brand-500/50">
                     {Icon && <Icon className="w-4 h-4" />}
                   </button>
                   <div className="flex-1 min-w-0">
@@ -221,7 +221,7 @@ export default function NavigationPage() {
                           const S = ICON_CHOICES[n];
                           return (
                             <button key={n} type="button" onClick={() => patch(r.id, { icon: n })}
-                              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-blue-500/30 bg-blue-500/10 text-xs text-blue-700 dark:text-blue-300 hover:bg-blue-500/20">
+                              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-brand-500/30 bg-brand-500/10 text-xs text-brand-700 dark:text-brand-300 hover:bg-brand-500/20">
                               <S className="w-3.5 h-3.5" /> {n}
                             </button>
                           );
@@ -247,7 +247,7 @@ export default function NavigationPage() {
                         const selected = iconName === n;
                         return (
                           <button key={n} type="button" title={n} onClick={() => patch(r.id, { icon: n })}
-                            className={`h-10 rounded-lg border flex items-center justify-center transition-colors ${selected ? "border-blue-500 bg-blue-500/15 text-blue-600 dark:text-blue-300" : "border-theme text-theme-secondary hover:bg-theme-hover"}`}>
+                            className={`h-10 rounded-lg border flex items-center justify-center transition-colors ${selected ? "border-brand-500 bg-brand-500/15 text-brand-600 dark:text-brand-300" : "border-theme text-theme-secondary hover:bg-theme-hover"}`}>
                             <C className="w-4 h-4" />
                           </button>
                         );

@@ -144,15 +144,15 @@ export default function RolesPage(){
                   {role.id === 'EXPERT' && (
                     <>
                       <div className="flex items-center gap-2 text-theme-secondary text-sm">
-                        <div className="bg-blue-500 rounded-full w-1.5 h-1.5"></div>
+                        <div className="bg-brand-500 rounded-full w-1.5 h-1.5"></div>
                         ویرایش اطلاعات مالی دارایی‌ها
                       </div>
                       <div className="flex items-center gap-2 text-theme-secondary text-sm">
-                        <div className="bg-blue-500 rounded-full w-1.5 h-1.5"></div>
+                        <div className="bg-brand-500 rounded-full w-1.5 h-1.5"></div>
                         دسترسی به بخش حسابداری
                       </div>
                       <div className="flex items-center gap-2 text-theme-secondary text-sm">
-                        <div className="bg-blue-500 rounded-full w-1.5 h-1.5"></div>
+                        <div className="bg-brand-500 rounded-full w-1.5 h-1.5"></div>
                         تهیه گزارش‌های مالی
                       </div>
                     </>
@@ -182,14 +182,14 @@ export default function RolesPage(){
       </div>
 
       {/* Help Section */}
-      <div className="bg-blue-50/70 dark:bg-blue-950/70 backdrop-blur-sm p-6 border border-blue-200 dark:border-blue-800 rounded-xl">
-        <h3 className="mb-2 font-semibold text-blue-900 dark:text-blue-100">راهنمای تخصیص نقش</h3>
-        <p className="mb-4 text-blue-800 dark:text-blue-200 text-sm">
+      <div className="bg-brand-50/70 dark:bg-brand-950/70 backdrop-blur-sm p-6 border border-brand-200 dark:border-brand-800 rounded-xl">
+        <h3 className="mb-2 font-semibold text-brand-900 dark:text-brand-100">راهنمای تخصیص نقش</h3>
+        <p className="mb-4 text-brand-800 dark:text-brand-200 text-sm">
           برای تخصیص نقش جدید به کاربران یا تغییر نقش موجود، به بخش «مدیریت کاربران» مراجعه کرده و گزینه ویرایش کاربر مورد نظر را انتخاب کنید.
         </p>
         <a 
           href="/dashboard/users" 
-          className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-white text-sm transition-colors"
+          className="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 px-4 py-2 rounded-lg text-white text-sm transition-colors"
         >
           <User className="w-4 h-4" />
           رفتن به مدیریت کاربران

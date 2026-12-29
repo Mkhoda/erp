@@ -29,7 +29,7 @@ type User = {
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
 
 const ROLE_LABELS: Record<string, string> = { ADMIN: "مدیر ارشد", MANAGER: "مدیر", EXPERT: "کارشناس", USER: "کاربر", MANAGEMENT: "مدیریت" };
-const AVATAR_COLORS = ["from-blue-500 to-blue-600","from-purple-500 to-purple-600","from-green-500 to-green-600","from-amber-500 to-amber-600","from-pink-500 to-pink-600","from-teal-500 to-teal-600"];
+const AVATAR_COLORS = ["from-brand-500 to-brand-600","from-purple-500 to-purple-600","from-green-500 to-green-600","from-amber-500 to-amber-600","from-pink-500 to-pink-600","from-teal-500 to-teal-600"];
 const avatarColor = (u: User) => AVATAR_COLORS[(u.firstName?.charCodeAt(0) || 0) % AVATAR_COLORS.length];
 
 function RoleBadge({ role }: { role: string }) {
@@ -290,7 +290,7 @@ export default function UsersPage() {
       {/* Stats row */}
       {!loading && (
         <div className="gap-3 grid grid-cols-2 lg:grid-cols-4">
-          <StatCard label="کل کاربران" value={users.length} color="from-blue-500 to-blue-600" />
+          <StatCard label="کل کاربران" value={users.length} color="from-brand-500 to-brand-600" />
           <StatCard label="کاربران فعال" value={active} sub={disabled > 0 ? `${disabled} غیرفعال` : undefined} color="from-emerald-500 to-emerald-600" />
           <StatCard label="مدیران و سرپرستان" value={admins} color="from-purple-500 to-purple-600" />
           <StatCard label="کارت حضور ثبت‌شده" value={withCard} sub={`${users.length - withCard} بدون کارت`} color="from-amber-500 to-amber-600" />
@@ -317,15 +317,15 @@ export default function UsersPage() {
           <option value="noDept">بدون دپارتمان</option>
         </select>
         <label className="flex items-center gap-1.5 text-theme-secondary text-sm whitespace-nowrap cursor-pointer">
-          <input type="checkbox" checked={showDisabled} onChange={e => setShowDisabled(e.target.checked)} className="rounded accent-blue-600" />
+          <input type="checkbox" checked={showDisabled} onChange={e => setShowDisabled(e.target.checked)} className="rounded accent-brand-600" />
           نمایش غیرفعال {disabled > 0 && <span className="text-[10px] badge badge-warning">{disabled}</span>}
         </label>
       </SearchBar>
 
       {/* Bulk actions */}
       {selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 rounded-xl border border-blue-300 dark:border-blue-800 bg-blue-50/60 dark:bg-blue-950/30 text-sm">
-          <span className="font-medium text-blue-700 dark:text-blue-300">{selected.size.toLocaleString("fa-IR")} کاربر انتخاب شده</span>
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 rounded-xl border border-brand-300 dark:border-brand-800 bg-brand-50/60 dark:bg-brand-950/30 text-sm">
+          <span className="font-medium text-brand-700 dark:text-brand-300">{selected.size.toLocaleString("fa-IR")} کاربر انتخاب شده</span>
           <select value={bulk.action} onChange={e => setBulk(b => ({ ...b, action: e.target.value }))} className="text-sm select-theme w-auto">
             <option value="">انتخاب عملیات…</option>
             {Object.entries(BULK_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -342,7 +342,7 @@ export default function UsersPage() {
             </select>
           )}
           <button onClick={runBulk} disabled={!bulk.action || bulkBusy}
-            className={`px-3 py-1.5 rounded-lg text-white text-xs disabled:opacity-50 ${bulk.action === "purgeCards" ? "bg-red-600 hover:bg-red-700" : "bg-blue-600 hover:bg-blue-700"}`}>
+            className={`px-3 py-1.5 rounded-lg text-white text-xs disabled:opacity-50 ${bulk.action === "purgeCards" ? "bg-red-600 hover:bg-red-700" : "bg-brand-600 hover:bg-brand-700"}`}>
             {bulkBusy ? "در حال انجام…" : "اجرا"}
           </button>
           <button onClick={() => setSelected(new Set())} className="text-xs text-theme-muted hover:text-theme-primary mr-auto">لغو انتخاب</button>
@@ -373,7 +373,7 @@ export default function UsersPage() {
                   {filtered.length === 0 ? (
                     <EmptyStateRow icon={UsersIcon} title="کاربری یافت نشد" description={query ? "عبارت جستجو را تغییر دهید" : undefined} actionLabel={!query ? "افزودن کاربر" : undefined} onAction={!query ? onAdd : undefined} colSpan={8} />
                   ) : paged.map(u => (
-                    <tr key={u.id} className={`${u.disabled ? "opacity-55" : ""} ${selected.has(u.id) ? "bg-blue-50/60 dark:bg-blue-950/20" : ""}`}>
+                    <tr key={u.id} className={`${u.disabled ? "opacity-55" : ""} ${selected.has(u.id) ? "bg-brand-50/60 dark:bg-brand-950/20" : ""}`}>
                       <td><input type="checkbox" checked={selected.has(u.id)} onChange={() => toggleSel(u.id)} /></td>
                       {/* Name + email */}
                       <td>
@@ -436,7 +436,7 @@ export default function UsersPage() {
                             {u.disabled ? <CheckCircle className="w-3 h-3" /> : <Ban className="w-3 h-3" />}
                           </button>
                           {me?.role === "ADMIN" && u.role !== "ADMIN" && !u.disabled && u.id !== me.id && (
-                            <button onClick={() => impersonate(u)} title="ورود به‌جای این کاربر" className="text-xs py-1 px-2.5 rounded-lg border border-theme text-theme-secondary hover:text-blue-600 hover:border-blue-400">
+                            <button onClick={() => impersonate(u)} title="ورود به‌جای این کاربر" className="text-xs py-1 px-2.5 rounded-lg border border-theme text-theme-secondary hover:text-brand-600 hover:border-brand-400">
                               <LogIn className="w-3 h-3" />
                             </button>
                           )}
@@ -648,7 +648,7 @@ export default function UsersPage() {
           ) : (
             <div>
               {!showPwdField ? (
-                <button type="button" onClick={() => setShowPwdField(true)} className="flex items-center gap-2 text-blue-600 dark:text-blue-400 text-sm hover:underline">
+                <button type="button" onClick={() => setShowPwdField(true)} className="flex items-center gap-2 text-brand-600 dark:text-brand-400 text-sm hover:underline">
                   <KeyRound className="w-4 h-4" />تغییر رمز عبور
                 </button>
               ) : (
@@ -692,7 +692,7 @@ export default function UsersPage() {
                         const idx = arr.indexOf(d.id);
                         if (idx >= 0) arr.splice(idx, 1); else arr.push(d.id);
                         return { ...s, departmentIds: arr };
-                      })} className="rounded text-blue-600" />
+                      })} className="rounded text-brand-600" />
                     <span className="text-theme-secondary">{d.name}</span>
                   </label>
                 ))}
@@ -703,7 +703,7 @@ export default function UsersPage() {
           {/* Attendance rule */}
           <div className="pt-4 border-theme border-t">
             <div className="flex items-center gap-2 mb-3">
-              <Clock className="w-4 h-4 text-blue-500" />
+              <Clock className="w-4 h-4 text-brand-500" />
               <span className="font-medium text-theme-primary text-sm">تنظیمات حضور و غیاب</span>
             </div>
             <div className="gap-3 grid grid-cols-1 sm:grid-cols-2">

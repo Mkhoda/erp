@@ -239,7 +239,7 @@ export default function GuardShiftsPage() {
     } finally { setOvSaving(false); }
   }
 
-  if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>;
+  if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div>;
 
   const len = jMonthLen(vy, vm);
   const firstGreg = jalaliToGregorian(vy, vm, 1);
@@ -250,13 +250,13 @@ export default function GuardShiftsPage() {
   return (
     <div className="max-w-5xl mx-auto p-4 space-y-4" dir="rtl">
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-blue-500 flex items-center justify-center"><ShieldCheck className="w-5 h-5 text-white" /></div>
+        <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center"><ShieldCheck className="w-5 h-5 text-white" /></div>
         <div><h1 className="text-xl font-bold text-theme-primary">شیفت‌های نگهبانی</h1><p className="text-sm text-theme-muted">شیفت‌های ۲۴ ساعته با استراحت متغیر (۲۴/۲۴ یا ۲۴/۴۸) — تقویم حضور مستقیم از دستگاه ساعت‌زنی و تحویل بین نگهبان‌ها به‌صورت خودکار تشخیص داده می‌شود</p></div>
       </div>
 
       <div className="flex items-center gap-1 bg-theme-card border border-theme rounded-xl p-1 w-fit">
         {([["templates", "قالب‌های شیفت", LayoutGrid], ["assignments", "انتساب نگهبان‌ها", UsersIcon], ["calendar", "تقویم حضور", CalendarRange]] as const).map(([k, lbl, Ic]) => (
-          <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm transition-colors ${tab === k ? "bg-blue-600 text-white" : "text-theme-muted hover:bg-theme-hover"}`}>
+          <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm transition-colors ${tab === k ? "bg-brand-600 text-white" : "text-theme-muted hover:bg-theme-hover"}`}>
             <Ic className="w-4 h-4" /> {lbl}
           </button>
         ))}
@@ -267,7 +267,7 @@ export default function GuardShiftsPage() {
         <div className="bg-theme-card border border-theme rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold text-theme-primary text-sm">قالب‌های شیفت</h2>
-            <button onClick={openNewTemplate} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-xs"><Plus className="w-3.5 h-3.5" /> قالب جدید</button>
+            <button onClick={openNewTemplate} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs"><Plus className="w-3.5 h-3.5" /> قالب جدید</button>
           </div>
           {shifts.length === 0 ? <p className="text-theme-muted text-sm">هنوز قالب شیفتی تعریف نشده</p> : (
             <div className="space-y-2">
@@ -318,7 +318,7 @@ export default function GuardShiftsPage() {
                 <JalaliDateSelect {...assignForm.end} onChange={(jy, jm, jd) => setAssignForm((s: any) => ({ ...s, end: { jy, jm, jd } }))} />
               </div>
             </div>
-            <button onClick={createAssignment} disabled={assignSaving} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-sm disabled:opacity-50">
+            <button onClick={createAssignment} disabled={assignSaving} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm disabled:opacity-50">
               {assignSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />} ثبت انتساب
             </button>
           </div>
@@ -359,7 +359,7 @@ export default function GuardShiftsPage() {
               <div className="flex items-center justify-center mb-3">
                 <JalaliMonthNav jYear={vy} jMonth={vm} onChange={(y, m) => { setVy(y); setVm(m); }} />
               </div>
-              {calLoading ? <div className="flex items-center justify-center h-40"><Loader2 className="w-5 h-5 animate-spin text-blue-500" /></div> : (
+              {calLoading ? <div className="flex items-center justify-center h-40"><Loader2 className="w-5 h-5 animate-spin text-brand-500" /></div> : (
                 <>
                   <div className="grid grid-cols-7 mb-1">{WEEK.map(w => <div key={w.d} className="text-center text-[11px] font-medium text-theme-muted py-1">{w.name.slice(0, 1)}</div>)}</div>
                   <div className="grid grid-cols-7 gap-1">
@@ -372,7 +372,7 @@ export default function GuardShiftsPage() {
                       const cls = (status && STATUS_CLS[status]) || "bg-theme-primary border-theme";
                       return (
                         <button key={i} onClick={() => openDay(day)}
-                          className={`relative text-center rounded-lg border p-1.5 min-h-[54px] flex flex-col items-center justify-center gap-0.5 hover:ring-1 hover:ring-blue-400 transition-all ${cls} ${isToday ? "ring-2 ring-blue-500" : ""}`}>
+                          className={`relative text-center rounded-lg border p-1.5 min-h-[54px] flex flex-col items-center justify-center gap-0.5 hover:ring-1 hover:ring-brand-400 transition-all ${cls} ${isToday ? "ring-2 ring-brand-500" : ""}`}>
                           <span className="text-xs font-bold text-theme-primary">{faNum(day)}</span>
                           {status && <span className="text-[9px] leading-tight">{STATUS_FA[status] || status}</span>}
                           {row?.workedMinutes > 0 && <span className="text-[9px] opacity-80" dir="ltr">{fmtHM(row.workedMinutes)}</span>}

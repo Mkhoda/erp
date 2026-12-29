@@ -27,7 +27,7 @@ export default function GlobalError({
               style={{ 
                 marginTop: '1.5rem', 
                 padding: '0.75rem 1.5rem', 
-                backgroundColor: '#2563eb', 
+                backgroundColor: '#457f10', 
                 color: 'white', 
                 borderRadius: '0.5rem', 
                 border: 'none', 

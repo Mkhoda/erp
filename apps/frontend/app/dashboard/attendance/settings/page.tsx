@@ -38,7 +38,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     </label>
   );
 }
-const inputCls = "w-full bg-theme-primary border border-theme rounded-lg px-3 py-2 text-theme-primary text-sm focus:outline-none focus:border-blue-500";
+const inputCls = "w-full bg-theme-primary border border-theme rounded-lg px-3 py-2 text-theme-primary text-sm focus:outline-none focus:border-brand-500";
 
 export default function AttendanceSettingsPage() {
   React.useEffect(() => { document.title = pageTitle("تنظیمات حضور و غیاب"); }, []);
@@ -101,13 +101,13 @@ export default function AttendanceSettingsPage() {
     } finally { setSaving(false); setTimeout(() => setMsg(null), 4000); }
   }
 
-  if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>;
+  if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div>;
 
   return (
     <div className="max-w-4xl mx-auto p-4 space-y-5" dir="rtl">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-500 flex items-center justify-center"><Server className="w-5 h-5 text-white" /></div>
+          <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center"><Server className="w-5 h-5 text-white" /></div>
           <div>
             <h1 className="text-xl font-bold text-theme-primary">تنظیمات حضور و غیاب</h1>
             <p className="text-sm text-theme-muted">اتصال به پایگاه‌داده دستگاه حضور و غیاب</p>
@@ -216,7 +216,7 @@ export default function AttendanceSettingsPage() {
 
       <div className="flex items-center justify-end gap-3 pt-2">
         {msg && <span className="text-sm text-theme-muted">{msg}</span>}
-        <button onClick={save} disabled={saving} className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium disabled:opacity-50">
+        <button onClick={save} disabled={saving} className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium disabled:opacity-50">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} ذخیره تنظیمات
         </button>
       </div>
@@ -227,7 +227,7 @@ export default function AttendanceSettingsPage() {
 function Section({ title, icon: Icon, children }: { title: string; icon: any; children: React.ReactNode }) {
   return (
     <div className="bg-theme-card border border-theme rounded-xl p-5">
-      <div className="flex items-center gap-2 mb-4"><Icon className="w-4 h-4 text-blue-500" /><h2 className="font-semibold text-theme-primary">{title}</h2></div>
+      <div className="flex items-center gap-2 mb-4"><Icon className="w-4 h-4 text-brand-500" /><h2 className="font-semibold text-theme-primary">{title}</h2></div>
       {children}
     </div>
   );

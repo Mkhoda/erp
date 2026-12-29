@@ -135,9 +135,9 @@ export function CalendarPanel({ selected, onPick, depth = "day", min, max, today
 
   const cell = (active: boolean, disabled: boolean, isToday: boolean, extra = "") =>
     `rounded-lg text-sm transition-colors ${
-      active ? "bg-blue-600 text-white font-semibold"
+      active ? "bg-brand-600 text-white font-semibold"
       : disabled ? "text-theme-muted opacity-30 cursor-not-allowed"
-      : isToday ? "ring-1 ring-blue-500 text-blue-600 dark:text-blue-400 font-semibold hover:bg-theme-hover"
+      : isToday ? "ring-1 ring-brand-500 text-brand-600 dark:text-brand-400 font-semibold hover:bg-theme-hover"
       : `${extra || "text-theme-primary"} hover:bg-theme-hover`
     }`;
 
@@ -175,7 +175,7 @@ export function CalendarPanel({ selected, onPick, depth = "day", min, max, today
         {Array.from({ length: 12 }, (_, i) => decade + i).map(y => {
           const dis = outYear(y);
           return <button type="button" key={y} disabled={dis} onClick={() => { setVy(y); setLevel("month"); }}
-            className={`h-10 ${cell(selected.jy === y && !selected.jm && whole, dis, tj.jy === y, selected.jy === y ? "text-blue-600 dark:text-blue-400 font-semibold" : "")}`}>{faN(y)}</button>;
+            className={`h-10 ${cell(selected.jy === y && !selected.jm && whole, dis, tj.jy === y, selected.jy === y ? "text-brand-600 dark:text-brand-400 font-semibold" : "")}`}>{faN(y)}</button>;
         })}
       </div>
     );
@@ -200,7 +200,7 @@ export function CalendarPanel({ selected, onPick, depth = "day", min, max, today
       {body}
       {(wholeBtn || todayBtn || footer) && (
         <div className="mt-2 pt-2 border-t border-theme flex items-center justify-between gap-2 text-xs">
-          {todayBtn ? <button type="button" onClick={todayBtn.pick} className="font-medium text-blue-600 dark:text-blue-400 hover:underline">{todayBtn.label}</button> : <span />}
+          {todayBtn ? <button type="button" onClick={todayBtn.pick} className="font-medium text-brand-600 dark:text-brand-400 hover:underline">{todayBtn.label}</button> : <span />}
           {footer}
           {wholeBtn && <button type="button" onClick={wholeBtn.pick} disabled={wholeBtn.dis} className="px-2 py-1 rounded-lg font-medium text-theme-secondary bg-theme-secondary hover:bg-theme-hover disabled:opacity-40">{wholeBtn.label}</button>}
         </div>
@@ -211,5 +211,5 @@ export function CalendarPanel({ selected, onPick, depth = "day", min, max, today
 
 /** Shared look for the trigger buttons. */
 export const triggerCls = (open: boolean, extra = "") =>
-  `h-9 flex items-center gap-2 px-3 rounded-xl border bg-theme-card text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${open ? "border-blue-500 ring-2 ring-blue-500/20" : "border-theme hover:bg-theme-hover"} ${extra}`;
+  `h-9 flex items-center gap-2 px-3 rounded-xl border bg-theme-card text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${open ? "border-brand-500 ring-2 ring-brand-500/20" : "border-theme hover:bg-theme-hover"} ${extra}`;
 export const navBtnCls = "w-9 h-9 shrink-0 flex items-center justify-center rounded-xl border border-theme bg-theme-card text-theme-primary hover:bg-theme-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors";

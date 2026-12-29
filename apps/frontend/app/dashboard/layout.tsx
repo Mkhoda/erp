@@ -14,6 +14,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import TwoLayerSidebar from "../components/TwoLayerSidebar";
 import PushPrompt from "../components/PushPrompt";
+import BrandLogo from "../components/BrandLogo";
 import IncomingAlerts from "../components/messaging/IncomingAlerts";
 import { kickToLogin } from "../../lib/session";
 import CommandPalette from "../components/CommandPalette";
@@ -279,12 +280,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   if (!authReady) {
     return (
       <div className="flex flex-col items-center justify-center min-h-dvh bg-theme-base gap-6" dir="rtl">
-        <div className="flex justify-center items-center bg-ai-gradient shadow-lg shadow-blue-500/30 rounded-2xl w-14 h-14">
-          <Sparkles className="w-7 h-7 text-white" />
-        </div>
+        <BrandLogo className="h-20" />
         <div className="flex gap-2">
           {[0, 150, 300].map(delay => (
-            <span key={delay} className="w-2.5 h-2.5 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: `${delay}ms` }} />
+            <span key={delay} className="w-2.5 h-2.5 bg-brand-500 rounded-full animate-bounce" style={{ animationDelay: `${delay}ms` }} />
           ))}
         </div>
         <p className="text-theme-muted text-sm">در حال بارگذاری پلتفرم...</p>
@@ -328,9 +327,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           {/* Brand */}
           <div className="relative flex justify-center items-center px-3 pt-5 pb-3 shrink-0">
             <div className="flex flex-col items-center gap-1 min-w-0 text-center">
-              <div className="flex justify-center items-center bg-ai-gradient shadow-sm rounded-xl w-10 h-10 shrink-0">
-                <Sparkles className="w-5 h-5 text-white" />
-              </div>
+              <BrandLogo className={sidebarCollapsed ? "h-9" : "h-14"} />
               {!sidebarCollapsed && (
                 <div className="min-w-0">
                   <div className="font-extrabold text-theme-primary text-sm leading-tight truncate">{orgName}</div>
@@ -382,11 +379,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 onClick={() => setSidebarOpen(false)}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-bold mb-1 transition-colors
                   ${pathname === "/dashboard/profile"
-                    ? "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300"
+                    ? "bg-brand-50 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300"
                     : "text-theme-primary hover:bg-theme-hover"
                   }`}
               >
-                <UserCog className={`w-5 h-5 shrink-0 ${pathname === "/dashboard/profile" ? "text-blue-500" : "text-slate-400 dark:text-slate-500"}`} />
+                <UserCog className={`w-5 h-5 shrink-0 ${pathname === "/dashboard/profile" ? "text-brand-500" : "text-slate-400 dark:text-slate-500"}`} />
                 پروفایل
               </Link>
             )}
@@ -495,7 +492,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {allowedPages === null ? (
               // Permissions still loading — don't render page content yet
               <div className="flex items-center justify-center min-h-[40vh]">
-                <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
               </div>
             ) : accessDenied ? (
               <ForbiddenScreen pathname={pathname} />
@@ -521,7 +518,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 key={item.page}
                 href={item.page}
                 className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] transition-colors
-                  ${active ? "text-blue-600 dark:text-blue-400 font-semibold" : "text-theme-muted"}`}
+                  ${active ? "text-brand-600 dark:text-brand-400 font-semibold" : "text-theme-muted"}`}
               >
                 <item.Icon className="w-5 h-5" />
                 <span>{item.label}</span>
@@ -561,7 +558,7 @@ function ForbiddenScreen({ pathname }: { pathname: string }) {
       </div>
       <button
         onClick={() => router.push("/dashboard")}
-        className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors"
+        className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 transition-colors"
       >
         <LayoutDashboard className="w-4 h-4" />
         بازگشت به داشبورد
@@ -671,7 +668,7 @@ function NotificationBell() {
       >
         <Bell className="w-4 h-4" />
         {unreadCount > 0 && (
-          <span className="top-0.5 right-0.5 absolute flex items-center justify-center bg-blue-500 rounded-full min-w-[14px] h-[14px] px-0.5 text-white text-[9px] font-bold leading-none">
+          <span className="top-0.5 right-0.5 absolute flex items-center justify-center bg-brand-500 rounded-full min-w-[14px] h-[14px] px-0.5 text-white text-[9px] font-bold leading-none">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
@@ -684,7 +681,7 @@ function NotificationBell() {
             <span className="font-semibold text-sm text-theme-primary">اعلان‌ها</span>
             <div className="flex items-center gap-2">
               {unreadCount > 0 && (
-                <button onClick={markAllRead} className="text-xs text-blue-500 hover:text-blue-600">
+                <button onClick={markAllRead} className="text-xs text-brand-500 hover:text-brand-600">
                   خواندن همه
                 </button>
               )}
@@ -701,7 +698,7 @@ function NotificationBell() {
           <div className="max-h-80 overflow-y-auto divide-y divide-theme">
             {loading && (
               <div className="flex items-center justify-center py-8">
-                <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
               </div>
             )}
             {!loading && recent.length === 0 && (
@@ -710,7 +707,7 @@ function NotificationBell() {
             {!loading && recent.map((n: any) => (
               <div
                 key={n.id}
-                className={`flex gap-2.5 px-3 py-2.5 hover:bg-theme-hover cursor-pointer transition-colors ${!n.isRead ? "bg-blue-500/5" : ""}`}
+                className={`flex gap-2.5 px-3 py-2.5 hover:bg-theme-hover cursor-pointer transition-colors ${!n.isRead ? "bg-brand-500/5" : ""}`}
                 onClick={() => {
                   if (n.link) { setOpen(false); router.push(n.link); }
                 }}
@@ -723,7 +720,7 @@ function NotificationBell() {
                   <p className="text-[11px] text-theme-muted mt-0.5 line-clamp-2">{n.body}</p>
                   <p className="text-[10px] text-theme-muted mt-1" title={hoverTime(n.createdAt)}>{fmtTime(n.createdAt)}</p>
                 </div>
-                {!n.isRead && <span className="mt-1 w-1.5 h-1.5 bg-blue-500 rounded-full shrink-0" />}
+                {!n.isRead && <span className="mt-1 w-1.5 h-1.5 bg-brand-500 rounded-full shrink-0" />}
               </div>
             ))}
           </div>
@@ -732,7 +729,7 @@ function NotificationBell() {
           <div className="border-t border-theme px-3 py-2">
             <button
               onClick={() => { setOpen(false); router.push("/dashboard/notifications"); }}
-              className="w-full text-center text-xs text-blue-500 hover:text-blue-600 py-0.5"
+              className="w-full text-center text-xs text-brand-500 hover:text-brand-600 py-0.5"
             >
               مشاهده مرکز اعلان‌ها ←
             </button>
@@ -784,7 +781,7 @@ function HeaderUserMenu({ me, role, onLogout }: { me: any; role: Role | null; on
               <div className="font-semibold text-theme-primary text-sm truncate">{fullName}</div>
               {me?.phone && <div className="mt-0.5 text-theme-muted text-xs dir-ltr">{me.phone}</div>}
               {role && (
-                <span className="inline-block bg-blue-100 dark:bg-blue-950/50 mt-1 px-2 py-0.5 rounded-full font-medium text-[11px] text-blue-700 dark:text-blue-300">
+                <span className="inline-block bg-brand-100 dark:bg-brand-950/50 mt-1 px-2 py-0.5 rounded-full font-medium text-[11px] text-brand-700 dark:text-brand-300">
                   {ROLE_LABELS[role] || role}
                 </span>
               )}

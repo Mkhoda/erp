@@ -135,13 +135,13 @@ export default function MindWarmupPage() {
     <div dir="rtl" className="max-w-3xl mx-auto space-y-6">
       <div className="card-theme card-theme-body flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="bg-gradient-to-r from-fuchsia-500 to-indigo-500 p-2 rounded-lg"><Brain className="w-5 h-5 text-white" /></div>
+          <div className="bg-gradient-to-r from-fuchsia-500 to-brand-500 p-2 rounded-lg"><Brain className="w-5 h-5 text-white" /></div>
           <div>
             <h1 className="text-xl font-bold text-theme-primary">ذهن‌گرم‌کن</h1>
             <p className="text-sm text-theme-secondary">محاسبه ذهنی در زمان محدود؛ هر روز قبل از شروع کار</p>
           </div>
         </div>
-        <Link href="/dashboard/games" className="text-sm text-blue-600 dark:text-blue-400 flex items-center gap-1 whitespace-nowrap">
+        <Link href="/dashboard/games" className="text-sm text-brand-600 dark:text-brand-400 flex items-center gap-1 whitespace-nowrap">
           رتبه‌بندی <ChevronRight className="w-4 h-4 rotate-180" />
         </Link>
       </div>
@@ -151,10 +151,10 @@ export default function MindWarmupPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {levels.filter(l => l.enabled).map(l => (
               <button key={l.key} onClick={() => start(l.key)} disabled={starting}
-                className="card-theme card-theme-body text-right hover:ring-2 hover:ring-blue-400 transition disabled:opacity-50">
+                className="card-theme card-theme-body text-right hover:ring-2 hover:ring-brand-400 transition disabled:opacity-50">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-theme-primary">سطح {l.label}</span>
-                  {starting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 text-blue-500" />}
+                  {starting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 text-brand-500" />}
                 </div>
                 <p className="text-xs text-theme-muted mt-2">رکورد شما: {faNum(me?.bestByLevel?.[l.key] ?? 0)} امتیاز</p>
               </button>
@@ -198,7 +198,7 @@ export default function MindWarmupPage() {
             </span>
           </div>
           <div className="h-2 rounded-full bg-theme-secondary overflow-hidden">
-            <div className="h-full bg-gradient-to-r from-fuchsia-500 to-indigo-500 transition-all"
+            <div className="h-full bg-gradient-to-r from-fuchsia-500 to-brand-500 transition-all"
               style={{ width: `${(idx / total) * 100}%` }} />
           </div>
 

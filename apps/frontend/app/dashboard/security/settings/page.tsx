@@ -93,7 +93,7 @@ export default function SecuritySettingsPage() {
           <span className="text-sm text-theme-muted">{unit}</span>
         </div>
         {helpZero && Number(form[name]) === 0 && (
-          <p className="text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1">
+          <p className="text-xs text-brand-600 dark:text-brand-400 flex items-center gap-1">
             <Info className="w-3 h-3" /> {helpZero}
           </p>
         )}
@@ -117,11 +117,11 @@ export default function SecuritySettingsPage() {
         <>
           {/* Current state */}
           {settings && (
-            <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-2xl p-4 flex items-start gap-3">
-              <Shield className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" />
-              <div className="text-sm text-blue-800 dark:text-blue-200 space-y-0.5">
+            <div className="bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800 rounded-2xl p-4 flex items-start gap-3">
+              <Shield className="w-5 h-5 text-brand-500 flex-shrink-0 mt-0.5" />
+              <div className="text-sm text-brand-800 dark:text-brand-200 space-y-0.5">
                 <p className="font-medium">نسخه توکن سراسری: {faNum(settings.globalTokenVersion)}</p>
-                <p className="text-blue-600 dark:text-blue-300 text-xs">
+                <p className="text-brand-600 dark:text-brand-300 text-xs">
                   هر بار که تنظیمات ذخیره شود یا خروج اجباری انجام شود، این عدد افزایش می‌یابد و تمام توکن‌های قدیمی باطل می‌شوند.
                 </p>
               </div>
@@ -174,7 +174,7 @@ export default function SecuritySettingsPage() {
               <button
                 onClick={save}
                 disabled={saving}
-                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm transition-colors disabled:opacity-50"
+                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm transition-colors disabled:opacity-50"
               >
                 {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 ذخیره تنظیمات

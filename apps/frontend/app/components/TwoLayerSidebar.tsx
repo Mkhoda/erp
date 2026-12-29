@@ -50,7 +50,7 @@ function shouldShow(item: MenuItem, allowedPages: string[] | null, userRole: Rol
 function CountBadge({ count }: { count?: number }) {
   if (!count) return null;
   return (
-    <span className="flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-indigo-500 text-white text-[10px] font-bold leading-none">
+    <span className="flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-brand-600 text-white text-[10px] font-bold leading-none">
       {count > 99 ? "۹۹+" : count.toLocaleString("fa-IR")}
     </span>
   );
@@ -125,7 +125,7 @@ function SidebarItem({
           <button
             title={item.title}
             className={`w-full flex items-center justify-center p-3 rounded-xl transition-all duration-200
-              ${hasActiveChild ? "bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300" : "text-theme-muted hover:bg-theme-hover"}`}
+              ${hasActiveChild ? "bg-brand-50 dark:bg-brand-950/40 text-brand-600 dark:text-brand-300" : "text-theme-muted hover:bg-theme-hover"}`}
           >
             {item.icon && <item.icon className="w-5 h-5" />}
           </button>
@@ -145,12 +145,12 @@ function SidebarItem({
           onClick={() => setOpen(v => !v)}
           className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-bold transition-colors duration-200 group
             ${hasActiveChild
-              ? "text-blue-700 dark:text-blue-300"
+              ? "text-brand-700 dark:text-brand-300"
               : "text-theme-primary hover:bg-theme-hover"
             }`}
         >
           {item.icon && (
-            <item.icon className={`w-5 h-5 flex-shrink-0 ${hasActiveChild ? "text-blue-500" : "text-slate-400 dark:text-slate-500"}`} />
+            <item.icon className={`w-5 h-5 flex-shrink-0 ${hasActiveChild ? "text-brand-500" : "text-slate-400 dark:text-slate-500"}`} />
           )}
           <span className="flex-1 text-right">{item.title}</span>
           {item.isNew && <span className="badge-new">جدید</span>}
@@ -182,11 +182,11 @@ function SidebarItem({
                       onClick={onNavigate}
                       className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] transition-colors duration-150
                         ${active
-                          ? "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold"
+                          ? "bg-brand-50 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300 font-semibold"
                           : "text-theme-secondary hover:bg-theme-hover hover:text-theme-primary"
                         }`}
                     >
-                      {child.icon && <child.icon className={`w-4 h-4 flex-shrink-0 ${active ? "text-blue-500" : "text-slate-400 dark:text-slate-500"}`} />}
+                      {child.icon && <child.icon className={`w-4 h-4 flex-shrink-0 ${active ? "text-brand-500" : "text-slate-400 dark:text-slate-500"}`} />}
                       <span>{child.title}</span>
                     </Link>
                   );
@@ -212,7 +212,7 @@ function SidebarItem({
           onClick={onNavigate}
           title={item.title}
           className={`flex items-center justify-center p-3 rounded-xl transition-all duration-200
-            ${active ? "bg-blue-600 text-white shadow-md shadow-blue-500/30" : "text-theme-muted hover:bg-theme-hover"}`}
+            ${active ? "bg-brand-600 text-white shadow-md shadow-brand-500/30" : "text-theme-muted hover:bg-theme-hover"}`}
         >
           {item.icon && <item.icon className="w-5 h-5" />}
         </Link>
@@ -237,12 +237,12 @@ function SidebarItem({
       onClick={onNavigate}
       className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-bold transition-colors duration-200 group
         ${active
-          ? "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300"
+          ? "bg-brand-50 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300"
           : "text-theme-primary hover:bg-theme-hover"
         }`}
     >
       {item.icon && (
-        <item.icon className={`w-5 h-5 flex-shrink-0 ${active ? "text-blue-500" : "text-slate-400 dark:text-slate-500"}`} />
+        <item.icon className={`w-5 h-5 flex-shrink-0 ${active ? "text-brand-500" : "text-slate-400 dark:text-slate-500"}`} />
       )}
       <span className="flex-1">{item.title}</span>
       {item.isNew && <span className="badge-new">جدید</span>}

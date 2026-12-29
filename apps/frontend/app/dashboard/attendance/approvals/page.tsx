@@ -146,7 +146,7 @@ export default function ApprovalsPage() {
     <div className="max-w-5xl mx-auto p-4 space-y-4" dir="rtl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-500 flex items-center justify-center"><ClipboardCheck className="w-5 h-5 text-white" /></div>
+          <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center"><ClipboardCheck className="w-5 h-5 text-white" /></div>
           <div><h1 className="text-xl font-bold text-theme-primary">صف تایید حضور</h1><p className="text-sm text-theme-muted">{filteredRows.length.toLocaleString("fa-IR")} از {rows.length.toLocaleString("fa-IR")} درخواست</p></div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -186,7 +186,7 @@ export default function ApprovalsPage() {
       </div>
 
       {statusF === "PENDING" && pendingShown.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-500/10 border border-blue-500/30 text-sm">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-500/10 border border-brand-500/30 text-sm">
           <button onClick={() => setPicked(new Set(pendingShown.map(q => q.id)))} className="text-xs px-3 py-1.5 rounded-lg bg-theme-secondary border border-theme text-theme-primary">انتخاب همه‌ی {pendingShown.length.toLocaleString("fa-IR")} درخواست (بازه‌ی فیلترشده)</button>
           {picked.size > 0 && <>
             <span className="text-theme-primary">{picked.size.toLocaleString("fa-IR")} انتخاب‌شده</span>
@@ -205,7 +205,7 @@ export default function ApprovalsPage() {
       )}
 
       <div className="bg-theme-card border border-theme rounded-xl overflow-hidden">
-        {loading ? <div className="flex items-center justify-center h-56"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div> : (
+        {loading ? <div className="flex items-center justify-center h-56"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-center">
               <thead><tr className="text-theme-muted border-b border-theme bg-theme-secondary/30">
@@ -290,8 +290,8 @@ export default function ApprovalsPage() {
                 </>}
               </div>
               {/* Requested */}
-              <div className="border border-blue-500/40 bg-blue-500/5 rounded-lg p-3">
-                <div className="text-xs font-semibold text-blue-600 mb-2">درخواست</div>
+              <div className="border border-brand-500/40 bg-brand-500/5 rounded-lg p-3">
+                <div className="text-xs font-semibold text-brand-600 mb-2">درخواست</div>
                 {isHourlyLeave(sel.req) ? (<>
                 <Row label="مرخصی از" value={faTime(sel.req.requestedIn)} changed />
                 <Row label="مرخصی تا" value={faTime(sel.req.requestedOut)} changed />
@@ -337,7 +337,7 @@ function Row({ label, value, changed }: { label: string; value: string; changed?
   return (
     <div className="flex items-center justify-between text-sm py-0.5">
       <span className="text-theme-muted text-xs">{label}</span>
-      <span className={changed ? "text-blue-600 font-medium" : "text-theme-primary"} dir="ltr">{value}</span>
+      <span className={changed ? "text-brand-600 font-medium" : "text-theme-primary"} dir="ltr">{value}</span>
     </div>
   );
 }
