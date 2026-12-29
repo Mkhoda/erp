@@ -15,6 +15,7 @@ import MediaViewer from "../../components/messaging/MediaViewer";
 import HistoryStatus from "../../components/messaging/HistoryStatus";
 import { ChatAvatar, CreateGroupDialog, ForwardDialog, GroupInfoDialog } from "../../components/messaging/GroupDialogs";
 import { convTitle, forwardedFrom, isGroup, lastLine, matchesConversation, otherMember, personName as fullName, toFa } from "../../../lib/conversation";
+import { useBackToClose, useImmersive, useQuickAction } from "../../../lib/phone-ui";
 
 // ── Error Boundary ────────────────────────────────────────────────────────
 class MsgErrorBoundary extends React.Component<
@@ -342,6 +343,11 @@ export default function MessagingPage() {
   const activeMessages = activeConvId ? (messages[activeConvId] ?? []) : [];
   const activeTyping = activeConvId ? (typing[activeConvId] ?? []).filter((id) => id !== myId) : [];
 
+  // Phone: an open conversation takes the whole screen, and "back" returns to the list
+  useImmersive(!!activeConv);
+  const closeConv = useBackToClose(!!activeConv, () => ctx.setActiveConv(null));
+  useQuickAction("message", () => { ctx.setActiveConv(null); setTab("users"); });
+
   // Open conversation + fetch messages
   const openConv = React.useCallback(async (convId: string) => {
     ctx.setActiveConv(convId);
@@ -430,13 +436,14 @@ export default function MessagingPage() {
 
   return (
     <>
-    <div className="flex h-[calc(100dvh-10rem)] md:h-[calc(100vh-var(--header-h,64px)-2rem)] overflow-hidden rounded-2xl border border-theme shadow-sm" dir="rtl">
+    <div className="m-fill flex md:h-[calc(100vh-var(--header-h,64px)-2rem)] overflow-hidden rounded-2xl border border-theme shadow-sm" dir="rtl">
       {/* ── Left panel: conversations + users (full width on phones until one is opened) ── */}
       <div className={`${activeConv ? "hidden md:flex" : "flex"} w-full md:w-72 lg:w-80 flex-col border-l border-theme bg-theme-card shrink-0`}>
         {/* Header */}
         <div className="px-4 py-3 border-b border-theme flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <h2 className="font-bold text-theme-primary text-sm">پیام‌رسانی</h2>
+            <h2 className="font-bold text-theme-primary text-sm max-md:hidden">پیام‌رسانی</h2>
+            <span className="md:hidden text-xs text-theme-muted">{isConnected ? "متصل" : "در حال اتصال…"}</span>
             <span
               title={isConnected ? "متصل" : "قطع — در حال اتصال مجدد..."}
               className={`w-2 h-2 rounded-full flex-shrink-0 ${isConnected ? "bg-green-400" : "bg-red-400 animate-pulse"}`}
@@ -593,7 +600,7 @@ export default function MessagingPage() {
           <>
             {/* Chat header */}
             <div className="px-4 py-3 border-b border-theme bg-theme-card flex items-center gap-3">
-              <button onClick={() => ctx.setActiveConv(null)} aria-label="بازگشت به لیست گفتگوها"
+              <button onClick={closeConv} aria-label="بازگشت به لیست گفتگوها"
                 className="md:hidden -mr-1 p-1.5 rounded-lg text-theme-muted hover:bg-theme-hover shrink-0">
                 <ArrowRight className="w-5 h-5" />
               </button>

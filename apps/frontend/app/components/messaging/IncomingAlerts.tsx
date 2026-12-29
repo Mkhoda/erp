@@ -71,7 +71,7 @@ export default function IncomingAlerts() {
 
   if (alerts.length === 0) return null;
   return (
-    <div dir="rtl" className="fixed top-4 right-4 z-[9996] flex flex-col gap-2 w-80 max-w-[calc(100vw-2rem)]" aria-live="polite">
+    <div dir="rtl" className="fixed top-4 max-md:top-[calc(env(safe-area-inset-top)+0.5rem)] right-4 z-[9996] flex flex-col gap-2 w-80 max-w-[calc(100vw-2rem)]" aria-live="polite">
       {alerts.map((a) => (
         <div
           key={a.id}

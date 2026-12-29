@@ -27,7 +27,7 @@ export default function PushPrompt() {
   if (!show) return null;
   const dismiss = () => { localStorage.setItem(DISMISS_KEY, String(Date.now())); setShow(false); };
   return (
-    <div dir="rtl" className="fixed bottom-4 right-4 z-[9995] max-w-sm flex items-start gap-3 rounded-2xl border border-theme bg-theme-card p-4 shadow-xl">
+    <div dir="rtl" className="fixed bottom-4 max-md:bottom-[calc(var(--m-tab)+0.75rem)] max-md:left-4 right-4 z-[9995] max-w-sm flex items-start gap-3 rounded-2xl border border-theme bg-theme-card p-4 shadow-xl">
       <Bell className="w-5 h-5 text-brand-500 mt-0.5 shrink-0" />
       <div className="flex-1 text-sm">
         <div className="font-bold text-theme-primary">اعلان‌های مرورگر را فعال کنید</div>

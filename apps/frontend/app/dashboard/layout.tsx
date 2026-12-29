@@ -4,15 +4,15 @@ import React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Menu, X, LogOut, Moon, Sun, Monitor,
+  LogOut, Moon, Sun, Monitor,
   ChevronLeft, LayoutDashboard, Boxes, Layers, Tag,
   Handshake, UserCog, Building, MapPin, Home,
   CircleDollarSign, Users, Shield, FileText, Settings,
   Bell, Sparkles, Cpu, Calendar, ShieldOff, MessageSquare,
-  ClipboardList, CalendarRange, PieChart, TicketCheck,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import TwoLayerSidebar from "../components/TwoLayerSidebar";
+import { MobileHeader, MobileNav, PullToRefresh, useTypingFlag } from "../components/mobile/MobileShell";
 import PushPrompt from "../components/PushPrompt";
 import BrandLogo from "../components/BrandLogo";
 import IncomingAlerts from "../components/messaging/IncomingAlerts";
@@ -23,6 +23,7 @@ import ChatWidget from "../components/messaging/ChatWidget";
 import DailyWarmupPrompt from "../components/games/DailyWarmupPrompt";
 import AnnouncementCenter from "../components/announcements/AnnouncementCenter";
 import type { Role } from "../../lib/menu";
+import { isPhone } from "../../lib/phone-ui";
 import { getSystemName, refreshSystemName } from "../../lib/branding";
 
 const ROUTE_MAP: Record<string, { label: string; Icon: React.ElementType }> = {
@@ -63,25 +64,14 @@ const ROLE_LABELS: Record<string, string> = {
   MANAGEMENT: "مدیریت",
 };
 
-// Phone bottom bar candidates, in order. Shown only when the user may open the page.
-const MOBILE_NAV: { page: string; label: string; Icon: React.ElementType }[] = [
-  { page: "/dashboard", label: "فضای کاری", Icon: LayoutDashboard },
-  { page: "/dashboard/attendance/records", label: "کارکرد روزانه", Icon: ClipboardList },
-  { page: "/dashboard/attendance/monthly", label: "کارکرد ماهانه", Icon: CalendarRange },
-  { page: "/dashboard/analytics", label: "تحلیل", Icon: PieChart },
-  { page: "/dashboard/tickets/my", label: "تیکت‌ها", Icon: TicketCheck },
-  { page: "/dashboard/chat", label: "گفتگو AI", Icon: Sparkles },
-  { page: "/dashboard/messaging", label: "پیام‌رسانی", Icon: MessageSquare },
-];
-// Always-open pages (same list as the access guard below); they need no grant.
-const BASE_MOBILE_PAGES = ["/dashboard", "/dashboard/chat", "/dashboard/messaging", "/dashboard/tickets/my"];
-
 type Theme = "light" | "dark" | "system";
 
 function applyTheme(theme: Theme) {
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   const isDark = theme === "dark" || (theme === "system" && prefersDark);
   document.documentElement.classList.toggle("dark", isDark);
+  // The phone header has the page colour; keep the status bar of the installed app the same.
+  if (isPhone()) document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", isDark ? "#141818" : "#f7f9f4"));
 }
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -91,7 +81,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [me, setMe] = React.useState<any>(null);
   const [role, setRole] = React.useState<Role | null>(null);
   const [allowedPages, setAllowedPages] = React.useState<string[] | null>(null);
-  const [sidebarOpen, setSidebarOpen] = React.useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
   const [theme, setTheme] = React.useState<Theme>("system");
   const [cmdOpen, setCmdOpen] = React.useState(false);
@@ -202,13 +191,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return () => mq.removeEventListener("change", handler);
   }, []);
 
-  const cycleTheme = () => {
-    const next: Record<Theme, Theme> = { light: "dark", dark: "system", system: "light" };
-    const t = next[theme];
+  const chooseTheme = (t: Theme) => {
     setTheme(t);
     localStorage.setItem("theme", t);
     applyTheme(t);
   };
+  const cycleTheme = () => chooseTheme(({ light: "dark", dark: "system", system: "light" } as const)[theme]);
 
   const ThemeIcon = theme === "dark" ? Moon : theme === "light" ? Sun : Monitor;
   const themeLabel = theme === "dark" ? "تاریک" : theme === "light" ? "روشن" : "سیستم";
@@ -220,16 +208,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         e.preventDefault();
         setCmdOpen(v => !v);
       }
-      if (e.key === "Escape") {
-        setSidebarOpen(false);
-      }
     };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
   }, []);
 
-  // Close mobile sidebar on navigation
-  React.useEffect(() => { setSidebarOpen(false); }, [pathname]);
+  // Phone: pulling the page down mounts it again, so it loads its data afresh
+  const mainRef = React.useRef<HTMLElement>(null);
+  const [refreshKey, setRefreshKey] = React.useState(0);
+  useTypingFlag();
 
   // Announcements unread badge — refetched whenever the user navigates (e.g. after
   // visiting /dashboard/announcements, which marks everything seen)
@@ -293,35 +280,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <MessagingProvider>
+    <NavCountsProvider announcements={annUnread}>
     <PushPrompt />
     <IncomingAlerts />
     <div className="flex bg-theme-base h-dvh overflow-hidden" dir="rtl">
       {/* Command Palette */}
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
 
-      {/* Mobile overlay */}
-      <AnimatePresence>
-        {sidebarOpen && (
-          <motion.div
-            key="overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="md:hidden z-40 fixed inset-0 bg-black/40 backdrop-blur-sm"
-            onClick={() => setSidebarOpen(false)}
-          />
-        )}
-      </AnimatePresence>
-
       {/* ── SIDEBAR ── */}
       <aside
         className={`
-          fixed inset-y-0 right-0 z-50 flex flex-col
-          md:relative md:translate-x-0 md:inset-auto
+          hidden md:flex flex-col relative
           bg-theme-card border-l border-theme shadow-sm
           transition-all duration-300 ease-in-out
-          ${sidebarOpen ? "translate-x-0" : "translate-x-full md:translate-x-0"}
-          ${sidebarCollapsed ? "md:w-[64px]" : "w-64 md:w-64"}
+          ${sidebarCollapsed ? "w-[64px]" : "w-64"}
         `}
       >
           {/* Brand */}
@@ -335,12 +307,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </div>
               )}
             </div>
-            <button
-              className="md:hidden top-3 left-3 absolute hover:bg-theme-hover p-1.5 rounded-md transition-colors"
-              onClick={() => setSidebarOpen(false)}
-            >
-              <X className="w-4 h-4 text-theme-secondary" />
-            </button>
           </div>
           {/* Collapse tab on the edge facing the content */}
           <button
@@ -376,7 +342,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {!sidebarCollapsed && (
               <Link
                 href="/dashboard/profile"
-                onClick={() => setSidebarOpen(false)}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-bold mb-1 transition-colors
                   ${pathname === "/dashboard/profile"
                     ? "bg-brand-50 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300"
@@ -392,8 +357,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               allowedPages={allowedPages}
               role={role}
               collapsed={sidebarCollapsed}
-              onNavigate={() => setSidebarOpen(false)}
-              baseCounts={{ announcements: annUnread }}
             />
           </div>
 
@@ -418,18 +381,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* ── MAIN ── */}
       </aside>
       <div className="flex flex-col flex-1 min-w-0">
-        {/* Header */}
-        <header className="top-0 z-30 sticky bg-theme-card border-b border-theme">
-          <div className="flex items-center gap-3 px-4 py-2.5">
-            {/* Mobile menu */}
-            <button
-              className="md:hidden flex-shrink-0 hover:bg-theme-hover p-2 border border-theme rounded-xl transition-all"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="باز کردن منو"
-            >
-              <Menu className="w-4 h-4 text-theme-secondary" />
-            </button>
+        <MobileHeader me={me} bell={<div className="md:hidden"><NotificationBell phone /></div>} />
 
+        {/* Header */}
+        <header className="hidden md:block top-0 z-30 sticky bg-theme-card border-b border-theme">
+          <div className="flex items-center gap-3 px-4 py-2.5">
             {/* Breadcrumbs */}
             <nav aria-label="breadcrumb" className="flex items-center gap-0.5 min-w-0 text-sm truncate">
               {breadcrumbs.map((c, idx) => (
@@ -486,7 +442,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         )}
 
         {/* Page content */}
-        <main className={`flex-1 p-4 pb-20 md:pb-4 overflow-auto ${pathname === "/dashboard" ? "lg:overflow-hidden" : ""}`}>
+        <div className="relative flex flex-col flex-1 min-h-0">
+        <PullToRefresh scroller={mainRef} onRefresh={() => setRefreshKey(k => k + 1)} />
+        <main ref={mainRef} className={`mobile-main flex-1 md:p-4 overflow-auto ${pathname === "/dashboard" ? "lg:overflow-hidden" : ""}`}>
           <>
             <AnnouncementCenter />
             {allowedPages === null ? (
@@ -497,44 +455,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             ) : accessDenied ? (
               <ForbiddenScreen pathname={pathname} />
             ) : (
-              <div className="page-enter">{children}</div>
+              <div key={isPhone() ? `${pathname}:${refreshKey}` : "page"} className="page-enter">{children}</div>
             )}
             <ChatWidget />
             <DailyWarmupPrompt />
           </>
         </main>
+        </div>
 
-        {/* Phone bottom navigation: the most-used pages the user may open, plus the full menu */}
-        <nav
-          aria-label="ناوبری پایین"
-          className="md:hidden right-0 bottom-0 left-0 z-40 fixed flex justify-around items-stretch bg-theme-card border-t border-theme h-16"
-        >
-          {MOBILE_NAV.filter(item =>
-            BASE_MOBILE_PAGES.includes(item.page) || (allowedPages ?? []).includes(item.page),
-          ).slice(0, 4).map(item => {
-            const active = item.page === "/dashboard" ? pathname === "/dashboard" : pathname === item.page || pathname.startsWith(item.page + "/");
-            return (
-              <Link
-                key={item.page}
-                href={item.page}
-                className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] transition-colors
-                  ${active ? "text-brand-600 dark:text-brand-400 font-semibold" : "text-theme-muted"}`}
-              >
-                <item.Icon className="w-5 h-5" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] text-theme-muted"
-          >
-            <Menu className="w-5 h-5" />
-            <span>منو</span>
-          </button>
-        </nav>
+        <MobileNavWithCounts me={me} role={role} roleLabel={ROLE_LABELS[role || ""] || role || ""} allowedPages={allowedPages}
+          theme={theme} onTheme={chooseTheme} onLogout={logout} />
       </div>
     </div>
+    </NavCountsProvider>
     </MessagingProvider>
   );
 }
@@ -567,8 +500,9 @@ function ForbiddenScreen({ pathname }: { pathname: string }) {
   );
 }
 
-/* ── Sidebar with live unread badges (messages from the socket, tickets polled) ── */
-function SidebarWithCounts({ baseCounts, ...props }: React.ComponentProps<typeof TwoLayerSidebar> & { baseCounts: Record<string, number> }) {
+/* ── Live unread badges for the sidebar and the phone bar (messages from the socket, tickets polled) ── */
+const NavCounts = React.createContext<Record<string, number>>({});
+function NavCountsProvider({ announcements, children }: { announcements: number; children: React.ReactNode }) {
   const messaging = useMessagingOptional();
   const [ticketUnread, setTicketUnread] = React.useState(0);
   const pathname = usePathname();
@@ -585,11 +519,15 @@ function SidebarWithCounts({ baseCounts, ...props }: React.ComponentProps<typeof
     const t = setInterval(load, 60_000);
     return () => clearInterval(t);
   }, [pathname]);
-  return <TwoLayerSidebar {...props} counts={{ ...baseCounts, messaging: messaging?.unreadTotal ?? 0, "tickets.my": ticketUnread }} />;
+  const unread = messaging?.unreadTotal ?? 0;
+  const counts = React.useMemo(() => ({ announcements, messaging: unread, "tickets.my": ticketUnread }), [announcements, unread, ticketUnread]);
+  return <NavCounts.Provider value={counts}>{children}</NavCounts.Provider>;
 }
+const SidebarWithCounts = (props: React.ComponentProps<typeof TwoLayerSidebar>) => <TwoLayerSidebar {...props} counts={React.useContext(NavCounts)} />;
+const MobileNavWithCounts = (props: Omit<React.ComponentProps<typeof MobileNav>, "counts">) => <MobileNav {...props} counts={React.useContext(NavCounts)} />;
 
 /* ── Notification Bell ── */
-function NotificationBell() {
+function NotificationBell({ phone }: { phone?: boolean }) {
   const messaging = useMessagingOptional();
   const unreadCount = messaging?.notifUnreadCount ?? 0;
   const [open, setOpen] = React.useState(false);
@@ -663,12 +601,12 @@ function NotificationBell() {
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen(v => !v)}
-        className="flex justify-center items-center hover:bg-theme-hover p-1.5 rounded-lg text-theme-secondary transition-colors"
+        className={`flex justify-center items-center text-theme-secondary transition-colors ${phone ? "w-10 h-10 rounded-full active:bg-slate-500/10" : "hover:bg-theme-hover p-1.5 rounded-lg"}`}
         title="اعلان‌ها"
       >
-        <Bell className="w-4 h-4" />
+        <Bell className={phone ? "w-5 h-5" : "w-4 h-4"} />
         {unreadCount > 0 && (
-          <span className="top-0.5 right-0.5 absolute flex items-center justify-center bg-brand-500 rounded-full min-w-[14px] h-[14px] px-0.5 text-white text-[9px] font-bold leading-none">
+          <span className={`${phone ? "top-1 right-1" : "top-0.5 right-0.5"} absolute flex items-center justify-center bg-brand-500 rounded-full min-w-[14px] h-[14px] px-0.5 text-white text-[9px] font-bold leading-none`}>
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}

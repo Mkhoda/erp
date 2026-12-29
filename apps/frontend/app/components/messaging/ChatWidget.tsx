@@ -491,7 +491,7 @@ export default function ChatWidget() {
   return (
     <>
       {/* Floating toggle button */}
-      <div className="fixed bottom-20 md:bottom-6 left-6 z-[9990] flex flex-col items-center gap-2">
+      <div className="fixed bottom-6 left-6 z-[9990] hidden md:flex flex-col items-center gap-2">
         <AnimatePresence>
           {onlineCount > 0 && !isWidgetOpen && (
             <motion.div
@@ -543,7 +543,7 @@ export default function ChatWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="fixed bottom-[88px] left-6 z-[9989] w-80 rounded-2xl shadow-2xl overflow-hidden"
+            className="max-md:hidden fixed bottom-[88px] left-6 z-[9989] w-80 rounded-2xl shadow-2xl overflow-hidden"
             style={{
               background: "#202726",
               backdropFilter: "blur(20px)",

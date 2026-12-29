@@ -78,7 +78,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
       {/* Toast container — portaled to <body> so it stacks above modals (z-[9999]) and TimeSelect (z-[10000]) */}
       {mounted && createPortal(
-      <div className="fixed bottom-4 left-4 z-[10050] flex flex-col gap-2 pointer-events-none" dir="rtl">
+      <div className="fixed bottom-4 max-md:bottom-[calc(var(--m-tab)+0.75rem)] left-4 z-[10050] flex flex-col gap-2 pointer-events-none" dir="rtl">
         <AnimatePresence>
           {toasts.map(t => {
             const c = colors[t.type];

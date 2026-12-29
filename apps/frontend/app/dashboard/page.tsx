@@ -4,6 +4,8 @@ import Link from "next/link";
 import { pageTitle } from "../../lib/branding";
 import TicketInboxCard from "../components/tickets/TicketInboxCard";
 import Modal from "../components/ui/Modal";
+import MobileHome from "../components/mobile/MobileHome";
+import { useIsPhone } from "../../lib/phone-ui";
 import {
   ArrowLeft, Boxes, Users, Handshake, Loader2, Check, Trash2, Plus, CalendarDays,
   Fingerprint, Bell, ListTodo, ChevronRight, ChevronLeft, Ticket, StickyNote, Brain, Play,
@@ -492,6 +494,7 @@ export default function WorkspacePage() {
     fetch(`${API}/work-log/me/board`, { headers: h }).then(r => r.ok ? r.json() : null).then(setBoard).catch(() => {});
   }, [token]);
 
+  const phone = useIsPhone();
   const role = me?.role;
   const isPrivileged = role === "ADMIN" || role === "MANAGER" || role === "EXPERT";
 
@@ -507,6 +510,18 @@ export default function WorkspacePage() {
   const att = board?.attendance;
   const rs = board ? REPORT_STATE[board.state] : null;
   const attLabel = att ? (att.firstCheckIn && !att.lastCheckOut ? "در حال کار" : STATUS_FA[att.status] || att.status) : "ثبت نشده";
+
+  if (phone) return (
+    <>
+      <MobileHome role={role} board={board} tickets={tickets} token={token} statusFa={STATUS_FA}>
+        {leave && role !== "MANAGEMENT" && <LeaveSummary leave={leave} />}
+        {token && role !== "MANAGEMENT" && <div className="h-[26rem]"><WorkCalendar token={token} board={board} onOpenDay={setDayIso} /></div>}
+        {token && <TodoWidget token={token} />}
+        {token && <GamesCard token={token} />}
+      </MobileHome>
+      <DayModal iso={dayIso} token={token} onClose={() => setDayIso(null)} />
+    </>
+  );
 
   return (
     <div className="flex flex-col gap-3 lg:h-[calc(100vh-7.5rem)] lg:overflow-hidden" dir="rtl">

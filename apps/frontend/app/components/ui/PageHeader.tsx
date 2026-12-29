@@ -26,10 +26,10 @@ const variantCls: Record<string, string> = {
 
 export default function PageHeader({ title, subtitle, icon: Icon, iconColor = "from-brand-500 to-brand-600", actions = [], extra }: Props) {
   return (
-    <div className="card-theme">
+    <div className={`card-theme ${actions.length || extra ? "" : "max-md:hidden"}`}>
       <div className="card-theme-body py-4">
         <div className="flex flex-wrap justify-between items-center gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 max-md:hidden">
             <div className={`flex items-center justify-center bg-gradient-to-br ${iconColor} rounded-xl w-10 h-10 shadow-md`}>
               <Icon className="w-5 h-5 text-white" />
             </div>

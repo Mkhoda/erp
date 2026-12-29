@@ -263,14 +263,39 @@ function flattenMenu(items: MenuItem[]): MenuItem[] {
   );
 }
 
-export default function TwoLayerSidebar({ allowedPages, role, collapsed, onNavigate, counts }: Props) {
-  // Admin-customised labels and icons (Navigation management page) on top of the built-in MENU
+/** MENU with admin-customised labels and icons (Navigation management page), shaped for the role. */
+function useMenu(role: Role | null): MenuItem[] {
   const overrides = useNavOverrides();
-  const menu = React.useMemo(() => {
+  return React.useMemo(() => {
     const withOverrides = applyNavOverrides(MENU, overrides);
     if (role !== "MANAGEMENT") return withOverrides;
     return flattenMenu(withOverrides.filter(item => !MANAGEMENT_HIDDEN.includes(item.id)));
   }, [overrides, role]);
+}
+
+/** The pages the sidebar would show, as flat lists per section: the phone "all pages" sheet. */
+export function useMenuPages(allowedPages: string[] | null, role: Role | null): { title?: string; items: MenuItem[] }[] {
+  const menu = useMenu(role);
+  return React.useMemo(() => {
+    const out: { title?: string; items: MenuItem[] }[] = [];
+    let current: string | undefined;
+    for (const item of menu) {
+      if (item.section) current = item.section;
+      if (!shouldShow(item, allowedPages, role)) continue;
+      const pages = item.children?.length
+        ? item.children.filter(c => c.roles?.length ? shouldShow(c, allowedPages, role) : isAllowed(c.page, allowedPages))
+        : [item];
+      if (!pages.length) continue;
+      const last = out[out.length - 1];
+      if (last && last.title === current) last.items.push(...pages);
+      else out.push({ title: current, items: [...pages] });
+    }
+    return out;
+  }, [menu, allowedPages, role]);
+}
+
+export default function TwoLayerSidebar({ allowedPages, role, collapsed, onNavigate, counts }: Props) {
+  const menu = useMenu(role);
 
   // An item belongs to the last section declared at or above it in MENU, so a section's
   // label appears above its first VISIBLE item even when the item declaring it is hidden.

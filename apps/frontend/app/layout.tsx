@@ -8,10 +8,12 @@ import GlobalErrorReporter from "./components/GlobalErrorReporter";
 export const viewport: Viewport = {
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#f7f9f4' },
-    { media: '(prefers-color-scheme: dark)', color: '#202726' },
+    { media: '(prefers-color-scheme: dark)', color: '#141818' },
   ],
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover', // the phone layout pads for the notch and home indicator itself
+  interactiveWidget: 'resizes-content', // the on-screen keyboard shrinks the page, so bottom sheets stay above it
 };
 
 // Server-side read of the configurable org name, used for the SSR-rendered
