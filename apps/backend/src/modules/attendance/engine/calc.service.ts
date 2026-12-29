@@ -165,6 +165,17 @@ export class CalcService {
     return { scheduleName, ...sched };
   }
 
+  // Minutes a person has to stay on one day, lunch included; null when no fixed presence is expected
+  // (hourly staff, weekend, holiday, remote day). Shown as "time left today" on the phone home screen.
+  async presenceTarget(userId: string, gregDate: Date): Promise<number | null> {
+    const s = await this.getEffectiveSchedule(userId, gregDate);
+    const dow = dayOfWeek(gregDate);
+    if (await this.applyDayOverride(s, gregDate, dow)) return null;
+    if (s.employeeType === 'HOURLY' || !s.workDays.includes(dow)) return null;
+    if (await this.holidayFor(gregDate, s.scheduleId)) return null;
+    return s.dailyMinutes + s.lunchMinutes;
+  }
+
   // Holiday lookup for a Gregorian work date (covers ranges + yearly recurring).
   // A holiday applies when it has no group scope (empty scheduleIds = all groups)
   // or its scope includes the user's resolved schedule.

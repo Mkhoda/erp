@@ -111,9 +111,11 @@ export class RequestsService {
 
   // What the "حضور من" page needs to offer only the request types the server will accept.
   async requestRules(userId: string) {
-    const sched = await this.scheduleOf(userId);
+    const day = workDateOf(new Date());
+    const [sched, todayMinutes] = await Promise.all([this.scheduleOf(userId), this.recompute.presenceTarget(userId, day)]);
     return {
-      today: workDateOf(new Date()).toISOString().slice(0, 10),
+      today: day.toISOString().slice(0, 10),
+      todayMinutes, // presence expected today, null when there is none
       autoLeaveNeedsRequest: !!sched?.autoLeaveNeedsRequest,
       sickRequestDeadlineDays: sched ? sched.sickRequestDeadlineDays : null,
     };

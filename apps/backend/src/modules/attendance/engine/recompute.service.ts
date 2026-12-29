@@ -84,6 +84,12 @@ export class RecomputeService {
     return n;
   }
 
+  // Presence expected of a person on one day (see CalcService.presenceTarget); guards on a rota have none.
+  async presenceTarget(userId: string, gregDate: Date): Promise<number | null> {
+    if (await this.guardCalc.findActiveGuardShiftId(userId, gregDate, gregDate)) return null;
+    return this.calc.presenceTarget(userId, gregDate);
+  }
+
   // Derive affected work-days from a batch of imported raw rows and recompute.
   async recomputeForRawRows(rows: Array<{ userId: string | null; punchAt: Date }>): Promise<number> {
     const pairs = rows
