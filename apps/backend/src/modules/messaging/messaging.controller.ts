@@ -58,7 +58,7 @@ export class MessagingController {
       type: body.type || 'TEXT',
       replyToId: body.replyToId,
     });
-    this.gateway.notifyConversation(convId, 'message:new', msg);
+    this.gateway.announceMessage(convId, req.user.userId, msg);
     return msg;
   }
 
@@ -105,7 +105,7 @@ export class MessagingController {
         type,
       },
     });
-    this.gateway.notifyConversation(convId, 'message:new', msg);
+    this.gateway.announceMessage(convId, req.user.userId, msg);
     return msg;
   }
 

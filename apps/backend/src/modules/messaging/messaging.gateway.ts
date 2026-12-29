@@ -7,7 +7,7 @@ import {
   ConnectedSocket,
   MessageBody,
 } from '@nestjs/websockets';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -27,6 +27,7 @@ import { AuthSettingsService } from '../auth-settings/auth-settings.service';
 @Injectable()
 export class MessagingGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer() server!: Server;
+  private readonly logger = new Logger(MessagingGateway.name);
 
   constructor(
     private jwt: JwtService,
@@ -114,21 +115,26 @@ export class MessagingGateway implements OnGatewayConnection, OnGatewayDisconnec
       type: data.type,
       replyToId: data.replyToId,
     });
-    this.server.to(`conv:${data.conversationId}`).emit('message:new', msg);
-    this.pushToMembers(data.conversationId, socket.data.userId, msg).catch(() => undefined);
+    this.announceMessage(data.conversationId, socket.data.userId, msg);
     return { ok: true, message: msg };
   }
 
+  /** A new message, however it was sent (socket, REST fallback, file upload): live update plus push. */
+  announceMessage(conversationId: string, senderId: string, msg: any) {
+    this.server.to(`conv:${conversationId}`).emit('message:new', msg);
+    this.pushToMembers(conversationId, senderId, msg).catch((e) => this.logger.warn(`chat push failed: ${e?.message}`));
+  }
+
   // Every other member gets a push, even with the app open in a background tab (a live socket is not
-  // the same as the person looking at the screen). The service worker skips it when a tab is focused.
+  // the same as the person looking at the screen). The service worker skips it when the open page says it is already on screen.
   private async pushToMembers(conversationId: string, senderId: string, msg: any) {
     const members = await this.prisma.chatMember.findMany({ where: { conversationId, userId: { not: senderId } }, select: { userId: true } });
-    const offline = members.map((m) => m.userId);
-    if (!offline.length) return;
+    const recipients = members.map((m) => m.userId);
+    if (!recipients.length) return;
     const sender = await this.prisma.user.findUnique({ where: { id: senderId }, select: { firstName: true, lastName: true } });
     const name = [sender?.firstName, sender?.lastName].filter(Boolean).join(' ') || 'پیام جدید';
     const body = msg?.type && msg.type !== 'TEXT' ? 'فایل/رسانه ارسال کرد' : String(msg?.content ?? '');
-    this.push.sendToUsers(offline, { title: name, body, url: '/dashboard/messaging', tag: `chat-${conversationId}` });
+    this.push.sendToUsers(recipients, { title: name, body, url: '/dashboard/messaging', tag: `chat-${conversationId}` });
   }
 
   @SubscribeMessage('message:edit')
