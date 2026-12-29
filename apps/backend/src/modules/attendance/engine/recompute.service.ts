@@ -219,6 +219,75 @@ export class RecomputeService {
   }
 
   /**
+   * Days whose deciding (newest) override carries an hourly-leave window but whose stored row does not
+   * match what the engine computes now — chiefly days approved before the window was kept apart from the
+   * punches (migration 20261229090000 moved those windows). Read-only.
+   *  - days: before/after of every day applyLeaveWindowDays() would rewrite
+   *  - guards: days of guard-duty users, left out (their range-based engine must not be run for this)
+   *  - review: an admin later saved the day with the leave window still filled in as check-in/check-out;
+   *    whether those are real punches is a human decision
+   */
+  async previewLeaveWindowDays() {
+    const windows = await this.prisma.attendanceOverride.findMany({
+      where: { leaveFrom: { not: null }, leaveTo: { not: null } },
+      select: { userId: true, gregDate: true },
+      distinct: ['userId', 'gregDate'],
+    });
+    const byUser = new Map<string, Date[]>();
+    for (const w of windows) byUser.set(w.userId, [...(byUser.get(w.userId) ?? []), w.gregDate]);
+    const users = new Map((await this.prisma.user.findMany({
+      where: { id: { in: [...byUser.keys()] } }, select: { id: true, firstName: true, lastName: true },
+    })).map((u) => [u.id, `${u.firstName} ${u.lastName}`.trim()]));
+
+    const days: Array<{ userId: string; name: string; gregDate: Date; current: Record<string, any> | null; computed: Record<string, any> }> = [];
+    const guards: Array<{ userId: string; name: string; gregDate: Date }> = [];
+    const review: Array<{ userId: string; name: string; gregDate: Date; from: Date; to: Date }> = [];
+    const ms = (v: any) => (v instanceof Date ? v.getTime() : v ?? null);
+    const fields = [...RecomputeService.DIFF_FIELDS, 'firstCheckIn', 'lastCheckOut', 'hourlyLeaveFrom', 'hourlyLeaveTo'];
+    for (const [userId, dates] of byUser) {
+      dates.sort((a, b) => a.getTime() - b.getTime());
+      const name = users.get(userId) ?? '—';
+      // Same range check as recomputeDays(): a guard shift anywhere in the range would route every day to the guard engine.
+      if (await this.guardCalc.findActiveGuardShiftId(userId, dates[0], dates[dates.length - 1])) {
+        guards.push(...dates.map((gregDate) => ({ userId, name, gregDate })));
+        continue;
+      }
+      const overrides = await this.prisma.attendanceOverride.findMany({
+        where: { userId, gregDate: { in: dates } }, orderBy: { createdAt: 'desc' },
+      });
+      for (const gregDate of dates) {
+        const own = overrides.filter((o) => o.gregDate.getTime() === gregDate.getTime());
+        const last = own[0];
+        if (!last.leaveFrom) {
+          const win = own.find((o) => o.leaveFrom)!;
+          if (!last.requestId && ms(last.newCheckIn) === ms(win.leaveFrom) && ms(last.newCheckOut) === ms(win.leaveTo)) {
+            review.push({ userId, name, gregDate, from: win.leaveFrom!, to: win.leaveTo! });
+          }
+          continue;
+        }
+        const { current, computed } = await this.calc.previewDay(userId, gregDate);
+        if (!computed) continue;
+        if (!current || fields.some((f) => ms((current as any)[f]) !== ms((computed as any)[f]))) {
+          days.push({ userId, name, gregDate, current, computed });
+        }
+      }
+    }
+    days.sort((a, b) => a.name.localeCompare(b.name, 'fa') || a.gregDate.getTime() - b.gregDate.getTime());
+    return { days, guards, review };
+  }
+
+  // Recompute exactly the days previewLeaveWindowDays() lists. The old rows go to the audit log first.
+  async applyLeaveWindowDays(adminId: string) {
+    const { days } = await this.previewLeaveWindowDays();
+    if (!days.length) return { recomputed: 0, remaining: 0 };
+    await this.prisma.auditLog.create({
+      data: { adminId, userId: adminId, action: 'ATTENDANCE_LEAVE_WINDOW_RECOMPUTE', details: JSON.parse(JSON.stringify({ before: days.map((d) => d.current ?? { userId: d.userId, gregDate: d.gregDate, missing: true }) })) },
+    });
+    const recomputed = await this.recomputeDays(days.map((d) => ({ userId: d.userId, gregDate: d.gregDate })));
+    return { recomputed, remaining: (await this.previewLeaveWindowDays()).days.length };
+  }
+
+  /**
    * Release a card number from any other user that currently holds it, so it
    * can be assigned to a new owner without violating the unique constraint.
    * Detaches their raw punches (set userId=null → re-linked to the new owner)

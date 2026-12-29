@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../auth/jwt.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles } from '../../auth/roles.decorator';
@@ -105,5 +105,17 @@ export class MaintenanceController {
   @Post('future-cleanup/apply')
   applyFutureCleanup() {
     return this.recompute.deleteFutureBogusDays().then((deleted) => ({ deleted }));
+  }
+
+  // Read-only: days with an approved hourly-leave window whose stored numbers are out of date.
+  @Get('leave-windows/preview')
+  previewLeaveWindows() {
+    return this.recompute.previewLeaveWindowDays();
+  }
+
+  // Recomputes exactly those days; the previous rows are kept in the audit log.
+  @Post('leave-windows/apply')
+  applyLeaveWindows(@Req() req: any) {
+    return this.recompute.applyLeaveWindowDays(req.user.id);
   }
 }

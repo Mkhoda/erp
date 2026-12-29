@@ -192,6 +192,34 @@ export default function SyncMonitorPage() {
     finally { setCleanupBusy(false); setTimeout(() => setMaintMsg(null), 8000); }
   }
 
+  // Hourly leave approved before its window was kept apart from the punches: preview the affected days, then recompute only those.
+  const [leaveFix, setLeaveFix] = React.useState<{ days: any[]; guards: any[]; review: any[] } | null>(null);
+  const [leaveFixBusy, setLeaveFixBusy] = React.useState(false);
+  const say = (m: string, ms = 8000) => { setMaintMsg(m); setTimeout(() => setMaintMsg(null), ms); };
+
+  async function previewLeaveFix() {
+    setLeaveFixBusy(true); setMaintMsg(null);
+    try {
+      const r = await fetch(`${API}/attendance/maintenance/leave-windows/preview`, { headers: h });
+      if (!r.ok) throw new Error();
+      setLeaveFix(await r.json());
+    } catch { say("خطا در پیش‌نمایش مرخصی‌های ساعتی"); }
+    finally { setLeaveFixBusy(false); }
+  }
+  async function applyLeaveFix() {
+    if (!leaveFix?.days.length) return;
+    if (!confirm(`${faNum(leaveFix.days.length)} روز بازمحاسبه می‌شود و کارکرد، اضافه‌کار و مرخصی آن‌ها تغییر می‌کند. مقادیر قبلی در گزارش حسابرسی می‌ماند. ادامه می‌دهید؟`)) return;
+    setLeaveFixBusy(true);
+    try {
+      const r = await fetch(`${API}/attendance/maintenance/leave-windows/apply`, { method: "POST", headers: h });
+      if (!r.ok) throw new Error();
+      const d = await r.json();
+      say(`${faNum(d.recomputed)} روز بازمحاسبه شد${d.remaining ? ` — ${faNum(d.remaining)} روز هنوز نیاز به بررسی دارد` : ""}`);
+      setLeaveFix(null);
+    } catch { say("خطا در بازمحاسبه"); }
+    finally { setLeaveFixBusy(false); }
+  }
+
   if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>;
 
   return (
@@ -245,6 +273,13 @@ export default function SyncMonitorPage() {
           <span className="text-xs text-theme-muted flex items-center gap-1"><AlertTriangle className="w-3.5 h-3.5 text-red-500" /> پاک‌سازی رکوردهای اشتباهِ روزهای آینده (باگ تبدیل خودکار روزهای آینده به مرخصی — همه‌ی کاربران)</span>
           <button onClick={previewCleanup} disabled={cleanupBusy} className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white disabled:opacity-50">
             {cleanupBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <AlertTriangle className="w-4 h-4" />} پیش‌نمایش رکوردهای اشتباه
+          </button>
+        </div>
+
+        <div className="pt-2 border-t border-theme space-y-2">
+          <span className="text-xs text-theme-muted flex items-center gap-1"><Clock className="w-3.5 h-3.5 text-blue-500" /> اصلاح مرخصی‌های ساعتی قدیمی — روزهایی که بازه‌ی مرخصی جای ورود و خروج حساب شده بود</span>
+          <button onClick={previewLeaveFix} disabled={leaveFixBusy} className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white disabled:opacity-50">
+            {leaveFixBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Clock className="w-4 h-4" />} پیش‌نمایش روزهای درگیر
           </button>
         </div>
 
@@ -353,6 +388,49 @@ export default function SyncMonitorPage() {
           </table>
         </div>
       </div>
+
+      <Modal
+        open={!!leaveFix}
+        onClose={() => setLeaveFix(null)}
+        title="اصلاح مرخصی‌های ساعتی قدیمی"
+        subtitle="تا دکمه‌ی بازمحاسبه را نزنید چیزی تغییر نمی‌کند"
+        size="xl"
+        footer={<>
+          <button onClick={() => setLeaveFix(null)} className="btn-theme-secondary text-sm">بستن</button>
+          {!!leaveFix?.days.length && <button onClick={applyLeaveFix} disabled={leaveFixBusy} className="btn-theme-primary text-sm disabled:opacity-50">بازمحاسبه‌ی {faNum(leaveFix.days.length)} روز</button>}
+        </>}
+      >
+        {leaveFix && (
+          <div className="space-y-3 text-xs">
+            {!leaveFix.days.length ? <div className="text-sm text-theme-muted text-center py-8">روزی برای بازمحاسبه نیست</div> : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-center">
+                  <thead><tr className="text-theme-muted border-b border-theme">
+                    {["کارمند", "تاریخ", "ورود", "خروج", "وضعیت", "کارکرد", "اضافه‌کار", "کسری", "مرخصی"].map(t => <th key={t} className="py-2 px-2 font-medium">{t}</th>)}
+                  </tr></thead>
+                  <tbody>{leaveFix.days.map(d => {
+                    const time = (v: any) => v ? new Date(v).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tehran", hour12: false }) : "—";
+                    const cell = (k: string, f: (v: any) => string) => {
+                      const a = d.current ? f(d.current[k]) : "—", b = f(d.computed[k]);
+                      return <td key={k} className="px-2 whitespace-nowrap">{a === b ? <span className="text-theme-muted">{b}</span> : <><span className="text-theme-muted line-through">{a}</span> <b className="text-theme-primary">{b}</b></>}</td>;
+                    };
+                    return (
+                      <tr key={d.userId + d.gregDate} className="border-b border-theme/40">
+                        <td className="py-1.5 px-2 text-theme-primary whitespace-nowrap">{d.name}</td>
+                        <td className="px-2 whitespace-nowrap">{new Date(d.gregDate).toLocaleDateString("fa-IR", { timeZone: "UTC" })}</td>
+                        {cell("firstCheckIn", time)}{cell("lastCheckOut", time)}{cell("status", v => STATUS_FA[v] || v)}
+                        {cell("workedMinutes", fmtMin)}{cell("overtimeMinutes", fmtMin)}{cell("deficitMinutes", fmtMin)}{cell("leaveMinutes", fmtMin)}
+                      </tr>
+                    );
+                  })}</tbody>
+                </table>
+              </div>
+            )}
+            {!!leaveFix.review.length && <div className="rounded-lg bg-amber-500/10 text-amber-700 p-2">نیاز به بررسی دستی (بعد از تایید مرخصی، مدیر روز را با همان ساعت‌ها ذخیره کرده): {leaveFix.review.map(r => `${r.name} ${new Date(r.gregDate).toLocaleDateString("fa-IR", { timeZone: "UTC" })}`).join("، ")}</div>}
+            {!!leaveFix.guards.length && <div className="rounded-lg bg-theme-secondary/40 text-theme-muted p-2">روزهای نگهبان‌ها بازمحاسبه نمی‌شوند: {leaveFix.guards.map(r => `${r.name} ${new Date(r.gregDate).toLocaleDateString("fa-IR", { timeZone: "UTC" })}`).join("، ")}</div>}
+          </div>
+        )}
+      </Modal>
 
       <Modal
         open={previewOpen}
