@@ -6,7 +6,10 @@ import { ToastProvider } from "./components/ui/Toast";
 import GlobalErrorReporter from "./components/GlobalErrorReporter";
 
 export const viewport: Viewport = {
-  themeColor: '#0B5ED7',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f7f9f4' },
+    { media: '(prefers-color-scheme: dark)', color: '#0F2A12' },
+  ],
   width: 'device-width',
   initialScale: 1,
 };
@@ -47,11 +50,17 @@ export async function generateMetadata(): Promise<Metadata> {
       title: name,
     },
     icons: {
-      icon: '/icons/icon-192.png',
-      apple: '/icons/icon-192.png',
+      icon: [
+        { url: '/favicon.ico', sizes: '48x48' },
+        { url: '/icons/icon-32.png', sizes: '32x32', type: 'image/png' },
+        { url: '/favicon.svg', type: 'image/svg+xml' },
+      ],
+      apple: '/apple-touch-icon.png',
     },
   };
 }
+
+const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`;
 
 export default function RootLayout({
   children,

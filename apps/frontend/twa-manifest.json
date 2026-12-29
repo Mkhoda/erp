@@ -2,7 +2,7 @@
   "packageId": "com.arzesh.erp",
   "host": "your-domain.com",
   "name": "سامانه جامع ارزش",
-  "themeColor": "#0B5ED7",
+  "themeColor": "#0F2A12",
   "navigationColor": "#000000",
   "backgroundColor": "#ffffff",
   "enableNotifications": true,

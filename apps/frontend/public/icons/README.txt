@@ -1,5 +1,4 @@
-Place your PWA icons here:
-- icon-192.png (192x192)
-- icon-512.png (512x512)
-- maskable-192.png (192x192, maskable safe zone)
-- maskable-512.png (512x512, maskable safe zone)
+Generated from the Andishkadeh Arzesh logo package (app-icon.svg = base-logo.svg).
+icon-*: rounded app icon. maskable-*: full-bleed ground, mark inside the safe zone.
+monochrome-*: white silhouette for the Android status bar (push badge).
+../brand: logo for light grounds and -dark for dark grounds, used by app/components/BrandLogo.tsx.
