@@ -191,7 +191,7 @@ export default function MyTicketsPage() {
   return (
     <div className="max-w-5xl mx-auto p-4 space-y-4" dir="rtl">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 max-md:hidden">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-brand-600 flex items-center justify-center shadow-lg shadow-violet-500/30">
             <TicketCheck className="w-5 h-5 text-white" />
@@ -202,7 +202,7 @@ export default function MyTicketsPage() {
           </div>
         </div>
         <Link href="/dashboard/tickets/new"
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium">
+          className="max-md:hidden flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium">
           <Plus className="w-4 h-4" /> تیکت جدید
         </Link>
       </div>
@@ -242,12 +242,12 @@ export default function MyTicketsPage() {
 
           {/* Filters */}
           <div className="bg-theme-card border border-theme rounded-xl p-3 flex flex-wrap gap-2">
-            <div className="flex-1 min-w-48 relative">
+            <div className="flex-1 min-w-0 relative">
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-theme-muted" />
               <input className="input-theme text-sm pr-9 w-full" placeholder="جستجو..."
                 value={mySearch} onChange={e => { setMySearch(e.target.value); setMyPage(1); }} />
             </div>
-            <select className="input-theme text-sm" value={myStatus} onChange={e => { setMyStatus(e.target.value); setMyPage(1); }}>
+            <select className="input-theme text-sm max-md:!w-auto max-md:max-w-36" value={myStatus} onChange={e => { setMyStatus(e.target.value); setMyPage(1); }}>
               <option value="">همه وضعیت‌ها</option>
               {Object.entries(STATUS_FA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
@@ -288,12 +288,12 @@ export default function MyTicketsPage() {
 
           {/* Filters */}
           <div className="bg-theme-card border border-theme rounded-xl p-3 flex flex-wrap gap-2">
-            <div className="flex-1 min-w-48 relative">
+            <div className="flex-1 min-w-0 relative">
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-theme-muted" />
               <input className="input-theme text-sm pr-9 w-full" placeholder="جستجو..."
                 value={deptSearch} onChange={e => { setDeptSearch(e.target.value); setDeptPage(1); }} />
             </div>
-            <select className="input-theme text-sm" value={deptStatus} onChange={e => { setDeptStatus(e.target.value); setDeptPage(1); }}>
+            <select className="input-theme text-sm max-md:!w-auto max-md:max-w-36" value={deptStatus} onChange={e => { setDeptStatus(e.target.value); setDeptPage(1); }}>
               <option value="">همه وضعیت‌ها</option>
               {Object.entries(STATUS_FA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>

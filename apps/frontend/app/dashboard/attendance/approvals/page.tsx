@@ -3,6 +3,7 @@ import React from "react";
 import { Loader2, CheckCircle2, XCircle, ClipboardCheck, ArrowLeftRight } from "lucide-react";
 import Modal from "../../../components/ui/Modal";
 import JalaliDatePicker from "../../../components/ui/JalaliDatePicker";
+import { Initials, PhoneChips, PhoneFilters } from "../../../components/mobile/PhoneParts";
 import { pageTitle } from "../../../../lib/branding";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
@@ -144,11 +145,14 @@ export default function ApprovalsPage() {
 
   return (
     <div className="max-w-5xl mx-auto p-4 space-y-4" dir="rtl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <PhoneChips value={statusF} onChange={setStatusF}
+        items={[{ key: "PENDING", label: "در انتظار" }, { key: "APPROVED", label: "تایید شده" }, { key: "REJECTED", label: "رد شده" }, { key: "ALL", label: "همه" }]} />
+      <div className="flex flex-wrap items-center justify-between gap-3 max-md:hidden">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center"><ClipboardCheck className="w-5 h-5 text-white" /></div>
           <div><h1 className="text-xl font-bold text-theme-primary">صف تایید حضور</h1><p className="text-sm text-theme-muted">{filteredRows.length.toLocaleString("fa-IR")} از {rows.length.toLocaleString("fa-IR")} درخواست</p></div>
         </div>
+        <PhoneFilters active={[search, typeF !== "ALL", dateFrom, dateTo, sickOnly, attF].filter(Boolean).length}>
         <div className="flex flex-wrap items-center gap-2">
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="جستجوی کارمند..." className="input-theme text-sm w-auto" />
           <select className="input-theme text-sm w-auto" value={typeF} onChange={e => setTypeF(e.target.value)}>
@@ -183,6 +187,7 @@ export default function ApprovalsPage() {
             <option value="without">بدون برگه مرخصی</option>
           </select>
         </div>
+        </PhoneFilters>
       </div>
 
       {statusF === "PENDING" && pendingShown.length > 0 && (
@@ -206,7 +211,39 @@ export default function ApprovalsPage() {
 
       <div className="bg-theme-card border border-theme rounded-xl overflow-hidden">
         {loading ? <div className="flex items-center justify-center h-56"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div> : (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="md:hidden">
+            {filteredRows.length === 0 && <li className="py-10 text-center text-sm text-theme-muted">درخواستی نیست</li>}
+            {filteredRows.map(q => (
+              <li key={q.id} className={`flex items-center gap-3 px-3 py-3 border-t border-theme first:border-t-0 ${picked.has(q.id) ? "bg-brand-500/10" : ""}`}>
+                <button type="button" disabled={q.status !== "PENDING"} onClick={() => toggle(q.id)} aria-pressed={picked.has(q.id)} aria-label="انتخاب درخواست">
+                  {picked.has(q.id)
+                    ? <span className="flex items-center justify-center w-10 h-10 rounded-full bg-brand-600 text-white"><CheckCircle2 className="w-5 h-5" /></span>
+                    : <Initials first={q.user?.firstName} last={q.user?.lastName} />}
+                </button>
+                <button type="button" onClick={() => openRow(q)} className="flex-1 min-w-0 text-right">
+                  <span className="flex items-center gap-2">
+                    <span className="flex-1 truncate text-[15px] font-medium text-theme-primary">{q.user ? `${q.user.firstName} ${q.user.lastName}` : "—"}</span>
+                    <span className={`text-[11px] px-2 py-0.5 rounded-full shrink-0 ${q.status === "APPROVED" ? "bg-green-500/15 text-green-600" : q.status === "REJECTED" ? "bg-red-500/15 text-red-600" : "bg-amber-500/15 text-amber-600"}`}>{REQ_STATUS_FA[q.status] || q.status}</span>
+                  </span>
+                  <span className="block mt-0.5 text-xs text-theme-secondary">
+                    {reqTypeLabel(q)}، {faDate(q.gregDate)}
+                    {isHourlyLeave(q) && q.requestedIn && q.requestedOut ? `، ${faTime(q.requestedIn)} تا ${faTime(q.requestedOut)}` : ""}
+                    {!isHourlyLeave(q) && (q.requestedIn || q.clearCheckIn) ? `، ورود ${q.clearCheckIn ? "حذف" : faTime(q.requestedIn)}` : ""}
+                    {!isHourlyLeave(q) && (q.requestedOut || q.clearCheckOut) ? `، خروج ${q.clearCheckOut ? "حذف" : faTime(q.requestedOut)}` : ""}
+                  </span>
+                  {q.description && <span className="block mt-0.5 text-xs text-theme-muted truncate">{q.description}</span>}
+                  {(q.isSickLeave || q.noticePenalty > 0) && (
+                    <span className="flex flex-wrap gap-x-3 mt-0.5 text-[11px]">
+                      {q.isSickLeave && <span className={q.attachment ? "text-green-600" : "text-red-600"}>{q.attachment ? "برگه‌ی مرخصی دارد" : "برگه‌ی مرخصی ندارد"}</span>}
+                      {q.noticePenalty > 0 && <span className="text-red-600">{noticeNote(q)}، کسر {q.noticePenalty.toLocaleString("fa-IR")} امتیاز</span>}
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="max-md:hidden overflow-x-auto">
             <table className="w-full text-sm text-center">
               <thead><tr className="text-theme-muted border-b border-theme bg-theme-secondary/30">
                 <th className="py-2 px-2 w-8"><input type="checkbox" disabled={statusF !== "PENDING" || !pendingShown.length} checked={pendingShown.length > 0 && pendingShown.every(q => picked.has(q.id))} onChange={e => setPicked(e.target.checked ? new Set(pendingShown.map(q => q.id)) : new Set())} /></th>
@@ -247,6 +284,7 @@ export default function ApprovalsPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

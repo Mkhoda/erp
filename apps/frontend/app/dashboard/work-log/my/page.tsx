@@ -17,6 +17,12 @@ const shiftDate = (d: string, days: number) => new Date(Date.parse(d + "T00:00:0
 
 type Board = any;
 
+// Phones show the month as one sideways strip: keep the open day in view.
+const centerDay = (el: HTMLElement | null) => {
+  const row = el?.parentElement;
+  if (el && row && row.scrollWidth > row.clientWidth) row.scrollLeft += el.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - el.clientWidth) / 2;
+};
+
 export default function MyWorkLogPage() {
   React.useEffect(() => { document.title = pageTitle("عملکرد من"); }, []);
   const toast = useToast();
@@ -175,7 +181,7 @@ export default function MyWorkLogPage() {
       {ConfirmDlg}
       {/* Header + date navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 max-md:hidden">
           <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center"><ListTodo className="w-5 h-5 text-white" /></div>
           <div>
             <h1 className="text-xl font-bold text-theme-primary">عملکرد من</h1>
@@ -194,17 +200,17 @@ export default function MyWorkLogPage() {
           {/* Month strip */}
           <div className="bg-theme-card border border-theme rounded-xl p-3">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-semibold text-theme-primary">{J_MONTHS[b.jMonth - 1]} {toFa(String(b.jYear))}</span>
-              <div className="flex flex-wrap gap-3 text-[11px] text-theme-muted">
+              <span className="text-sm font-semibold text-theme-primary whitespace-nowrap">{J_MONTHS[b.jMonth - 1]} {toFa(String(b.jYear))}</span>
+              <div className="flex flex-wrap gap-3 max-md:gap-x-2 max-md:gap-y-0 max-md:justify-end text-[11px] text-theme-muted">
                 {["SUBMITTED", "LATE", "MISSING", "PENDING", "NOT_REQUIRED"].map(s => (
                   <span key={s} className="flex items-center gap-1"><span className={`w-2 h-2 rounded-full ${STATE_META[s].dot}`} />{STATE_META[s].label}</span>
                 ))}
               </div>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5 max-md:flex-nowrap max-md:-mx-3 max-md:px-3 max-md:py-1 max-md:overflow-x-auto max-md:[scrollbar-width:none]">
               {(b.days as any[]).map(d => (
-                <button key={d.date} onClick={() => go(d.date)} title={`${STATE_META[d.state].label}${d.status ? ` — ${STATUS_FA[d.status] || d.status}` : ""}${d.loggedMinutes ? ` — ${fmtMin(d.loggedMinutes)}` : ""}`}
-                  className={`relative w-10 h-11 rounded-lg border text-xs flex flex-col items-center justify-center transition-colors ${d.date === date ? "border-brand-500 ring-2 ring-brand-500/30" : "border-theme hover:bg-theme-hover"}`}>
+                <button key={d.date} ref={d.date === date ? centerDay : undefined} onClick={() => go(d.date)} title={`${STATE_META[d.state].label}${d.status ? ` — ${STATUS_FA[d.status] || d.status}` : ""}${d.loggedMinutes ? ` — ${fmtMin(d.loggedMinutes)}` : ""}`}
+                  className={`relative shrink-0 w-10 h-11 rounded-lg border text-xs flex flex-col items-center justify-center transition-colors ${d.date === date ? "border-brand-500 ring-2 ring-brand-500/30" : "border-theme hover:bg-theme-hover"}`}>
                   <span className="text-theme-primary font-medium">{toFa(String(d.jDay))}</span>
                   <span className={`mt-1 w-2 h-2 rounded-full ${STATE_META[d.state].dot}`} />
                 </button>

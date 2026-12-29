@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { Loader2, Fingerprint, Pencil, AlertTriangle, Send, Hourglass, Eye, Paperclip, Upload, X, ChevronDown } from "lucide-react";
+import { Loader2, Fingerprint, Pencil, AlertTriangle, Send, Hourglass, Eye, Paperclip, Upload, X, ChevronDown, Check } from "lucide-react";
 import Modal from "../../../components/ui/Modal";
 import TimeSelect from "../../../components/ui/TimeSelect";
 import JalaliDatePicker from "../../../components/ui/JalaliDatePicker";
@@ -8,6 +8,8 @@ import JalaliPeriodPicker from "../../../components/ui/JalaliPeriodPicker";
 import { jalaliToGregorian as j2iso, parseIso } from "../../../components/ui/jalali-calendar";
 import DayDetailModal from "../../../components/attendance/DayDetailModal";
 import RequirementPanel from "../../../components/attendance/RequirementPanel";
+import { PhoneChips, PhoneFilters, PhoneFold } from "../../../components/mobile/PhoneParts";
+import { useQuickAction } from "../../../../lib/phone-ui";
 import { pageTitle } from "../../../../lib/branding";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
@@ -199,6 +201,7 @@ export default function MyAttendancePage() {
   // Group request: selected work dates (YYYY-MM-DD). Only days of the CURRENT Jalali month are selectable.
   const [selected, setSelected] = React.useState<Set<string>>(new Set());
   const curJ = React.useMemo(() => currentJalali(), []);
+  const prevJ = { jYear: curJ.jMonth === 1 ? curJ.jYear - 1 : curJ.jYear, jMonth: curJ.jMonth === 1 ? 12 : curJ.jMonth - 1 };
   const isCurMonthDay = (g: string) => { const p = toJalali(+g.slice(0, 4), +g.slice(5, 7), +g.slice(8, 10)); return p.jy === curJ.jYear && p.jm === curJ.jMonth; };
   React.useEffect(() => { setSelected(new Set()); }, [jYear, jMonth, jDay]);
   const [detail, setDetail] = React.useState<any>(null);
@@ -270,6 +273,8 @@ export default function MyAttendancePage() {
     setLeaveForm({ jy, jm, jd, type: "LEAVE", leaveStart: "", leaveEnd: "", description: "", attachment: "" });
     setLeaveModal(true);
   }
+
+  useQuickAction("leave", openLeaveModal);
 
   async function onPickLeaveAttachment(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -392,17 +397,23 @@ export default function MyAttendancePage() {
 
   return (
     <div className="max-w-[100rem] mx-auto p-4 space-y-4" dir="rtl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <PhoneChips value={jDay ? null : jYear === curJ.jYear && jMonth === curJ.jMonth ? "this" : jYear === prevJ.jYear && jMonth === prevJ.jMonth ? "prev" : null}
+        items={[{ key: "this", label: "این ماه" }, { key: "prev", label: "ماه قبل" }]}
+        onChange={k => { const p = k === "this" ? curJ : prevJ; setJYear(p.jYear); setJMonth(p.jMonth); setJDay(0); }} />
+      <div className="flex flex-wrap items-center justify-between gap-3 max-md:hidden">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center"><Fingerprint className="w-5 h-5 text-white" /></div>
           <div><h1 className="text-xl font-bold text-theme-primary">حضور من</h1><p className="text-sm text-theme-muted">کارکرد روزانه و درخواست اصلاح</p></div>
         </div>
-        <div className="flex items-center gap-2">
-          <JalaliPeriodPicker className="min-w-44" value={{ jYear, jMonth, jDay }}
-            onChange={p => { setJYear(p.jYear); setJMonth(p.jMonth); setJDay(p.jDay); }} />
-        </div>
+        <PhoneFilters active={jDay ? 1 : 0}>
+          <div className="flex items-center gap-2">
+            <JalaliPeriodPicker className="min-w-44" value={{ jYear, jMonth, jDay }}
+              onChange={p => { setJYear(p.jYear); setJMonth(p.jMonth); setJDay(p.jDay); }} />
+          </div>
+        </PhoneFilters>
       </div>
 
+      <PhoneFold title="مانده‌ی مرخصی" hint={leave ? fmtDH(leave.remainingDays) : undefined}>
       {leave && (
         <div className="border border-brand-500/30 rounded-xl overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 bg-brand-500/10 border-b border-brand-500/20">
@@ -462,10 +473,11 @@ export default function MyAttendancePage() {
       )}
 
       {ledger && <LeaveDaysSection ledger={ledger} uploading={docUploading} onUpload={uploadLeaveDoc} />}
-
-      {summary && <RequirementPanel summary={summary} />}
+      </PhoneFold>
 
       {summary && (
+        <PhoneFold title="جمع این دوره" hint={`کارکرد ${fmtMin(summary.workedMinutes)}`}>
+        <RequirementPanel summary={summary} />
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">
           <Sum label="روزها" value={faNum(summary.days)} />
           <Sum label="کارکرد" value={fmtMin(summary.workedMinutes)} />
@@ -480,6 +492,7 @@ export default function MyAttendancePage() {
           <Sum label={`دورکاری (${faNum(summary.remoteDays || 0)} روز)`} value={fmtMin(summary.remoteMinutes || 0)} cls="text-cyan-600" />
           <Sum label="اضافه‌کار دورکاری" value={fmtMin(summary.remoteOvertimeMinutes || 0)} cls="text-cyan-700" />
         </div>
+        </PhoneFold>
       )}
 
       {(() => {
@@ -487,7 +500,7 @@ export default function MyAttendancePage() {
         return unresolved.length > 0 ? (
           <div className="flex items-center gap-2 text-sm text-orange-700 bg-orange-500/10 rounded-xl px-4 py-3">
             <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>{faNum(unresolved.length)} روز نیاز به تعیین وضعیت دارد (ناقص یا غیبت). با دکمه‌ی ✏️ روبه‌روی هر روز، اصلاح ساعت، ماموریت یا تبدیل به استعلاجی ثبت کنید.</span>
+            <span>{faNum(unresolved.length)} روز نیاز به تعیین وضعیت دارد (ناقص یا غیبت). با دکمه‌ی درخواست هر روز، اصلاح ساعت، ماموریت یا تبدیل به استعلاجی ثبت کنید.</span>
           </div>
         ) : null;
       })()}
@@ -506,7 +519,45 @@ export default function MyAttendancePage() {
 
       <div className="bg-theme-card border border-theme rounded-xl overflow-hidden">
         {loading ? <div className="flex items-center justify-center h-56"><Loader2 className="w-6 h-6 animate-spin text-brand-500" /></div> : (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="md:hidden">
+            {rows.length === 0 && <li className="py-10 text-center text-sm text-theme-muted">رکوردی نیست</li>}
+            {rows.slice((page - 1) * pageSize, page * pageSize).map(r => {
+              const date = r.gregDate.slice(0, 10);
+              const ls = liveStatus(r);
+              const isPending = pendingDates.has(date);
+              const needs = (ls === "INCOMPLETE" || ls === "ABSENT") && !isPending;
+              const chips = ([["تاخیر", r.delayMinutes, "text-amber-600"], ["تعجیل", r.earlyLeaveMinutes, "text-yellow-600"], ["کسری", r.deficitMinutes, "text-orange-600"], ["مرخصی", r.leaveMinutes, "text-blue-600"], ["اضافه‌کار", r.overtimeMinutes, "text-violet-600"], ["تعطیل‌کاری", r.holidayOvertimeMinutes, "text-rose-600"]] as [string, number, string][]).filter(c => c[1]);
+              const provisional = rules.autoLeaveNeedsRequest && r.autoConvertedLeave && ls === "LEAVE" && !isPending && !myReqs.some((q: any) => q.gregDate.slice(0, 10) === date && q.status !== "REJECTED");
+              return (
+                <li key={r.id} className={`flex gap-3 px-3 py-3 border-t border-theme first:border-t-0 ${needs ? "bg-orange-500/5" : ""}`}>
+                  <button type="button" disabled={!canSelect(r)} onClick={() => toggleSel(date)} aria-pressed={selected.has(date)}
+                    aria-label={`انتخاب ${faDOW(r.gregDate)} ${faDate(r.gregDate)} برای درخواست گروهی`}
+                    className={`flex flex-col items-center justify-center w-12 h-12 rounded-2xl shrink-0 ${selected.has(date) ? "bg-brand-600 text-white" : "bg-slate-500/10 text-theme-primary"}`}>
+                    {selected.has(date) ? <Check className="w-5 h-5" /> : <>
+                      <span className="text-base font-semibold leading-none">{new Date(r.gregDate).toLocaleDateString("fa-IR", { day: "numeric", timeZone: "UTC" })}</span>
+                      <span className="mt-1 text-[10px] leading-none opacity-70">{faDOW(r.gregDate)}</span>
+                    </>}
+                  </button>
+                  <button type="button" onClick={() => openDetail(r)} className="flex-1 min-w-0 text-right">
+                    <span className="flex items-center gap-2">
+                      <span className="text-[15px] font-medium text-theme-primary" >{r.firstCheckIn && r.lastCheckOut ? `${faTime(r.firstCheckIn)} تا ${faTime(r.lastCheckOut)}` : r.firstCheckIn ? `از ${faTime(r.firstCheckIn)}` : r.lastCheckOut ? `تا ${faTime(r.lastCheckOut)}` : "بدون تردد"}</span>
+                      <span className={`text-[11px] px-2 py-0.5 rounded-full ${STATUS_CLS[ls] || ""}`}>{STATUS_FA[ls] || r.status}</span>
+                    </span>
+                    <span className="flex flex-wrap gap-x-3 mt-1 text-xs text-theme-muted">
+                      <span>کارکرد <span className="text-theme-secondary" dir="ltr">{fmtMin(r.workedMinutes)}</span></span>
+                      {chips.map(([l, v, c]) => <span key={l} className={c}>{l} <span dir="ltr">{fmtMin(v)}</span></span>)}
+                    </span>
+                    {provisional && <span className="block mt-1 text-[11px] text-orange-600">مرخصی موقت، نیازمند درخواست</span>}
+                  </button>
+                  {isPending
+                    ? <span className="self-center flex items-center gap-1 text-xs text-amber-600 shrink-0"><Hourglass className="w-3.5 h-3.5" /> در انتظار</span>
+                    : <button type="button" onClick={() => openRequest(r)} className={`self-center h-9 px-3 rounded-full text-xs shrink-0 ${needs ? "bg-orange-500/15 text-orange-600" : "bg-brand-500/10 text-brand-700 dark:text-brand-400"}`}>درخواست</button>}
+                </li>
+              );
+            })}
+          </ul>
+          <div className="max-md:hidden overflow-x-auto">
             <table className="w-full text-sm text-center">
               <thead><tr className="text-theme-muted border-b border-theme bg-theme-secondary/30">
                 <th className="py-2 px-2 w-8">
@@ -571,11 +622,12 @@ export default function MyAttendancePage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
         {/* Pagination */}
         {!loading && rows.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 border-t border-theme text-sm">
-            <div className="flex items-center gap-2 text-theme-muted">
+          <div className={`flex flex-wrap items-center justify-between gap-3 px-3 py-2 border-t border-theme text-sm ${rows.length <= pageSize ? "max-md:hidden" : ""}`}>
+            <div className="flex items-center gap-2 text-theme-muted max-md:hidden">
               <span>نمایش</span>
               <select value={pageSize} onChange={e => setPageSize(+e.target.value)} className="input-theme text-sm w-auto py-1">
                 {[25, 50, 100, 200].map(n => <option key={n} value={n}>{faNum(n)}</option>)}

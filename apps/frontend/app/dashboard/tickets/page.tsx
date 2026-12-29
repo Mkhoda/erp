@@ -6,6 +6,7 @@ import SearchSelect from "../../components/ui/SearchSelect";
 import { useToast } from "../../components/ui/Toast";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import { pageTitle } from "../../../lib/branding";
+import { PhoneChips, PhoneFilters } from "../../components/mobile/PhoneParts";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
 
@@ -156,7 +157,7 @@ export default function TicketsPage() {
   return (
     <div className="max-w-7xl mx-auto p-4 space-y-4" dir="rtl">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 max-md:hidden">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center shadow-lg shadow-brand-500/30">
             <Ticket className="w-5 h-5 text-white" />
@@ -167,7 +168,7 @@ export default function TicketsPage() {
           </div>
         </div>
         <Link href="/dashboard/tickets/new"
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium">
+          className="max-md:hidden flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium">
           <Plus className="w-4 h-4" /> تیکت جدید
         </Link>
       </div>
@@ -179,7 +180,11 @@ export default function TicketsPage() {
         <StatCard label="حل‌شده" value={stats.resolved} cls="text-green-600" />
       </div>
 
+      <PhoneChips value={status} onChange={v => { setStatus(v); setPage(1); }}
+        items={[{ key: "", label: "همه" }, ...Object.entries(STATUS_FA).map(([key, label]) => ({ key, label }))]} />
+
       {/* Filters */}
+      <PhoneFilters active={[search, deptId, priority, assigneeId, overSla].filter(Boolean).length}>
       <div className="bg-theme-card border border-theme rounded-xl p-3 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-2">
         <div className="col-span-2 lg:col-span-2 relative">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-theme-muted" />
@@ -206,6 +211,7 @@ export default function TicketsPage() {
           <option value="false">در موعد</option>
         </select>
       </div>
+      </PhoneFilters>
 
       {/* Bulk action bar */}
       {isAdmin && selected.size > 0 && (
@@ -225,7 +231,33 @@ export default function TicketsPage() {
             <Loader2 className="w-6 h-6 animate-spin text-brand-500" />
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="md:hidden">
+            {rows.length === 0 && <li className="py-12 text-center text-sm text-theme-muted">تیکتی یافت نشد</li>}
+            {rows.map(r => (
+              <li key={r.id} className={`flex items-start gap-3 px-3 py-3 border-t border-theme first:border-t-0 ${selected.has(r.id) ? "bg-brand-500/10" : ""}`}>
+                {isAdmin && <input type="checkbox" aria-label="انتخاب تیکت" checked={selected.has(r.id)} onChange={() => toggleOne(r.id)} className="w-5 h-5 mt-0.5 accent-brand-600 shrink-0" />}
+                <Link href={`/dashboard/tickets/${r.id}`} className="flex-1 min-w-0">
+                  <span className="flex items-center gap-2">
+                    <span className="flex-1 truncate text-[15px] font-medium text-theme-primary">{r.title || r.category?.name || "—"}</span>
+                    <span className={`text-[11px] px-2 py-0.5 rounded-full shrink-0 ${STATUS_CLS[r.status] ?? ""}`}>{STATUS_FA[r.status] ?? r.status}</span>
+                  </span>
+                  <span className="block mt-1 text-xs text-theme-secondary truncate">
+                    {r.requester ? `${r.requester.firstName} ${r.requester.lastName}` : "—"} ← {r.assignee ? `${r.assignee.firstName} ${r.assignee.lastName}` : "بدون مسئول"}
+                  </span>
+                  <span className="flex flex-wrap items-center gap-x-3 mt-1 text-[11px] text-theme-muted">
+                    <span>#{faNum(r.number)}</span>
+                    <span>{r.department?.name ?? "—"}</span>
+                    <span className={PRIORITY_CLS[r.priority] ?? ""}>{PRIORITY_FA[r.priority] ?? r.priority}</span>
+                    <span>{faDate(r.createdAt)}</span>
+                    {(r._count?.comments ?? 0) > 0 && <span>{faNum(r._count?.comments ?? 0)} پیام</span>}
+                    {(r.isOverSla || r.slaMetric?.resolutionBreached) && <span className="flex items-center gap-1 text-red-600"><AlertTriangle className="w-3 h-3" /> تأخیر</span>}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="max-md:hidden overflow-x-auto">
             <table className="w-full text-sm text-center">
               <thead>
                 <tr className="text-theme-muted border-b border-theme bg-theme-secondary/30">
@@ -294,6 +326,7 @@ export default function TicketsPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
         {/* Pagination */}
         {!loading && total > 0 && (

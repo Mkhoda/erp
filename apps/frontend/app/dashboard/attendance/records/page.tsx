@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { Initials, PhoneChips, PhoneFilters, PhoneFold } from "../../../components/mobile/PhoneParts";
 import { pageTitle } from "../../../../lib/branding";
 import {
   FileSpreadsheet, FileText, Loader2, Clock, Fingerprint, ArrowLeft, Eye, ScrollText, Filter,
@@ -331,6 +332,17 @@ export default function AttendanceRecordsPage() {
     return sorted;
   }, [displayRows, sortK, sortDir, sortValue]);
 
+  // One-tap ranges on phones. Any other period picked in the filters leaves them all unselected.
+  const dayOf = (back: number) => { const p = new Date(Date.now() - back * 86_400_000).toLocaleDateString("en-US-u-ca-persian-nu-latn", { year: "numeric", month: "numeric", day: "numeric", timeZone: "Asia/Tehran" }).match(/\d+/g)!.map(Number); return { jYear: p[2], jMonth: p[0], jDay: p[1] }; };
+  const [d0, d1] = [dayOf(0), dayOf(1)];
+  const isDay = (d: typeof d0, day: number) => jYear === d.jYear && jMonth === d.jMonth && jDay === day;
+  const quick = isDay(d0, d0.jDay) ? "today" : isDay(d1, d1.jDay) ? "yesterday" : isDay(d0, 0) ? "month" : null;
+  const pickQuick = (k: "today" | "yesterday" | "month") => {
+    const d = k === "yesterday" ? d1 : d0;
+    setJYear(d.jYear); setJMonth(d.jMonth); setJDay(k === "month" ? 0 : d.jDay);
+    if (k !== "today" && status === "WORKING") setStatus(""); // "در حال کار" only exists today
+  };
+
   const personOptions = users.map((u: any) => ({
     id: u.id,
     name: `${u.firstName} ${u.lastName}${u.attendanceCardNo ? ` (${u.attendanceCardNo})` : ""}`,
@@ -339,17 +351,19 @@ export default function AttendanceRecordsPage() {
 
   return (
     <div className="max-w-7xl mx-auto p-4 space-y-4" dir="rtl">
+      <PhoneChips value={quick} items={[{ key: "today", label: "امروز" }, { key: "yesterday", label: "دیروز" }, { key: "month", label: "این ماه" }]} onChange={pickQuick} />
+
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 max-md:hidden">
           <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center"><Fingerprint className="w-5 h-5 text-white" /></div>
           <div>
             <h1 className="text-xl font-bold text-theme-primary">کارکرد روزانه</h1>
             <p className="text-sm text-theme-muted">{faNum(displayRows.length)} رکورد</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Link href="/dashboard/analytics" className="flex items-center gap-1 text-sm px-3 py-2 rounded-lg bg-theme-card border border-theme text-theme-primary"><ArrowLeft className="w-4 h-4" /> داشبورد مدیریتی</Link>
+        <div className="flex items-center gap-2 phone-scroll-row max-md:w-screen max-md:[&>*]:shrink-0">
+          <Link href="/dashboard/analytics" className="max-md:hidden flex items-center gap-1 text-sm px-3 py-2 rounded-lg bg-theme-card border border-theme text-theme-primary"><ArrowLeft className="w-4 h-4" /> داشبورد مدیریتی</Link>
           {perms?.canCreate && (
             <Link href={`/dashboard/attendance/records/new${userId ? `?userId=${userId}` : ""}`} className="flex items-center gap-1 text-sm px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white">
               <Plus className="w-4 h-4" /> ثبت ورود/خروج
@@ -368,6 +382,7 @@ export default function AttendanceRecordsPage() {
       </div>
 
       {/* Filters */}
+      <PhoneFilters active={[deptId, status, userId].filter(Boolean).length}>
       <div className="bg-theme-card border border-theme rounded-xl p-3 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
         <JalaliPeriodPicker className="col-span-2 md:col-span-1" value={{ jYear, jMonth, jDay }}
           onChange={p => { setJYear(p.jYear); setJMonth(p.jMonth); setJDay(p.jDay); }} />
@@ -407,11 +422,12 @@ export default function AttendanceRecordsPage() {
           </div>
         )}
       </div>
+      </PhoneFilters>
 
-      {summary && <RequirementPanel summary={summary} onShortfallClick={() => setBreakdown("shortfallMinutes")} />}
-
-      {/* Summary — click a card (or its icon) to see which days/hours make up that total */}
+      {/* Totals: click a card (or its icon) to see which days/hours make up that total */}
       {summary && (
+        <PhoneFold title="جمع این بازه" hint={`کارکرد ${fmtMin(summary.workedMinutes)}`}>
+        <RequirementPanel summary={summary} onShortfallClick={() => setBreakdown("shortfallMinutes")} />
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
           <SumCard label="روزهای دارای داده" value={faNum(summary.distinctDays ?? summary.days)} icon={CalendarDays} iconCls="bg-sky-500/10 text-sky-600" onClick={() => setBreakdown("distinctDays")} />
           <SumCard label="کارکرد" value={fmtMin(summary.workedMinutes)} icon={Fingerprint} iconCls="bg-emerald-500/10 text-emerald-600" onClick={() => setBreakdown("workedMinutes")} />
@@ -427,6 +443,7 @@ export default function AttendanceRecordsPage() {
           <SumCard label={`دورکاری (${faNum(summary.remoteDays || 0)} روز)`} value={fmtMin(summary.remoteMinutes || 0)} cls="text-cyan-600" icon={House} iconCls="bg-cyan-500/10 text-cyan-600" onClick={() => setBreakdown("remoteMinutes")} />
           <SumCard label="اضافه‌کار دورکاری" value={fmtMin(summary.remoteOvertimeMinutes || 0)} cls="text-cyan-700" icon={TrendingUp} iconCls="bg-cyan-500/10 text-cyan-700" onClick={() => setBreakdown("remoteOvertimeMinutes")} />
         </div>
+        </PhoneFold>
       )}
 
       {leave && (
@@ -549,8 +566,8 @@ export default function AttendanceRecordsPage() {
         )}
         {/* Pagination */}
         {!loading && displayRows.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 border-t border-theme text-sm">
-            <div className="flex items-center gap-2 text-theme-muted">
+          <div className={`flex flex-wrap items-center justify-between gap-3 px-3 py-2 border-t border-theme text-sm ${displayRows.length <= pageSize ? "max-md:hidden" : ""}`}>
+            <div className="flex items-center gap-2 text-theme-muted max-md:hidden">
               <span>نمایش</span>
               <select value={pageSize} onChange={e => setPageSize(+e.target.value)} className="input-theme text-sm w-auto py-1">
                 {[25, 50, 100, 200].map(n => <option key={n} value={n}>{faNum(n)}</option>)}
@@ -609,15 +626,6 @@ const MOBILE_SORTS: [string, string][] = [
   ["delay", "تاخیر"], ["deficit", "کسری"], ["status", "وضعیت"],
 ];
 
-function MiniStat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="bg-theme-secondary/40 rounded-lg px-1.5 py-1.5 min-w-0">
-      <div className="text-[10px] text-theme-muted">{label}</div>
-      <div className="text-xs font-medium text-theme-primary truncate" dir="ltr">{value}</div>
-    </div>
-  );
-}
-
 function MobileRecordList({ rows, sortK, sortDir, onSortKey, onToggleDir, onDetail, onFilter }: {
   rows: any[];
   sortK: string | null;
@@ -638,7 +646,7 @@ function MobileRecordList({ rows, sortK, sortDir, onSortKey, onToggleDir, onDeta
           <button
             onClick={onToggleDir}
             disabled={!sortK}
-            className="px-2.5 py-1 rounded-lg bg-theme-card border border-theme text-theme-primary disabled:opacity-40"
+            className="px-2.5 py-1 rounded-lg bg-theme-card border border-theme text-theme-primary disabled:opacity-40 whitespace-nowrap"
           >
             {sortDir === "asc" ? "صعودی ↑" : "نزولی ↓"}
           </button>
@@ -657,43 +665,32 @@ function MobileRecordList({ rows, sortK, sortDir, onSortKey, onToggleDir, onDeta
         if (r.overtimeMinutes) chips.push(["اضافه‌کار", fmtMin(r.overtimeMinutes), "text-violet-600"]);
         if (r.holidayOvertimeMinutes) chips.push(["تعطیل‌کاری", fmtMin(r.holidayOvertimeMinutes), "text-rose-600"]);
         return (
-          <div key={r.id} className="px-3 py-3 border-b border-theme/40 last:border-b-0">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <div className="font-semibold text-theme-primary text-sm truncate">
-                  {r.user ? `${r.user.firstName} ${r.user.lastName}` : r.__unmappedCard ? <span className="text-red-600">کارت بدون کاربر</span> : "—"}
-                </div>
-                <div className="text-xs text-theme-muted truncate">
-                  {r.user?.department?.name || "بدون دپارتمان"}
-                  {r.user?.attendanceCardNo && <span dir="ltr"> · {r.user.attendanceCardNo}</span>}
-                </div>
-              </div>
-              <span className={`shrink-0 text-[11px] px-2 py-0.5 rounded-full ${STATUS_CLS[status] || "bg-theme-secondary"}`}>
-                {STATUS_FA[status] || r.status}
+          <div key={r.id} className="flex items-start gap-3 px-3 py-3 border-t border-theme first:border-t-0">
+            <Initials first={r.user?.firstName} last={r.user?.lastName} />
+            <button type="button" disabled={!r.userId} onClick={() => onDetail(r)} className="flex-1 min-w-0 text-right">
+              <span className="flex items-center gap-2">
+                <span className="flex-1 truncate text-[15px] font-medium text-theme-primary">
+                  {r.user ? `${r.user.firstName} ${r.user.lastName}` : r.__unmappedCard ? <span className="text-red-600">کارت بدون کاربر <bdi dir="ltr">{r.__unmappedCard}</bdi></span> : "—"}
+                </span>
+                <span className={`shrink-0 text-[11px] px-2 py-0.5 rounded-full ${STATUS_CLS[status] || "bg-theme-secondary"}`}>
+                  {STATUS_FA[status] || r.status}
+                </span>
               </span>
-            </div>
-            <div className="mt-1.5 text-xs text-theme-muted">{faDate(r.gregDate)} · {faDOW(r.gregDate)}</div>
-            <div className="gap-1.5 grid grid-cols-3 mt-2">
-              <MiniStat label="ورود" value={faTime(r.firstCheckIn)} />
-              <MiniStat label="خروج" value={faTime(r.lastCheckOut)} />
-              <MiniStat label="کارکرد" value={fmtMin(r.workedMinutes)} />
-            </div>
-            {chips.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 mt-2">
-                {chips.map(([l, v, c]) => (
-                  <span key={l} className={`text-[11px] px-2 py-0.5 rounded-lg bg-theme-secondary ${c}`}>{l}: <span dir="ltr">{v}</span></span>
-                ))}
-              </div>
-            )}
+              <span className="block mt-0.5 text-[13px] text-theme-secondary">
+                {r.firstCheckIn && r.lastCheckOut ? `${faTime(r.firstCheckIn)} تا ${faTime(r.lastCheckOut)}` : r.firstCheckIn ? `از ${faTime(r.firstCheckIn)}` : r.lastCheckOut ? `تا ${faTime(r.lastCheckOut)}` : "بدون تردد"}
+                {r.workedMinutes > 0 && <>، کارکرد <span dir="ltr">{fmtMin(r.workedMinutes)}</span></>}
+              </span>
+              <span className="block mt-0.5 text-xs text-theme-muted truncate">{faDOW(r.gregDate)} {faDate(r.gregDate)}، {r.user?.department?.name || "بدون دپارتمان"}</span>
+              {chips.length > 0 && (
+                <span className="flex flex-wrap gap-x-3 mt-0.5 text-xs">
+                  {chips.map(([l, v, c]) => <span key={l} className={c}>{l} <span dir="ltr">{v}</span></span>)}
+                </span>
+              )}
+            </button>
             {r.userId && (
-              <div className="flex justify-end gap-2 mt-2">
-                <button onClick={() => onFilter(r)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-theme-secondary text-xs text-theme-primary">
-                  <Filter className="w-3.5 h-3.5" /> فیلتر این فرد
-                </button>
-                <button onClick={() => onDetail(r)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-600 text-xs text-white">
-                  <Eye className="w-3.5 h-3.5" /> جزئیات
-                </button>
-              </div>
+              <button type="button" onClick={() => onFilter(r)} aria-label="فقط روزهای این فرد" className="self-center flex items-center justify-center w-9 h-9 -me-1 rounded-full text-theme-muted active:bg-slate-500/10 shrink-0">
+                <Filter className="w-4 h-4" />
+              </button>
             )}
           </div>
         );
