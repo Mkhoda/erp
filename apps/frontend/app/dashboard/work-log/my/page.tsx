@@ -225,7 +225,7 @@ export default function MyWorkLogPage() {
             </span>
             <span className={`text-xs px-2 py-0.5 rounded-full ${STATE_META[b.state].cls}`}>گزارش: {STATE_META[b.state].label}</span>
             {!editable && <span className="flex items-center gap-1 text-xs text-theme-muted"><Lock className="w-3.5 h-3.5" /> {b.blocked ? "این روز تعطیل یا مرخصی است و حضوری ندارید؛ ثبت عملکرد ممکن نیست" : "فقط مشاهده (ماه‌های گذشته قابل ویرایش نیستند)"}</span>}
-            {editable && b.isLateNow && <span className="flex items-center gap-1 text-xs text-amber-600"><AlertTriangle className="w-3.5 h-3.5" /> ثبت برای این روز «با تأخیر» محسوب می‌شود</span>}
+            {editable && b.isLateNow && !b.report && <span className="flex items-center gap-1 text-xs text-amber-600"><AlertTriangle className="w-3.5 h-3.5" /> ثبت برای این روز «با تأخیر» محسوب می‌شود</span>}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
