@@ -12,6 +12,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useMessaging, type Conversation, type ChatMessage } from "../../../lib/messaging";
 import { useToast } from "../../components/ui/Toast";
 import MediaViewer from "../../components/messaging/MediaViewer";
+import HistoryStatus from "../../components/messaging/HistoryStatus";
 
 // ── Error Boundary ────────────────────────────────────────────────────────
 class MsgErrorBoundary extends React.Component<
@@ -649,6 +650,7 @@ export default function MessagingPage() {
               onScroll={handleScroll}
               className="flex-1 overflow-y-auto px-4 py-4 space-y-2"
             >
+              <HistoryStatus convId={activeConv.id} />
               {loadingMore[activeConvId!] && (
                 <div className="flex justify-center py-2">
                   <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />

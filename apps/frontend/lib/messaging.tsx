@@ -2,6 +2,8 @@
 import React from "react";
 import { io, Socket } from "socket.io-client";
 import { kickToLogin } from "./session";
+import { fetchRetry } from "./fetch-retry";
+import { mergeNewestPage } from "./message-history";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
 
@@ -95,6 +97,7 @@ type MessagingState = {
   onlineCount: number;
   loadingMore: Record<string, boolean>;
   hasMore: Record<string, boolean>;
+  history: Record<string, "loading" | "error" | "ready">; // state of each conversation's newest page
   notifUnreadCount: number;
 };
 
@@ -110,6 +113,7 @@ type MessagingActions = {
   editMessage: (messageId: string, content: string) => void;
   toggleReaction: (messageId: string, emoji: string) => void;
   loadMoreMessages: (convId: string) => Promise<void>;
+  reloadHistory: (convId: string) => Promise<void>;
   toggleWidget: () => void;
   openWidget: (convId?: string) => void;
   closeWidget: () => void;
@@ -147,6 +151,7 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
     onlineCount: 0,
     loadingMore: {},
     hasMore: {},
+    history: {},
     notifUnreadCount: 0,
   });
 
@@ -170,7 +175,7 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
 
   const fetchConversations = React.useCallback(async () => {
     try {
-      const r = await fetch(`${API}/messaging/conversations`, { headers: authHeader() });
+      const r = await fetchRetry(`${API}/messaging/conversations`, { headers: authHeader() });
       if (!r.ok) return;
       const convs: Conversation[] = await r.json();
       const total = convs.reduce((sum, c) => sum + c.unreadCount, 0);
@@ -186,9 +191,40 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   }, []);
 
-  const fetchMessages = React.useCallback(async (convId: string, cursor?: string) => {
+  // Conversations whose newest page was really fetched. `messages[id]` existing proves nothing: a live message or
+  // read receipt creates that entry before the conversation was ever opened.
+  const loadedRef = React.useRef(new Set<string>());
+  const loadingRef = React.useRef(new Set<string>());
+
+  const loadHistory = React.useCallback(async (convId: string, force = false) => {
+    if (loadingRef.current.has(convId) || (!force && loadedRef.current.has(convId))) return;
+    loadingRef.current.add(convId);
+    setState((s) => ({ ...s, history: { ...s.history, [convId]: "loading" } }));
     try {
-      const url = `${API}/messaging/conversations/${convId}/messages${cursor ? `?cursor=${cursor}` : ""}`;
+      const r = await fetchRetry(`${API}/messaging/conversations/${convId}/messages`, { headers: authHeader() });
+      if (!r.ok) throw new Error(String(r.status));
+      const page: ChatMessage[] = await r.json();
+      loadedRef.current.add(convId);
+      setState((s) => {
+        const m = mergeNewestPage(s.messages[convId] ?? [], page, 30, s.hasMore[convId]);
+        return {
+          ...s,
+          messages: { ...s.messages, [convId]: m.messages },
+          hasMore: { ...s.hasMore, [convId]: m.hasMore },
+          history: { ...s.history, [convId]: "ready" },
+        };
+      });
+    } catch {
+      setState((s) => ({ ...s, history: { ...s.history, [convId]: "error" } }));
+    } finally {
+      loadingRef.current.delete(convId);
+    }
+  }, []);
+
+  // Older messages, before `cursor`.
+  const fetchOlder = React.useCallback(async (convId: string, cursor: string) => {
+    try {
+      const url = `${API}/messaging/conversations/${convId}/messages?cursor=${cursor}`;
       const r = await fetch(url, { headers: authHeader() });
       if (!r.ok) {
         // Reset the flag too, or older messages stay blocked for this conversation until reload.
@@ -197,8 +233,9 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
       }
       const msgs: ChatMessage[] = await r.json();
       setState((s) => {
-        const existing = cursor ? (s.messages[convId] ?? []) : [];
-        const merged = cursor ? [...existing, ...msgs] : msgs;
+        const existing = s.messages[convId] ?? [];
+        const known = new Set(existing.map((m) => m.id));
+        const merged = [...existing, ...msgs.filter((m) => !known.has(m.id))];
         return {
           ...s,
           messages: { ...s.messages, [convId]: merged },
@@ -247,6 +284,9 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
 
     socket.on("connect", () => {
       patch({ isConnected: true });
+      // Whatever was sent while disconnected never reached this tab: fetch again on (re)open, the open one now.
+      loadedRef.current.clear();
+      if (activeConvRef.current) loadHistory(activeConvRef.current);
       fetchConversations();
       fetchUsers();
       fetchNotifCount();
@@ -443,7 +483,7 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [fetchConversations, fetchUsers, fetchNotifCount]);
+  }, [fetchConversations, fetchUsers, fetchNotifCount, loadHistory]);
 
   // ── Actions ────────────────────────────────────────────────────
 
@@ -465,16 +505,14 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
           isWidgetOpen: true,
         };
       });
-      await fetchMessages(conv.id);
+      await loadHistory(conv.id);
     } catch {}
-  }, [fetchMessages]);
+  }, [loadHistory]);
 
   const setActiveConv = React.useCallback((convId: string | null) => {
     setState((s) => ({ ...s, activeConvId: convId }));
-    if (convId && !stateRef.current.messages[convId]) {
-      fetchMessages(convId);
-    }
-  }, [fetchMessages]);
+    if (convId) loadHistory(convId);
+  }, [loadHistory]);
 
   const sendTyping = React.useCallback((convId: string, isTyping: boolean) => {
     socketRef.current?.emit(isTyping ? "typing:start" : "typing:stop", { conversationId: convId });
@@ -619,11 +657,14 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
 
   const loadMoreMessages = React.useCallback(async (convId: string) => {
     if (stateRef.current.loadingMore[convId] || !stateRef.current.hasMore[convId]) return;
-    setState((s) => ({ ...s, loadingMore: { ...s.loadingMore, [convId]: true } }));
     const msgs = stateRef.current.messages[convId] ?? [];
     const oldest = msgs[msgs.length - 1];
-    await fetchMessages(convId, oldest?.createdAt);
-  }, [fetchMessages]);
+    if (!oldest) return;
+    setState((s) => ({ ...s, loadingMore: { ...s.loadingMore, [convId]: true } }));
+    await fetchOlder(convId, oldest.createdAt);
+  }, [fetchOlder]);
+
+  const reloadHistory = React.useCallback((convId: string) => loadHistory(convId, true), [loadHistory]);
 
   const toggleWidget = React.useCallback(() => {
     // Request notification permission on first interaction with the widget
@@ -639,10 +680,8 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
       isWidgetOpen: true,
       activeConvId: convId ?? s.activeConvId,
     }));
-    if (convId && !stateRef.current.messages[convId]) {
-      fetchMessages(convId);
-    }
-  }, [fetchMessages]);
+    if (convId) loadHistory(convId);
+  }, [loadHistory]);
 
   const closeWidget = React.useCallback(() => {
     setState((s) => ({ ...s, isWidgetOpen: false }));
@@ -664,6 +703,7 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
     editMessage,
     toggleReaction,
     loadMoreMessages,
+    reloadHistory,
     toggleWidget,
     openWidget,
     closeWidget,

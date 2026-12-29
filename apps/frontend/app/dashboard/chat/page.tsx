@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { getSystemName, pageTitle } from "../../../lib/branding";
 import { readError } from "../../../lib/http";
+import { fetchRetry } from "../../../lib/fetch-retry";
 import { API, Att, Caps, DailyQuota, FilePolicy, Message, Provider, RouterModel, authHeaders, leafOf, pathOf, readSSE, siblingsOf } from "./lib";
 import { Markdown } from "./components/Markdown";
 import { AttachmentGrid } from "./components/Media";
@@ -204,6 +205,12 @@ function ChatPageInner() {
   const [renameId, setRenameId] = React.useState<string | null>(null);
   const [renameVal, setRenameVal] = React.useState("");
   const [loading, setLoading] = React.useState(true);
+  const [listError, setListError] = React.useState(false); // the conversation list could not be loaded (not the same as having none)
+  const [threadState, setThreadState] = React.useState<"ready" | "loading" | "error">("ready"); // messages of the open conversation
+  const listSeq = React.useRef(0);   // only the newest list request may fill the list
+  const threadSeq = React.useRef(0); // only the newest opened conversation may fill the messages
+  const createdRef = React.useRef(new Set<string>()); // made in this tab, maybe after a list request already in flight
+  const threadModelRef = React.useRef<{ provider: string; model: string | null } | null>(null); // provider/model of the open conversation
   const [quota, setQuota] = React.useState<any>(null);
   const [policy, setPolicy] = React.useState<FilePolicy | null>(null);
   const [dragging, setDragging] = React.useState(false);
@@ -242,21 +249,45 @@ function ChatPageInner() {
   };
 
   React.useEffect(() => {
+    // Each part loads on its own: a slow or failing model provider must not hide the history.
     const startId = searchParams.get("id");
-    Promise.all([
-      fetch(`${API}/ai-settings/providers/active`, { headers: h() }).then(r => (r.ok ? r.json() : [])),
-      fetch(`${API}/chat-history/conversations`, { headers: h() }).then(r => (r.ok ? r.json() : [])),
-      fetch(`${API}/chat-history/memory`, { headers: h() }).then(r => (r.ok ? r.json() : [])),
-      fetch(`${API}/chat-history/files/policy`, { headers: h() }).then(r => (r.ok ? r.json() : null)),
-    ]).then(([provs, convList, mems, pol]) => {
+    loadList();
+    if (startId) loadConvo(startId);
+    fetchRetry(`${API}/chat-history/memory`, { headers: h() }).then(r => (r.ok ? r.json() : null)).then(m => { if (m) setMemories(m); }).catch(() => {});
+    fetchRetry(`${API}/chat-history/files/policy`, { headers: h() }).then(r => (r.ok ? r.json() : null)).then(p => { if (p?.policy) setPolicy(p.policy); }).catch(() => {});
+    fetchRetry(`${API}/ai-settings/providers/active`, { headers: h() }).then(r => (r.ok ? r.json() : [])).then((provs: Provider[]) => {
       const sorted = [...provs].sort((a: Provider, b: Provider) => Number(b.type === "omni") - Number(a.type === "omni")); // the router (omni) is the default
       setProviders(sorted); providersRef.current = sorted;
       if (sorted.length > 0) setSelectedProvider(sorted[0]);
-      setConvos(convList); setMemories(mems); if (pol?.policy) setPolicy(pol.policy);
-      if (startId) loadConvo(startId);
-    }).finally(() => setLoading(false));
+      applyThreadModel(); // a conversation opened before the providers arrived
+    }).catch(() => {});
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const loadList = async (q = "") => {
+    const seq = ++listSeq.current;
+    setListError(false);
+    try {
+      const r = await fetchRetry(`${API}/chat-history/conversations${q ? `?q=${encodeURIComponent(q)}` : ""}`, { headers: h() });
+      if (!r.ok) throw new Error(String(r.status));
+      const list: Convo[] = await r.json();
+      if (seq !== listSeq.current) return;
+      const have = new Set(list.map(c => c.id));
+      setConvos(prev => (q ? list : [...prev.filter(c => createdRef.current.has(c.id) && !have.has(c.id)), ...list]));
+    } catch {
+      if (seq === listSeq.current) setListError(true);
+    } finally {
+      if (seq === listSeq.current) setLoading(false);
+    }
+  };
+
+  // Selects the provider/model the open conversation was using.
+  const applyThreadModel = () => {
+    const t = threadModelRef.current; if (!t) return;
+    const p = providersRef.current.find(x => x.id === t.provider);
+    if (p) setSelectedProvider(p);
+    setRouterModel(p?.type === "omni" ? (t.model || p.model || "auto") : "auto");
+  };
 
   React.useEffect(() => { refreshQuota(selectedProvider?.id); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [selectedProvider?.id]);
 
@@ -270,9 +301,7 @@ function ChatPageInner() {
   // search the conversation list (titles and message text)
   React.useEffect(() => {
     if (searchFirst.current) { searchFirst.current = false; return; }
-    const t = setTimeout(() => {
-      fetch(`${API}/chat-history/conversations${search.trim() ? `?q=${encodeURIComponent(search.trim())}` : ""}`, { headers: h() }).then(r => (r.ok ? r.json() : null)).then(l => { if (l) setConvos(l); }).catch(() => {});
-    }, 300);
+    const t = setTimeout(() => { loadList(search.trim()); }, 300);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
@@ -289,19 +318,30 @@ function ChatPageInner() {
   const loadConvo = async (id: string) => {
     if (streaming) return;
     if (window.innerWidth < 768) setSidebarOpen(false);
-    setActiveId(id); stickRef.current = true;
-    const res = await fetch(`${API}/chat-history/conversations/${id}`, { headers: h() });
-    if (!res.ok) return;
-    const data = await res.json();
+    const seq = ++threadSeq.current;
+    const refresh = id === activeId && threadState === "ready"; // same conversation, its messages are already shown
+    // Another conversation: never leave the previous one's messages under the new title.
+    if (id !== activeId) { setAll([]); setLeafId(null); threadModelRef.current = null; }
+    setActiveId(id); stickRef.current = true; setThreadState("loading");
+    let data: any;
+    try {
+      const res = await fetchRetry(`${API}/chat-history/conversations/${id}`, { headers: h() });
+      if (!res.ok) throw new Error(String(res.status));
+      data = await res.json();
+    } catch {
+      if (seq === threadSeq.current) setThreadState(refresh ? "ready" : "error");
+      return;
+    }
+    if (seq !== threadSeq.current) return; // a conversation opened later wins
     const msgs: Message[] = data.messages.map((m: any) => ({
       id: m.id, parentId: m.parentId ?? null, model: m.model, role: m.role, content: m.content, reasoning: m.reasoning, latencyMs: m.latencyMs, createdAt: m.createdAt,
       stopped: m.stopped, completionTokens: m.completionTokens, attachments: m.attachments || [],
       error: m.role === "assistant" && String(m.content).startsWith("⚠️"),
     }));
-    const convProvider = providersRef.current.find(p => p.id === data.provider);
-    if (convProvider) setSelectedProvider(convProvider);
+    threadModelRef.current = { provider: data.provider, model: data.model ?? null };
+    applyThreadModel();
+    setThreadState("ready");
     setAll(msgs); setLeafId(data.currentId ?? msgs[msgs.length - 1]?.id ?? null);
-    setRouterModel(convProvider?.type === "omni" ? (data.model || convProvider.model || "auto") : "auto");
     setSysPrompt(data.systemPrompt || ""); setHasSummary(!!data.summary); setPanelNote(""); setEditingId(null);
     requestAnimationFrame(() => scrollDown(false));
   };
@@ -311,6 +351,8 @@ function ChatPageInner() {
     const res = await fetch(`${API}/chat-history/conversations`, { method: "POST", headers: hj(), body: JSON.stringify({ provider: selectedProvider.id, model: isRouter ? routerModel : selectedProvider.model }) });
     if (!res.ok) return null;
     const c = await res.json();
+    threadSeq.current++; threadModelRef.current = null; setThreadState("ready"); // drop a load still in flight
+    createdRef.current.add(c.id);
     setConvos(prev => [{ ...c, messages: [] }, ...prev]);
     setActiveId(c.id); setAll([]); setLeafId(null); setSysPrompt(""); setHasSummary(false); setPanelNote(""); uploads.clear();
     inputRef.current?.focus();
@@ -323,7 +365,7 @@ function ChatPageInner() {
     const regenerate = !!opts.regenerateOf;
     const content = (opts.editOf ? opts.text ?? "" : input).trim();
     const atts: Att[] = regenerate || opts.editOf ? [] : uploads.ready;
-    if (streaming || !selectedProvider) return;
+    if (streaming || !selectedProvider || (activeId && threadState !== "ready")) return; // history not here yet: the message would start a new branch
     if (!regenerate && !content && !atts.length) return;
     const convId = activeId || await newConvo();
     if (!convId) return;
@@ -405,7 +447,7 @@ function ChatPageInner() {
     if (!confirm("این مکالمه (به همراه فایل‌های آن) حذف شود؟")) return;
     await fetch(`${API}/chat-history/conversations/${id}`, { method: "DELETE", headers: h() });
     setConvos(prev => prev.filter(c => c.id !== id));
-    if (activeId === id) { setActiveId(null); setAll([]); setLeafId(null); }
+    if (activeId === id) { threadSeq.current++; threadModelRef.current = null; setThreadState("ready"); setActiveId(null); setAll([]); setLeafId(null); }
   };
 
   const addMemory = async () => {
@@ -452,8 +494,7 @@ function ChatPageInner() {
     const res = await fetch(`${API}/chat-history/conversations/${activeId}/fork`, { method: "POST", headers: hj(), body: JSON.stringify({ messageId: m.id }) });
     if (!res.ok) return;
     const { id } = await res.json();
-    const list = await fetch(`${API}/chat-history/conversations`, { headers: h() }).then(r => (r.ok ? r.json() : null));
-    if (list) setConvos(list);
+    loadList(search.trim());
     loadConvo(id);
   };
   const togglePin = async (c: Convo) => {
@@ -535,7 +576,13 @@ function ChatPageInner() {
 
             <div className="flex-1 overflow-y-auto py-1">
               {loading && <div className="space-y-2 p-3">{[0, 1, 2, 3].map(i => <div key={i} className="h-9 rounded-xl bg-theme-hover animate-pulse" />)}</div>}
-              {!loading && convos.length === 0 && (
+              {!loading && listError && (
+                <div className="flex flex-col items-center gap-2 py-6 px-4 text-center text-xs text-red-500">
+                  فهرست گفتگوها بارگذاری نشد
+                  <button onClick={() => loadList(search.trim())} className="px-3 py-1.5 rounded-lg bg-blue-500 hover:bg-blue-600 text-white">تلاش دوباره</button>
+                </div>
+              )}
+              {!loading && !listError && convos.length === 0 && (
                 <div className="flex flex-col items-center justify-center py-12 text-center px-4">
                   <MessageSquare className="w-7 h-7 text-theme-muted/30 mb-2" />
                   <p className="text-theme-muted text-xs">هنوز گفتگویی ندارید</p>
@@ -545,7 +592,7 @@ function ChatPageInner() {
                 <div key={label}>
                   <div className="px-3 pt-3 pb-1 text-theme-muted text-[10px] font-semibold">{label}</div>
                   {items.map(c => (
-                    <div key={c.id} onClick={() => loadConvo(c.id)}
+                    <div key={c.id} onClick={() => loadConvo(c.id)} title={streaming ? "تا پایان پاسخ فعلی صبر کنید یا آن را متوقف کنید" : undefined}
                       className={`group relative flex items-start gap-2 px-3 py-2.5 cursor-pointer transition-all mx-2 rounded-xl mb-0.5 border ${activeId === c.id ? "bg-blue-500/10 border-blue-500/30 shadow-sm" : "border-transparent hover:bg-theme-hover/70"}`}>
                       <MessageSquare className="w-3.5 h-3.5 text-theme-muted mt-0.5 shrink-0" />
                       <div className="flex-1 min-w-0">
@@ -690,7 +737,14 @@ function ChatPageInner() {
 
         {/* Messages */}
         <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-y-auto">
-          {(!activeId || messages.length === 0) && !streaming ? (
+          {activeId && threadState !== "ready" && messages.length === 0 ? (
+            <div className="flex flex-col items-center justify-center min-h-full gap-3 text-sm text-theme-muted">
+              {threadState === "loading" ? <><div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" /> در حال بارگذاری گفتگو…</> : <>
+                <span className="text-red-500">پیام‌های این گفتگو بارگذاری نشد</span>
+                <button onClick={() => loadConvo(activeId)} className="px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-xs">تلاش دوباره</button>
+              </>}
+            </div>
+          ) : (!activeId || messages.length === 0) && !streaming ? (
             <div className="flex flex-col items-center justify-center min-h-full text-center px-4 py-10">
               <div className="relative mb-5"><div className="absolute inset-0 bg-ai-gradient blur-2xl opacity-40 rounded-full" /><div className="relative w-20 h-20 bg-ai-gradient rounded-3xl flex items-center justify-center shadow-xl"><Sparkles className="w-10 h-10 text-white" /></div></div>
               <h2 className="text-2xl font-bold text-theme-primary mb-2">امروز چه چیزی بسازیم؟</h2>

@@ -10,6 +10,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { useMessagingOptional, type Conversation, type ChatMessage } from "../../../lib/messaging";
 import { useToast } from "../ui/Toast";
+import HistoryStatus from "./HistoryStatus";
 
 const EMOJI_LIST = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
@@ -315,6 +316,7 @@ function ChatView({
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1.5">
+        <HistoryStatus convId={conv.id} />
         {sorted.map((msg) => {
           const isMe = msg.senderId === myId;
           return (
