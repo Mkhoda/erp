@@ -22,7 +22,7 @@ async function fetchOrgName(): Promise<string> {
   const API = process.env.NEXT_PUBLIC_API_URL || '/api';
   const url = API.startsWith('http') ? `${API}/branding` : `http://localhost:3001/api/branding`;
   try {
-    const res = await fetch(url, { next: { revalidate: 60 } });
+    const res = await fetch(url, { next: { revalidate: 60 }, signal: AbortSignal.timeout(3000) });
     if (res.ok) {
       const data = await res.json();
       const name = (data?.name || '').toString().trim();
