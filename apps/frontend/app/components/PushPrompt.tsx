@@ -13,6 +13,8 @@ export default function PushPrompt() {
   const [ios, setIos] = React.useState(false); // iPhone browser tab: only the installed app can receive push
 
   React.useEffect(() => {
+    // Signed in as someone else: registering now would hand this device's notifications to that person.
+    if (localStorage.getItem("impersonator")) return;
     const install = iosNeedsInstall();
     setIos(install);
     if (!install && !pushSupported()) return;

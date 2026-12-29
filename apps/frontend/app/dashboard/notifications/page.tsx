@@ -110,10 +110,10 @@ export default function NotificationsPage() {
   React.useEffect(() => { setPage(1); load(1); }, [load]);
 
   const [testing, setTesting] = React.useState(false);
-  const sendTest = async () => {
+  const sendTest = async (delaySeconds = 0) => {
     setTesting(true);
     try {
-      const r = await testPush();
+      const r = await testPush(delaySeconds);
       if (r.ok) toast.success(r.message); else toast.error(r.message);
     } catch { toast.error("ارسال اعلان آزمایشی ناموفق بود"); }
     finally { setTesting(false); }
@@ -198,9 +198,13 @@ export default function NotificationsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <button onClick={sendTest} disabled={testing} title="یک اعلان واقعی به همین دستگاه می‌فرستد"
+          <button onClick={() => sendTest()} disabled={testing} title="یک اعلان واقعی به همین دستگاه می‌فرستد"
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-theme text-theme-secondary text-sm hover:bg-theme-hover disabled:opacity-50">
             <BellRing className="w-3.5 h-3.5" /> {testing ? "در حال ارسال…" : "آزمایش اعلان"}
+          </button>
+          <button onClick={() => sendTest(15)} disabled={testing} title="اعلان ۱۵ ثانیه بعد می‌آید تا فرصت بستن برنامه را داشته باشید"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-theme text-theme-secondary text-sm hover:bg-theme-hover disabled:opacity-50">
+            <Clock className="w-3.5 h-3.5" /> آزمایش با برنامه‌ی بسته
           </button>
           <button
             onClick={() => load(page)}

@@ -17,9 +17,13 @@ export class PushController {
 
   // A real push to the caller's own device, so a phone that gets nothing can be diagnosed.
   @Post('test')
-  test(@Request() req: any, @Body() body: { endpoint?: string }) {
-    return this.push.sendTest(req.user.id, body?.endpoint);
+  test(@Request() req: any, @Body() body: { endpoint?: string; delay?: number }) {
+    return this.push.sendTest(req.user.id, body?.endpoint, body?.delay);
   }
+
+  // Number for the app icon.
+  @Get('badge')
+  async badge(@Request() req: any) { return { count: await this.push.unreadTotal(req.user.id) }; }
 
   @Post('unsubscribe')
   unsubscribe(@Request() req: any, @Body() body: { endpoint: string }) {

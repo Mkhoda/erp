@@ -1,5 +1,6 @@
 import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { countUnreadMessages } from './unread';
 
 const MSG_INCLUDE = {
   sender: { select: { id: true, firstName: true, lastName: true } },
@@ -132,17 +133,6 @@ export class MessagesService {
   }
 
   async getUnreadCount(userId: string): Promise<number> {
-    // Same rule as the conversation list: nothing from before lastReadAt (e.g. history from before joining a group).
-    const memberships = await this.prisma.chatMember.findMany({ where: { userId }, select: { conversationId: true, lastReadAt: true } });
-    if (!memberships.length) return 0;
-    return this.prisma.chatMessage.count({
-      where: {
-        OR: memberships.map((m) => ({ conversationId: m.conversationId, ...(m.lastReadAt ? { createdAt: { gt: m.lastReadAt } } : {}) })),
-        senderId: { not: userId },
-        type: { not: 'SYSTEM' },
-        isDeleted: false,
-        readBy: { none: { userId } },
-      },
-    });
+    return countUnreadMessages(this.prisma, userId);
   }
 }

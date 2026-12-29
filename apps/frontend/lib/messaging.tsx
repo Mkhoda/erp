@@ -4,7 +4,7 @@ import { io, Socket } from "socket.io-client";
 import { kickToLogin } from "./session";
 import { fetchRetry } from "./fetch-retry";
 import { mergeNewestPage } from "./message-history";
-import { answerPushChecks } from "./push";
+import { answerPushChecks, closeNotification, refreshAppBadge } from "./push";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
 
@@ -291,6 +291,16 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
     !document.hidden && activeConvRef.current === convId
     && (widgetOpenRef.current || window.location.pathname.startsWith("/dashboard/messaging")), []);
   React.useEffect(() => answerPushChecks(isReading), [isReading]);
+
+  // App icon number: follows what is read here, and catches up when the app is opened again.
+  React.useEffect(() => {
+    let t: ReturnType<typeof setTimeout>;
+    const update = () => { clearTimeout(t); t = setTimeout(() => refreshAppBadge().catch(() => undefined), 1500); };
+    const onShow = () => { if (!document.hidden) update(); };
+    update();
+    document.addEventListener("visibilitychange", onShow);
+    return () => { clearTimeout(t); document.removeEventListener("visibilitychange", onShow); };
+  }, [state.unreadTotal, state.notifUnreadCount]);
 
   // ── Socket setup ───────────────────────────────────────────────
 
@@ -673,6 +683,7 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const markRead = React.useCallback((convId: string) => {
+    closeNotification(`chat-${convId}`).catch(() => undefined);
     if (socketRef.current?.connected) {
       socketRef.current.emit("message:read", { conversationId: convId });
     } else {

@@ -49,21 +49,36 @@ export async function syncPushSubscription(): Promise<boolean> {
 
 /**
  * Answers the service worker's "is this already on screen?" before it shows a push. On a computer the in-app
- * popup is enough while the app is focused; on a phone only the conversation being read counts.
+ * popup is enough while the app is focused; on a phone the worker only counts the conversation being read.
  */
 export function answerPushChecks(isReading: (conversationId: string) => boolean): () => void {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return () => undefined;
-  const phone = window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches;
   const onMessage = (e: MessageEvent) => {
     if (e.data?.type !== "push:seen?") return;
     const looking = !document.hidden && document.hasFocus();
     const tag = String(e.data.tag ?? "");
     const reading = tag.startsWith("chat-") && isReading(tag.slice(5));
-    e.ports[0]?.postMessage({ seen: looking && (reading || !phone) });
+    e.ports[0]?.postMessage({ seen: looking, reading: looking && reading });
   };
   navigator.serviceWorker.addEventListener("message", onMessage);
   navigator.serviceWorker.startMessages?.();
   return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+}
+
+/** Puts the number of unread items on the app icon (iPhone and computers; Android draws it from the notifications). */
+export async function refreshAppBadge(): Promise<void> {
+  if (typeof navigator === "undefined" || !("setAppBadge" in navigator) || !localStorage.getItem("token")) return;
+  const r = await fetch(`${API}/push/badge`, { headers: auth() });
+  if (!r.ok) return;
+  const { count } = await r.json();
+  await (count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge());
+}
+
+/** Removes a notification whose content has been read, which also clears the dot Android shows on the icon. */
+export async function closeNotification(tag: string): Promise<void> {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+  const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+  (await reg?.getNotifications({ tag }))?.forEach((n) => n.close());
 }
 
 /** Must be called from a click (browsers require a user gesture for the permission prompt). */
@@ -76,7 +91,7 @@ export async function enablePush(): Promise<"granted" | "denied" | "default" | "
 }
 
 /** Turns push on for this device if needed and sends it a real notification. Returns what to tell the person. */
-export async function testPush(): Promise<{ ok: boolean; message: string }> {
+export async function testPush(delaySeconds = 0): Promise<{ ok: boolean; message: string }> {
   if (iosNeedsInstall()) return { ok: false, message: IOS_INSTALL_HINT };
   const state = await enablePush();
   if (state === "unsupported") return { ok: false, message: "این مرورگر از اعلان پشتیبانی نمی‌کند" };
@@ -84,8 +99,9 @@ export async function testPush(): Promise<{ ok: boolean; message: string }> {
   if (state !== "granted") return { ok: false, message: "اجازه‌ی اعلان داده نشده است؛ آن را از تنظیمات مرورگر یا گوشی فعال کنید" };
   const reg = await navigator.serviceWorker.getRegistration("/sw.js");
   const sub = await reg?.pushManager.getSubscription();
-  const res = await fetch(`${API}/push/test`, { method: "POST", headers: auth(), body: JSON.stringify({ endpoint: sub?.endpoint }) });
+  const res = await fetch(`${API}/push/test`, { method: "POST", headers: auth(), body: JSON.stringify({ endpoint: sub?.endpoint, delay: delaySeconds }) });
   const d = res.ok ? await res.json() : null;
+  if (d?.ok && delaySeconds) return { ok: true, message: `همین حالا برنامه را ببندید و گوشی را قفل کنید؛ اعلان تا ${delaySeconds.toLocaleString("fa-IR")} ثانیه دیگر می‌آید` };
   if (d?.ok) return { ok: true, message: "اعلان آزمایشی ارسال شد؛ اگر تا چند لحظه دیگر نیامد، اعلان مرورگر را در تنظیمات گوشی روشن کنید" };
   return { ok: false, message: d?.status ? `سرویس اعلان درخواست سرور را نپذیرفت (کد ${d.status})` : "سرور به سرویس اعلان مرورگر دسترسی ندارد؛ به مدیر سامانه اطلاع دهید" };
 }

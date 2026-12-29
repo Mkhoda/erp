@@ -465,7 +465,6 @@ export class TicketsService {
   private async notifyUsers(userIds: string[], ticketId: string, type: string, body: string) {
     if (!userIds.length) return;
     const ticket = await this.prisma.ticket.findUnique({ where: { id: ticketId }, select: { number: true } });
-    this.push.sendToUsers(userIds, { title: `تیکت #${ticket?.number ?? ''}`, body, url: `/dashboard/tickets/${ticketId}`, tag: `ticket-${ticketId}` });
     await this.prisma.ticketNotification.createMany({
       data: userIds.map(uid => ({
         userId: uid,
@@ -476,6 +475,7 @@ export class TicketsService {
       })),
       skipDuplicates: true,
     });
+    this.push.sendToUsers(userIds, { title: `تیکت #${ticket?.number ?? ''}`, body, url: `/dashboard/tickets/${ticketId}`, tag: `ticket-${ticketId}` });
   }
 
   private async notifyManagers(configId: string, ticketId: string, type: string, body: string) {

@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as webpush from 'web-push';
 import { PrismaService } from '../../prisma/prisma.service';
+import { countUnreadMessages } from '../messaging/unread';
 
 export interface PushPayload {
   title: string;
@@ -14,6 +15,11 @@ export interface PushPayload {
 const DEFAULT_SUBJECT = 'https://sja.arzeshinstitute.ir';
 // high = delivered to a sleeping phone at once; normal waits until it wakes up, and is dropped after the TTL.
 const SEND_OPTIONS = { TTL: 86_400, urgency: 'high' as const, timeout: 15_000 };
+// Waits before trying again when the push service was unreachable or busy; a single failed try lost the notification.
+const RETRY_DELAYS = [2_000, 10_000];
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+type SendResult = { ok: boolean; status?: number };
 
 // Web Push (VAPID). The key pair is generated once and kept in the DB so a deploy needs no extra
 // env vars; setting VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY overrides it.
@@ -72,21 +78,72 @@ export class PushService {
     const ids = [...new Set(userIds)].filter(Boolean);
     if (!ids.length) return;
     const subs = await this.prisma.pushSubscription.findMany({ where: { userId: { in: ids } } });
-    if (!subs.length) return;
-    await this.ensureKeys();
-    const body = JSON.stringify({ ...payload, body: payload.body.slice(0, 200) });
-    await Promise.all(subs.map((s) => this.sendOne(s, body)));
+    const results: { user: string; device: string; status: number }[] = [];
+    if (subs.length) {
+      await this.ensureKeys();
+      await Promise.all([...new Set(subs.map((s) => s.userId))].map(async (userId) => {
+        const badge = await this.unreadTotal(userId).catch(() => undefined);
+        const body = JSON.stringify({ ...payload, body: payload.body.slice(0, 200), badge });
+        await Promise.all(subs.filter((s) => s.userId === userId).map(async (s) => {
+          const r = await this.sendWithRetry(s, body);
+          results.push({ user: userId, device: deviceName(s.userAgent), status: r.ok ? 201 : r.status ?? 503 });
+        }));
+      }));
+    }
+    await this.logDelivery(payload, ids, results);
+  }
+
+  /** Everything the person has not seen yet: chat messages, notification centre and tickets. Shown on the app icon. */
+  async unreadTotal(userId: string): Promise<number> {
+    const [chat, notifications, tickets] = await Promise.all([
+      countUnreadMessages(this.prisma, userId),
+      this.prisma.notification.count({ where: { userId, isRead: false, isArchived: false } }),
+      this.prisma.ticketNotification.count({ where: { userId, isRead: false } }),
+    ]);
+    return chat + notifications + tickets;
+  }
+
+  // One row in the system log per notification: who had no device and what each push service answered.
+  // Never the title or text, which can be private chat.
+  private async logDelivery(payload: PushPayload, ids: string[], results: { user: string; device: string; status: number }[]) {
+    const noDevice = ids.filter((id) => !results.some((r) => r.user === id));
+    const failed = results.find((r) => r.status >= 400);
+    await this.prisma.requestLog.create({
+      data: {
+        method: 'PUSH',
+        path: `/push/${payload.tag?.split('-')[0] || 'other'}`,
+        statusCode: failed?.status ?? (results.length ? 201 : 204),
+        userId: ids.length === 1 ? ids[0] : null,
+        body: JSON.stringify({ recipients: ids.length, noDevice, results }).slice(0, 2000),
+        errorMsg: failed ? `push service answered ${failed.status}` : null,
+      },
+    }).catch(() => undefined);
+  }
+
+  private async sendWithRetry(s: { id: string; endpoint: string; p256dh: string; auth: string }, body: string): Promise<SendResult> {
+    let r = await this.sendOne(s, body);
+    for (const ms of RETRY_DELAYS) {
+      if (r.ok || (r.status && r.status !== 429 && r.status < 500)) break;
+      await wait(ms);
+      r = await this.sendOne(s, body);
+    }
+    return r;
   }
 
   /** Sends to one of the user's own devices and reports what its push service answered (no status = unreachable). */
-  async sendTest(userId: string, endpoint?: string): Promise<{ ok: boolean; status?: number }> {
+  async sendTest(userId: string, endpoint?: string, delaySeconds = 0): Promise<SendResult> {
     const sub = endpoint ? await this.prisma.pushSubscription.findFirst({ where: { userId, endpoint } }) : null;
     if (!sub) return { ok: false, status: 404 };
     await this.ensureKeys();
-    return this.sendOne(sub, JSON.stringify({ title: 'اعلان آزمایشی', body: 'اعلان‌ها روی این دستگاه کار می‌کنند.', url: '/dashboard/notifications', tag: 'push-test', force: true }));
+    const body = JSON.stringify({ title: 'اعلان آزمایشی', body: 'اعلان‌ها روی این دستگاه کار می‌کنند.', url: '/dashboard/notifications', tag: 'push-test', force: true });
+    const delay = Math.min(Math.max(Number(delaySeconds) || 0, 0), 60);
+    if (!delay) return this.sendOne(sub, body);
+    // Sent later, so the person has time to close the app and lock the phone.
+    setTimeout(() => void this.sendWithRetry(sub, body), delay * 1000);
+    return { ok: true };
   }
 
-  private async sendOne(s: { id: string; endpoint: string; p256dh: string; auth: string }, body: string): Promise<{ ok: boolean; status?: number }> {
+  private async sendOne(s: { id: string; endpoint: string; p256dh: string; auth: string }, body: string): Promise<SendResult> {
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, body, SEND_OPTIONS);
       return { ok: true };
@@ -101,4 +158,11 @@ export class PushService {
       return { ok: false, status: e?.statusCode };
     }
   }
+}
+
+/** "Android Chrome", "Windows Firefox"…: enough to tell a phone from a computer in the log. */
+function deviceName(ua?: string | null) {
+  const os = /Android|iPhone|iPad|Windows|Macintosh|Linux/.exec(ua ?? '')?.[0] ?? '?';
+  const browser = /SamsungBrowser|Firefox|Edg|OPR|Chrome|Safari/.exec(ua ?? '')?.[0] ?? '?';
+  return `${os} ${browser}`;
 }
