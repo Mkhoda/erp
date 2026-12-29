@@ -44,6 +44,9 @@ function usePageTitle(pathname: string): string {
 
 /* ── Header ── */
 
+// Opened from the bottom bar, so like in any app they have no "back" of their own.
+const TAB_ROOTS = ["/dashboard/messaging", "/dashboard/attendance/my"];
+
 export function MobileHeader({ me, bell }: { me: Person; bell: React.ReactNode }) {
   const pathname = usePathname() || "/dashboard";
   const router = useRouter();
@@ -82,10 +85,12 @@ export function MobileHeader({ me, bell }: { me: Person; bell: React.ReactNode }
           </>
         ) : (
           <>
-            <button type="button" onClick={back} aria-label="بازگشت"
-              className="flex items-center justify-center w-10 h-10 rounded-full text-theme-primary active:bg-slate-500/10 shrink-0">
-              <ChevronRight className="w-6 h-6" />
-            </button>
+            {TAB_ROOTS.includes(pathname) ? <span className="w-2 shrink-0" /> : (
+              <button type="button" onClick={back} aria-label="بازگشت"
+                className="flex items-center justify-center w-10 h-10 rounded-full text-theme-primary active:bg-slate-500/10 shrink-0">
+                <ChevronRight className="w-6 h-6" />
+              </button>
+            )}
             <div className="flex-1 min-w-0 text-[17px] font-semibold text-theme-primary truncate">{title}</div>
           </>
         )}

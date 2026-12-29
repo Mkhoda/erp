@@ -15,7 +15,7 @@ import MediaViewer from "../../components/messaging/MediaViewer";
 import HistoryStatus from "../../components/messaging/HistoryStatus";
 import { ChatAvatar, CreateGroupDialog, ForwardDialog, GroupInfoDialog } from "../../components/messaging/GroupDialogs";
 import { convTitle, forwardedFrom, isGroup, lastLine, matchesConversation, otherMember, personName as fullName, toFa } from "../../../lib/conversation";
-import { useBackToClose, useImmersive, useQuickAction } from "../../../lib/phone-ui";
+import { isPhone, useBackToClose, useImmersive, useQuickAction } from "../../../lib/phone-ui";
 
 // ── Error Boundary ────────────────────────────────────────────────────────
 class MsgErrorBoundary extends React.Component<
@@ -346,6 +346,9 @@ export default function MessagingPage() {
   // Phone: an open conversation takes the whole screen, and "back" returns to the list
   useImmersive(!!activeConv);
   const closeConv = useBackToClose(!!activeConv, () => ctx.setActiveConv(null));
+  // Leaving the page forgets the open conversation, so the "پیام" tab always starts at the list on phones
+  const { setActiveConv } = ctx;
+  React.useEffect(() => () => { if (isPhone()) setActiveConv(null); }, [setActiveConv]);
   useQuickAction("message", () => { ctx.setActiveConv(null); setTab("users"); });
 
   // Open conversation + fetch messages

@@ -54,5 +54,10 @@ export function useBackToClose(on: boolean, close: () => void): () => void {
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
   }, [on]);
-  return React.useCallback(() => { if (window.history.state?.overlay) window.history.back(); else ref.current(); }, []);
+  return React.useCallback(() => {
+    // Close first, then drop the history entry added above: the button must work even if the browser is slow to
+    // go back or sends no popstate.
+    ref.current();
+    if (window.history.state?.overlay) window.history.back();
+  }, []);
 }
