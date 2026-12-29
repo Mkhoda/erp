@@ -5,18 +5,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   MessageCircle, X, Minus, Maximize2, Send, ArrowRight,
-  Paperclip, Smile, Users, Search, Check, CheckCheck, RefreshCw,
+  Paperclip, Smile, Users, Search, Check, CheckCheck, RefreshCw, Forward,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useMessagingOptional, type Conversation, type ChatMessage } from "../../../lib/messaging";
 import { useToast } from "../ui/Toast";
 import HistoryStatus from "./HistoryStatus";
+import { ChatAvatar, ForwardDialog } from "./GroupDialogs";
+import { convTitle, forwardedFrom, isGroup, lastLine, matchesConversation, otherMember, personName as fullName, toFa } from "../../../lib/conversation";
 
 const EMOJI_LIST = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
-
-function fullName(u: { firstName: string; lastName: string }) {
-  return `${u.firstName || ""} ${u.lastName || ""}`.trim() || "کاربر";
-}
 
 function timeStr(iso: string) {
   const d = new Date(iso);
@@ -59,12 +57,7 @@ function ConvList({
   }
 
   const filtered = tab === "chats"
-    ? convs.filter((c) => {
-        if (!search) return true;
-        const other = c.members.find((m) => m.userId !== myId);
-        if (!other) return false;
-        return fullName(other.user).includes(search);
-      })
+    ? convs.filter((c) => matchesConversation(c, myId, search))
     : ctx.users
         .filter((u) =>
           !search ||
@@ -112,7 +105,7 @@ function ConvList({
             key={t}
             onClick={() => setTab(t)}
             className={`flex-1 py-2 text-xs font-medium transition-colors ${
-              tab === t ? "text-white border-b-2 border-blue-400" : "text-white/50 hover:text-white/80"
+              tab === t ? "text-white border-b-2 border-brand-400" : "text-white/50 hover:text-white/80"
             }`}
           >
             {t === "chats" ? "گفتگوها" : "کاربران"}
@@ -141,7 +134,6 @@ function ConvList({
               <div className="text-center text-white/40 text-xs py-8">گفتگویی یافت نشد</div>
             )}
             {filtered.map((conv) => {
-              const other = conv.members.find((m) => m.userId !== myId) ?? conv.members[0];
               const last = conv.messages[0];
               return (
                 <button
@@ -149,27 +141,20 @@ function ConvList({
                   onClick={() => onSelect(conv.id)}
                   className="w-full flex items-center gap-2.5 px-2 py-2 rounded-xl hover:bg-white/10 transition-colors text-right"
                 >
-                  <div className="relative shrink-0">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center font-bold text-white text-xs">
-                      {fullName(other?.user ?? { firstName: "؟", lastName: "" })[0]}
-                    </div>
-                    {other?.isOnline && (
-                      <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-400 rounded-full border-2 border-slate-900" />
-                    )}
-                  </div>
+                  <ChatAvatar name={convTitle(conv, myId)} online={otherMember(conv, myId)?.isOnline || undefined} group={isGroup(conv)} className="w-9 h-9" />
                   <div className="flex-1 min-w-0 text-right">
                     <div className="flex items-center justify-between gap-1">
                       <span className="font-medium text-white text-xs truncate">
-                        {fullName(other?.user ?? { firstName: "گروه", lastName: "" })}
+                        {convTitle(conv, myId)}
                       </span>
                       {last && <span className="text-white/40 text-[10px] shrink-0">{relTime(last.createdAt)}</span>}
                     </div>
                     <div className="flex items-center justify-between gap-1 mt-0.5">
                       <span className="text-white/50 text-[11px] truncate">
-                        {last?.isDeleted ? "پیام حذف شد" : last?.content ?? last?.attachments?.[0]?.name ?? ""}
+                        {lastLine(conv, myId)}
                       </span>
                       {conv.unreadCount > 0 && (
-                        <span className="shrink-0 bg-blue-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                        <span className="shrink-0 bg-brand-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
                           {conv.unreadCount > 99 ? "99+" : conv.unreadCount}
                         </span>
                       )}
@@ -192,7 +177,7 @@ function ConvList({
                 className="w-full flex items-center gap-2.5 px-2 py-2 rounded-xl hover:bg-white/10 transition-colors"
               >
                 <div className="relative shrink-0">
-                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-bold text-white text-xs">
+                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center font-bold text-white text-xs">
                     {fullName(u)[0]}
                   </div>
                   {u.isOnline && (
@@ -241,7 +226,9 @@ function ChatView({
   const bottomRef = React.useRef<HTMLDivElement>(null);
   const typingTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const other = conv.members.find((m) => m.userId !== myId) ?? conv.members[0];
+  const other = otherMember(conv, myId);
+  const group = isGroup(conv);
+  const [forwardMsg, setForwardMsg] = React.useState<ChatMessage | null>(null);
 
   React.useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "instant" });
@@ -297,17 +284,12 @@ function ChatView({
         <button onClick={onBack} className="p-1 rounded-lg hover:bg-white/10 transition-colors text-white/70">
           <ArrowRight className="w-4 h-4" />
         </button>
-        <div className="relative">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center font-bold text-white text-xs">
-            {fullName(other?.user ?? { firstName: "؟", lastName: "" })[0]}
-          </div>
-          {other?.isOnline && <span className="absolute bottom-0 right-0 w-2 h-2 bg-green-400 rounded-full border border-slate-900" />}
-        </div>
+        <ChatAvatar name={convTitle(conv, myId)} online={other?.isOnline || undefined} group={group} className="w-8 h-8" />
         <div className="flex-1 min-w-0">
           <div className="text-white text-xs font-semibold truncate">
-            {fullName(other?.user ?? { firstName: "گفتگو", lastName: "" })}
+            {convTitle(conv, myId)}
           </div>
-          <div className="text-white/40 text-[10px]">{other?.isOnline ? "آنلاین" : "آفلاین"}</div>
+          <div className="text-white/40 text-[10px]">{group ? `${toFa(conv.members.length)} عضو` : other?.isOnline ? "آنلاین" : "آفلاین"}</div>
         </div>
         <button onClick={onClose} className="p-1 rounded-lg hover:bg-white/10 transition-colors text-white/70">
           <X className="w-3.5 h-3.5" />
@@ -319,12 +301,14 @@ function ChatView({
         <HistoryStatus convId={conv.id} />
         {sorted.map((msg) => {
           const isMe = msg.senderId === myId;
+          if (msg.type === "SYSTEM") return <p key={msg.id} className="mx-auto w-fit rounded-full bg-white/10 px-2.5 py-0.5 text-center text-[10px] text-white/60">{msg.content}</p>;
           return (
             <div key={msg.id} className={`flex ${isMe ? "justify-start" : "justify-end"} group`}>
               <div className="max-w-[75%]">
+                {group && !isMe && <div className="px-1 mb-0.5 text-[10px] text-brand-300">{fullName(msg.sender)}</div>}
                 {/* Reply quote */}
                 {msg.replyTo && !msg.replyTo.isDeleted && (
-                  <div className={`text-[10px] px-2 py-1 rounded-t-lg mb-0.5 border-r-2 border-blue-400 ${isMe ? "bg-white/5 text-white/50 mr-0" : "bg-black/20 text-white/50"}`}>
+                  <div className={`text-[10px] px-2 py-1 rounded-t-lg mb-0.5 border-r-2 border-brand-400 ${isMe ? "bg-white/5 text-white/50 mr-0" : "bg-black/20 text-white/50"}`}>
                     <span className="font-medium">{fullName(msg.replyTo.sender)}: </span>
                     {msg.replyTo.content?.slice(0, 40)}
                   </div>
@@ -333,11 +317,12 @@ function ChatView({
                 <div
                   className={`relative px-3 py-2 rounded-2xl text-xs ${
                     isMe
-                      ? "bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-br-sm"
+                      ? "bg-gradient-to-br from-brand-600 to-brand-800 text-white rounded-br-sm"
                       : "bg-white/15 text-white rounded-bl-sm"
                   } ${msg.isDeleted ? "opacity-50 italic" : ""}`}
                   onClick={() => setShowEmoji(showEmoji === msg.id ? null : msg.id)}
                 >
+                  {!msg.isDeleted && forwardedFrom(msg) && <div className="flex items-center gap-1 mb-0.5 text-[10px] text-white/60"><Forward className="w-3 h-3 -scale-x-100" /> فوروارد از {forwardedFrom(msg)}</div>}
                   {msg.isDeleted ? (
                     <span className="text-white/50">پیام حذف شد</span>
                   ) : msg.attachments.length > 0 ? (
@@ -356,7 +341,7 @@ function ChatView({
                   )}
 
                   {/* Time + status */}
-                  <div className={`flex items-center justify-end gap-1 mt-0.5 ${isMe ? "text-blue-200" : "text-white/40"}`} style={{ fontSize: 9 }}>
+                  <div className={`flex items-center justify-end gap-1 mt-0.5 ${isMe ? "text-brand-200" : "text-white/40"}`} style={{ fontSize: 9 }}>
                     {msg.isEdited && <span>ویرایش‌شده</span>}
                     <span title={hoverTime(msg.createdAt)}>{timeStr(msg.createdAt)}</span>
                     {isMe && (msg.readBy.length > 0 ? <CheckCheck className="w-3 h-3" /> : <Check className="w-3 h-3" />)}
@@ -395,7 +380,8 @@ function ChatView({
                           {e}
                         </button>
                       ))}
-                      <button onClick={() => setReplyTo(msg)} className="text-white/50 hover:text-white text-[10px] px-1">↩</button>
+                      <button onClick={() => setReplyTo(msg)} aria-label="پاسخ" title="پاسخ" className="text-white/60 hover:text-white text-[10px] px-1">↩</button>
+                      <button onClick={() => { setForwardMsg(msg); setShowEmoji(null); }} aria-label="فوروارد" title="فوروارد" className="text-white/60 hover:text-white px-1"><Forward className="w-3.5 h-3.5" /></button>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -416,6 +402,8 @@ function ChatView({
         )}
         <div ref={bottomRef} />
       </div>
+
+      <ForwardDialog message={forwardMsg} myId={myId} onClose={() => setForwardMsg(null)} />
 
       {/* Reply bar */}
       <AnimatePresence>
@@ -443,7 +431,7 @@ function ChatView({
       {uploadPct !== null && (
         <div className="px-3 pt-1 flex items-center gap-2" dir="ltr">
           <div className="flex-1 h-1 rounded-full bg-white/10 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadPct} aria-label="پیشرفت آپلود">
-            <div className="h-full bg-blue-400 transition-[width] duration-150" style={{ width: `${uploadPct}%` }} />
+            <div className="h-full bg-brand-400 transition-[width] duration-150" style={{ width: `${uploadPct}%` }} />
           </div>
           <span className="text-[10px] text-white/60 tabular-nums w-8 text-right">{uploadPct}%</span>
         </div>
@@ -467,7 +455,7 @@ function ChatView({
         <button
           onClick={send}
           disabled={!input.trim()}
-          className="p-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0"
+          className="p-2 rounded-xl bg-brand-600 hover:bg-brand-500 disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0"
         >
           <Send className="w-3.5 h-3.5 text-white" />
         </button>
@@ -522,7 +510,7 @@ export default function ChatWidget() {
           onClick={ctx.toggleWidget}
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
-          className="relative w-13 h-13 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 shadow-xl shadow-blue-900/40 flex items-center justify-center"
+          className="relative w-13 h-13 rounded-full bg-gradient-to-br from-brand-600 to-brand-800 shadow-xl shadow-brand-900/40 flex items-center justify-center"
           style={{ width: 52, height: 52 }}
         >
           <motion.div
@@ -557,7 +545,7 @@ export default function ChatWidget() {
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
             className="fixed bottom-[88px] left-6 z-[9989] w-80 rounded-2xl shadow-2xl overflow-hidden"
             style={{
-              background: "rgba(15, 23, 42, 0.96)",
+              background: "rgba(11, 30, 14, 0.96)",
               backdropFilter: "blur(20px)",
               border: "1px solid rgba(255,255,255,0.1)",
               height: 480,

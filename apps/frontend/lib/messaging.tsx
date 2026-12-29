@@ -20,6 +20,16 @@ function authHeader() {
   return { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
 }
 
+async function api(path: string, method: string, body?: unknown) {
+  const r = await fetch(`${API}/messaging/${path}`, { method, headers: authHeader(), body: body === undefined ? undefined : JSON.stringify(body) }).catch(() => null);
+  const data = await r?.json().catch(() => null);
+  if (!r?.ok) {
+    const m = Array.isArray(data?.message) ? data.message.join("، ") : data?.message;
+    throw new Error(typeof m === "string" && /[\u0600-\u06FF]/.test(m) ? m : "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید");
+  }
+  return data;
+}
+
 export type ChatUser = {
   id: string;
   firstName: string;
@@ -63,6 +73,7 @@ export type ChatMessage = {
   deletedForAll: boolean;
   replyToId?: string;
   replyTo?: ChatMessage;
+  metadata?: { forwardedFrom?: { id: string; name: string } } | null;
   attachments: ChatAttachment[];
   reactions: ChatReaction[];
   readBy: { userId: string; readAt: string }[];
@@ -77,6 +88,7 @@ export type Conversation = {
     id: string;
     userId: string;
     user: ChatUser;
+    role?: string; // OWNER | ADMIN | MEMBER, only meaningful in a group
     isOnline?: boolean;
     lastReadAt?: string;
   }>;
@@ -115,6 +127,13 @@ type MessagingActions = {
   toggleReaction: (messageId: string, emoji: string) => void;
   loadMoreMessages: (convId: string) => Promise<void>;
   reloadHistory: (convId: string) => Promise<void>;
+  // Each of these throws an Error with the server's own message when it is refused.
+  createGroup: (name: string, userIds: string[]) => Promise<void>;
+  renameGroup: (convId: string, name: string) => Promise<void>;
+  addGroupMembers: (convId: string, userIds: string[]) => Promise<void>;
+  removeGroupMember: (convId: string, userId: string) => Promise<void>;
+  setGroupRole: (convId: string, userId: string, role: "ADMIN" | "MEMBER") => Promise<void>;
+  forwardMessages: (messageIds: string[], convIds: string[], userIds?: string[]) => Promise<void>;
   toggleWidget: () => void;
   openWidget: (convId?: string) => void;
   closeWidget: () => void;
@@ -337,6 +356,7 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
       // Browser notification when window is hidden and message is from someone else
       if (
         msg.senderId !== myIdRef.current &&
+        msg.type !== "SYSTEM" &&
         typeof document !== "undefined" &&
         (document.hidden || !document.hasFocus())
       ) {
@@ -355,10 +375,14 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
           Notification.requestPermission().catch(() => {});
         }
       }
+      // First message of a chat or group somebody else just started
+      if (!stateRef.current.conversations.some((c) => c.id === msg.conversationId)) fetchConversations();
       // In-app popup (with sound) unless the reader is already looking at this conversation.
-      if (msg.senderId !== myIdRef.current) {
+      if (msg.senderId !== myIdRef.current && msg.type !== "SYSTEM") {
         if (!isReading(msg.conversationId)) {
-          const who = `${msg.sender?.firstName ?? ""} ${msg.sender?.lastName ?? ""}`.trim() || "پیام جدید";
+          const writer = `${msg.sender?.firstName ?? ""} ${msg.sender?.lastName ?? ""}`.trim() || "پیام جدید";
+          const conv = stateRef.current.conversations.find((c) => c.id === msg.conversationId);
+          const who = conv?.type === "GROUP" ? `${writer} در ${conv.name || "گروه"}` : writer;
           window.dispatchEvent(new CustomEvent("erp:incoming", {
             detail: { title: who, body: msg.type && msg.type !== "TEXT" ? "فایل/رسانه ارسال کرد" : String(msg.content ?? ""), url: "/dashboard/messaging", conversationId: msg.conversationId },
           }));
@@ -392,6 +416,18 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
           conversations: updatedConvs,
           unreadTotal: total,
         };
+      });
+    });
+
+    // A group changed (name, members, roles), or this person was removed from one.
+    socket.on("conversation:updated", () => fetchConversations());
+    socket.on("conversation:removed", ({ conversationId }: { conversationId: string }) => {
+      loadedRef.current.delete(conversationId);
+      setState((s) => {
+        const conversations = s.conversations.filter((c) => c.id !== conversationId);
+        const messages = { ...s.messages };
+        delete messages[conversationId];
+        return { ...s, conversations, messages, activeConvId: s.activeConvId === conversationId ? null : s.activeConvId, unreadTotal: conversations.reduce((n, c) => n + c.unreadCount, 0) };
       });
     });
 
@@ -678,6 +714,39 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
 
   const reloadHistory = React.useCallback((convId: string) => loadHistory(convId, true), [loadHistory]);
 
+  const createGroup = React.useCallback(async (name: string, userIds: string[]) => {
+    const { id } = await api("groups", "POST", { name, userIds });
+    await fetchConversations();
+    setActiveConv(id);
+  }, [fetchConversations, setActiveConv]);
+
+  const renameGroup = React.useCallback(async (convId: string, name: string) => {
+    await api(`groups/${convId}`, "PATCH", { name });
+    await fetchConversations();
+  }, [fetchConversations]);
+
+  const addGroupMembers = React.useCallback(async (convId: string, userIds: string[]) => {
+    await api(`groups/${convId}/members`, "POST", { userIds });
+    await fetchConversations();
+  }, [fetchConversations]);
+
+  const removeGroupMember = React.useCallback(async (convId: string, userId: string) => {
+    await api(`groups/${convId}/members/${userId}`, "DELETE");
+    if (userId === myIdRef.current) setState((s) => ({ ...s, activeConvId: s.activeConvId === convId ? null : s.activeConvId }));
+    await fetchConversations();
+  }, [fetchConversations]);
+
+  const setGroupRole = React.useCallback(async (convId: string, userId: string, role: "ADMIN" | "MEMBER") => {
+    await api(`groups/${convId}/members/${userId}`, "PATCH", { role });
+    await fetchConversations();
+  }, [fetchConversations]);
+
+  const forwardMessages = React.useCallback(async (messageIds: string[], convIds: string[], userIds: string[] = []) => {
+    const created = await Promise.all(userIds.map((userId) => api("conversations", "POST", { userId })));
+    await api("forward", "POST", { messageIds, conversationIds: [...convIds, ...created.map((c) => c.id)] });
+    await fetchConversations();
+  }, [fetchConversations]);
+
   const toggleWidget = React.useCallback(() => {
     // Request notification permission on first interaction with the widget
     if (typeof Notification !== "undefined" && Notification.permission === "default") {
@@ -716,6 +785,12 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
     toggleReaction,
     loadMoreMessages,
     reloadHistory,
+    createGroup,
+    renameGroup,
+    addGroupMembers,
+    removeGroupMember,
+    setGroupRole,
+    forwardMessages,
     toggleWidget,
     openWidget,
     closeWidget,

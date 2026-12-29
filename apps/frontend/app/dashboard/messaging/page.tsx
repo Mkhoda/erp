@@ -4,8 +4,8 @@ import React from "react";
 import Link from "next/link";
 import {
   Search, Send, Paperclip, ArrowRight, Check, CheckCheck,
-  MoreHorizontal, Trash2, Pencil, X, Users, MessageSquare,
-  Smile, Download, Shield, Share2, Play, Music, ExternalLink,
+  Trash2, Pencil, X, Users, MessageSquare, UsersRound, Info, Copy, Forward, Reply,
+  Smile, Download, Shield, Play, Music, ExternalLink,
   AlertCircle, RefreshCw, BellRing,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -13,6 +13,8 @@ import { useMessaging, type Conversation, type ChatMessage } from "../../../lib/
 import { useToast } from "../../components/ui/Toast";
 import MediaViewer from "../../components/messaging/MediaViewer";
 import HistoryStatus from "../../components/messaging/HistoryStatus";
+import { ChatAvatar, CreateGroupDialog, ForwardDialog, GroupInfoDialog } from "../../components/messaging/GroupDialogs";
+import { convTitle, forwardedFrom, isGroup, lastLine, matchesConversation, otherMember, personName as fullName, toFa } from "../../../lib/conversation";
 
 // ── Error Boundary ────────────────────────────────────────────────────────
 class MsgErrorBoundary extends React.Component<
@@ -34,7 +36,7 @@ class MsgErrorBoundary extends React.Component<
             <p className="text-xs text-theme-muted mb-4">مشکلی در بارگذاری این قسمت پیش آمد.</p>
             <button
               onClick={() => this.setState({ error: null })}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm rounded-xl hover:bg-blue-700 mx-auto"
+              className="flex items-center gap-2 px-4 py-2 bg-brand-600 text-white text-sm rounded-xl hover:bg-brand-700 mx-auto"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               تلاش مجدد
@@ -48,10 +50,6 @@ class MsgErrorBoundary extends React.Component<
 }
 
 const EMOJI_LIST = ["👍", "❤️", "😂", "😮", "😢", "🙏", "🎉", "🔥"];
-
-function fullName(u: { firstName: string; lastName: string }) {
-  return `${u.firstName || ""} ${u.lastName || ""}`.trim() || "کاربر";
-}
 
 function timeStr(iso: string) {
   return new Date(iso).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
@@ -75,22 +73,6 @@ function relTime(iso: string) {
   return new Date(iso).toLocaleDateString("fa-IR");
 }
 
-// ── Avatar ─────────────────────────────────────────────────────────
-
-function Avatar({ name, online, size = 10 }: { name: string; online?: boolean; size?: number }) {
-  const s = `w-${size} h-${size}`;
-  return (
-    <div className={`relative shrink-0 ${s}`}>
-      <div className={`${s} rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center font-bold text-white text-sm`}>
-        {name[0] ?? "؟"}
-      </div>
-      {online !== undefined && (
-        <span className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-theme-base ${online ? "bg-green-400" : "bg-slate-400"}`} />
-      )}
-    </div>
-  );
-}
-
 // ── Date separator ────────────────────────────────────────────────
 
 function DateSep({ label }: { label: string }) {
@@ -108,6 +90,7 @@ function DateSep({ label }: { label: string }) {
 function MessageBubble({
   msg,
   isMe,
+  showSender,
   onReply,
   onDelete,
   onEdit,
@@ -117,6 +100,7 @@ function MessageBubble({
 }: {
   msg: ChatMessage;
   isMe: boolean;
+  showSender: boolean;
   onReply: () => void;
   onDelete: () => void;
   onEdit: () => void;
@@ -142,27 +126,32 @@ function MessageBubble({
   return (
     <div ref={ref} className={`flex ${isMe ? "flex-row" : "flex-row-reverse"} items-end gap-2 group`}>
       {!isMe && (
-        <div className="w-7 h-7 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-bold text-white text-xs shrink-0 mb-1">
+        <div className="w-7 h-7 rounded-full bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center font-bold text-white text-xs shrink-0 mb-1">
           {fullName(msg.sender)[0]}
         </div>
       )}
 
-      <div className="max-w-[65%] relative">
+      <div className="max-w-[80%] md:max-w-[65%] relative">
+        {showSender && <div className="mb-0.5 px-1 text-[11px] font-medium text-brand-700 dark:text-brand-300">{fullName(msg.sender)}</div>}
         {/* Reply quote */}
         {msg.replyTo && !msg.replyTo.isDeleted && (
-          <div className="text-xs px-3 py-1.5 rounded-t-xl bg-theme-hover border-r-2 border-blue-500 mb-0.5 text-theme-muted">
+          <div className="text-xs px-3 py-1.5 rounded-t-xl bg-theme-hover border-r-2 border-brand-500 mb-0.5 text-theme-muted">
             <span className="font-medium text-theme-primary">{fullName(msg.replyTo.sender)}: </span>
             {msg.replyTo.content?.slice(0, 60)}
           </div>
         )}
 
         <div
+          onClick={(e) => { if (!(e.target as HTMLElement).closest("a,button")) setMenuOpen((v) => !v); }}
           className={`relative px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
             isMe
-              ? "bg-gradient-to-br from-blue-600 to-indigo-700 text-white rounded-br-md"
+              ? "bg-gradient-to-br from-brand-600 to-brand-800 text-white rounded-br-md"
               : "bg-theme-card border border-theme text-theme-primary rounded-bl-md"
           } ${msg.isDeleted ? "opacity-50" : ""}`}
         >
+          {!msg.isDeleted && forwardedFrom(msg) && (
+            <div className={`flex items-center gap-1 mb-1 text-[11px] ${isMe ? "text-brand-100" : "text-theme-muted"}`}><Forward className="w-3 h-3 -scale-x-100" /> فوروارد از {forwardedFrom(msg)}</div>
+          )}
           {msg.isDeleted ? (
             <span className="italic text-sm opacity-70">پیام حذف شد</span>
           ) : (msg.attachments ?? []).length > 0 ? (
@@ -231,7 +220,7 @@ function MessageBubble({
           )}
 
           {/* Meta: time + edited + read */}
-          <div className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${isMe ? "text-blue-200" : "text-theme-muted"}`}>
+          <div className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${isMe ? "text-brand-200" : "text-theme-muted"}`}>
             {msg.isEdited && <span>ویرایش‌شده ·</span>}
             <span title={hoverTime(msg.createdAt)}>{timeStr(msg.createdAt)}</span>
             {isMe && ((msg.readBy ?? []).length > 0 ? <CheckCheck className="w-3 h-3" /> : <Check className="w-3 h-3" />)}
@@ -271,26 +260,24 @@ function MessageBubble({
           )}
         </AnimatePresence>
 
-        {/* Action row (visible on hover) */}
-        {!msg.isDeleted && (
-          <div className={`absolute top-0 ${isMe ? "left-0 -translate-x-full pr-2" : "right-0 translate-x-full pl-2"} hidden group-hover:flex items-center gap-1`}>
-            <button onClick={() => setShowEmoji((v) => !v)} className="p-1 rounded-lg hover:bg-theme-hover text-theme-muted hover:text-theme-primary transition-colors">
-              <Smile className="w-3.5 h-3.5" />
-            </button>
-            <button onClick={onReply} className="p-1 rounded-lg hover:bg-theme-hover text-theme-muted hover:text-theme-primary transition-colors text-sm">↩</button>
-            <button onClick={onForward} className="p-1 rounded-lg hover:bg-theme-hover text-theme-muted hover:text-theme-primary transition-colors" title="ارسال مجدد">
-              <Share2 className="w-3.5 h-3.5" />
-            </button>
-            {isMe && (
-              <>
-                <button onClick={onEdit} className="p-1 rounded-lg hover:bg-theme-hover text-theme-muted hover:text-theme-primary transition-colors">
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
-                <button onClick={onDelete} className="p-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 text-red-400 hover:text-red-500 transition-colors">
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </>
-            )}
+        {/* Actions: beside the message on hover, or under it after a tap (phones have no hover) */}
+        {!msg.isDeleted && !msg.id.startsWith("_opt_") && (
+          <div className={menuOpen
+            ? "flex w-fit items-center gap-1 mt-1 px-1 rounded-xl border border-theme bg-theme-primary shadow-theme"
+            : `absolute top-0 ${isMe ? "left-0 -translate-x-full pr-2" : "right-0 translate-x-full pl-2"} hidden md:group-hover:flex items-center gap-1`}>
+            {([
+              ["واکنش", Smile, () => setShowEmoji((v) => !v)],
+              ["پاسخ", Reply, onReply],
+              ["فوروارد", Forward, onForward],
+              ...(msg.content ? [["کپی متن", Copy, () => navigator.clipboard?.writeText(msg.content ?? "")]] : []),
+              ...(isMe && msg.type === "TEXT" && !forwardedFrom(msg) ? [["ویرایش", Pencil, onEdit]] : []),
+              ...(isMe ? [["حذف", Trash2, onDelete]] : []),
+            ] as [string, React.ElementType, () => void][]).map(([label, Icon, act]) => (
+              <button key={label} onClick={() => { act(); if (label !== "واکنش") setMenuOpen(false); }} title={label} aria-label={label}
+                className={`rounded-lg transition-colors ${menuOpen ? "p-2" : "p-1"} ${label === "حذف" ? "text-red-500 hover:bg-red-500/10" : "text-theme-muted hover:bg-theme-hover hover:text-theme-primary"}`}>
+                <Icon className="w-4 h-4" />
+              </button>
+            ))}
           </div>
         )}
       </div>
@@ -328,7 +315,8 @@ export default function MessagingPage() {
   const [uploadProgress, setUploadProgress] = React.useState<number | null>(null);
   const [mediaView, setMediaView] = React.useState<{ url: string; type: "IMAGE" | "VIDEO" | "AUDIO" | "DOCUMENT"; name: string } | null>(null);
   const [forwardMsg, setForwardMsg] = React.useState<ChatMessage | null>(null);
-  const [forwardTargets, setForwardTargets] = React.useState<Set<string>>(new Set());
+  const [newGroup, setNewGroup] = React.useState(false);
+  const [groupInfo, setGroupInfo] = React.useState(false);
   const [refreshing, setRefreshing] = React.useState(false);
 
   React.useEffect(() => {
@@ -419,19 +407,6 @@ export default function MessagingPage() {
     }
   }
 
-  async function sendForward() {
-    if (!forwardMsg || forwardTargets.size === 0) return;
-    const content = forwardMsg.content ?? forwardMsg.attachments?.[0]?.name ?? "فایل ضمیمه";
-    const type = (forwardMsg.attachments ?? []).length > 0 ? forwardMsg.attachments[0].type as "IMAGE" | "VIDEO" | "AUDIO" | "DOCUMENT" : "TEXT";
-    const count = forwardTargets.size;
-    for (const convId of forwardTargets) {
-      await ctx.sendMessage(convId, content, type);
-    }
-    setForwardMsg(null);
-    setForwardTargets(new Set());
-    toast.success(`پیام به ${count} گفتگو ارسال شد`);
-  }
-
   // Group messages by date
   const sorted = [...activeMessages].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
   const grouped: Array<{ date: string; msgs: ChatMessage[] }> = [];
@@ -442,11 +417,7 @@ export default function MessagingPage() {
     else last.msgs.push(msg);
   });
 
-  const filteredConvs = conversations.filter((c) => {
-    if (!search) return true;
-    const other = c.members.find((m) => m.userId !== myId);
-    return other ? fullName(other.user).includes(search) : false;
-  });
+  const filteredConvs = conversations.filter((c) => matchesConversation(c, myId, search));
 
   const filteredUsers = users
     .filter((u) =>
@@ -505,7 +476,7 @@ export default function MessagingPage() {
               key={t}
               onClick={() => setTab(t)}
               className={`flex-1 py-2.5 text-xs font-medium transition-colors ${
-                tab === t ? "text-blue-600 border-b-2 border-blue-600" : "text-theme-muted hover:text-theme-secondary"
+                tab === t ? "text-brand-600 border-b-2 border-brand-600" : "text-theme-muted hover:text-theme-secondary"
               }`}
             >
               {t === "chats" ? (
@@ -518,16 +489,19 @@ export default function MessagingPage() {
         </div>
 
         {/* Search */}
-        <div className="px-3 py-2 border-b border-theme">
-          <div className="flex items-center gap-2 bg-theme-hover rounded-xl px-3 py-2">
+        <div className="flex items-center gap-2 px-3 py-2 border-b border-theme">
+          <div className="flex flex-1 min-w-0 items-center gap-2 bg-theme-hover rounded-xl px-3 py-2">
             <Search className="w-3.5 h-3.5 text-theme-muted shrink-0" />
             <input
               value={tab === "chats" ? search : userSearch}
               onChange={(e) => tab === "chats" ? setSearch(e.target.value) : setUserSearch(e.target.value)}
               placeholder="جستجو..."
-              className="flex-1 bg-transparent text-theme-primary text-xs outline-none placeholder-theme-muted"
+              className="flex-1 min-w-0 bg-transparent text-theme-primary text-xs outline-none placeholder-theme-muted"
             />
           </div>
+          <button onClick={() => setNewGroup(true)} className="flex items-center gap-1.5 shrink-0 whitespace-nowrap rounded-xl bg-brand-600 hover:bg-brand-700 px-3 py-2 text-white text-xs font-medium transition-colors">
+            <UsersRound className="w-3.5 h-3.5" /> گروه جدید
+          </button>
         </div>
 
         {/* List */}
@@ -540,7 +514,7 @@ export default function MessagingPage() {
                 </div>
               )}
               {filteredConvs.map((conv) => {
-                const other = conv.members?.find((m) => m.userId !== myId) ?? conv.members?.[0];
+                const group = isGroup(conv);
                 const last = conv.messages?.[0];
                 const isActive = activeConvId === conv.id;
                 return (
@@ -548,23 +522,23 @@ export default function MessagingPage() {
                     key={conv.id}
                     onClick={() => openConv(conv.id)}
                     className={`w-full flex items-center gap-3 px-3 py-2.5 transition-colors text-right ${
-                      isActive ? "bg-blue-50 dark:bg-blue-950/30" : "hover:bg-theme-hover"
+                      isActive ? "bg-brand-50 dark:bg-brand-950/30" : "hover:bg-theme-hover"
                     }`}
                   >
-                    <Avatar name={fullName(other?.user ?? { firstName: "؟", lastName: "" })} online={other?.isOnline} />
+                    <ChatAvatar name={convTitle(conv, myId)} online={otherMember(conv, myId)?.isOnline} group={group} />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1">
                         <span className="font-medium text-theme-primary text-xs truncate">
-                          {fullName(other?.user ?? { firstName: "گروه", lastName: "" })}
+                          {convTitle(conv, myId)}
                         </span>
                         {last && <span className="text-theme-muted text-[10px] shrink-0">{relTime(last.createdAt)}</span>}
                       </div>
                       <div className="flex items-center justify-between gap-1 mt-0.5">
                         <span className="text-theme-muted text-[11px] truncate">
-                          {last?.isDeleted ? "پیام حذف شد" : (last?.content ?? last?.attachments?.[0]?.name ?? "")}
+                          {lastLine(conv, myId)}
                         </span>
                         {conv.unreadCount > 0 && (
-                          <span className="bg-blue-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center shrink-0">
+                          <span className="bg-brand-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center shrink-0">
                             {conv.unreadCount > 99 ? "99+" : conv.unreadCount}
                           </span>
                         )}
@@ -589,7 +563,7 @@ export default function MessagingPage() {
                   onClick={() => { ctx.openConversation(u.id); setTab("chats"); }}
                   className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-theme-hover transition-colors text-right"
                 >
-                  <Avatar name={fullName(u)} online={u.isOnline} />
+                  <ChatAvatar name={fullName(u)} online={u.isOnline} />
                   <div className="flex-1 min-w-0">
                     <div className="font-medium text-theme-primary text-xs truncate">{fullName(u)}</div>
                     <div className="text-theme-muted text-[11px] truncate">
@@ -624,24 +598,26 @@ export default function MessagingPage() {
                 <ArrowRight className="w-5 h-5" />
               </button>
               {(() => {
-                const other = activeConv.members?.find((m) => m.userId !== myId) ?? activeConv.members?.[0];
-                return (
+                const group = isGroup(activeConv);
+                const title = convTitle(activeConv, myId);
+                const other = otherMember(activeConv, myId);
+                const writer = group && activeTyping.length ? activeConv.members.find((m) => m.userId === activeTyping[0])?.user?.firstName : "";
+                const head = (
                   <>
-                    <Avatar name={fullName(other?.user ?? { firstName: "؟", lastName: "" })} online={other?.isOnline} size={10} />
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-theme-primary text-sm truncate">
-                        {fullName(other?.user ?? { firstName: "گفتگو", lastName: "" })}
-                      </div>
-                      <div className="text-xs text-theme-muted">
-                        {activeTyping.length > 0
-                          ? "در حال تایپ..."
-                          : other?.isOnline
-                          ? "آنلاین"
-                          : "آفلاین"}
-                      </div>
-                    </div>
+                    <ChatAvatar name={title} online={other?.isOnline} group={group} />
+                    <span className="flex-1 min-w-0 text-right">
+                      <span className="block font-semibold text-theme-primary text-sm truncate">{title}</span>
+                      <span className="block text-xs text-theme-muted">
+                        {activeTyping.length > 0 ? `${writer ? writer + " " : ""}در حال تایپ...` : group ? `${toFa(activeConv.members.length)} عضو` : other?.isOnline ? "آنلاین" : "آفلاین"}
+                      </span>
+                    </span>
                   </>
                 );
+                return group ? (
+                  <button onClick={() => setGroupInfo(true)} title="اطلاعات گروه" className="flex flex-1 min-w-0 items-center gap-3 rounded-xl hover:bg-theme-hover -my-1 px-2 py-1">
+                    {head}<Info className="w-4 h-4 text-theme-muted shrink-0" />
+                  </button>
+                ) : head;
               })()}
             </div>
 
@@ -654,7 +630,7 @@ export default function MessagingPage() {
               <HistoryStatus convId={activeConv.id} />
               {loadingMore[activeConvId!] && (
                 <div className="flex justify-center py-2">
-                  <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                  <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
                 </div>
               )}
 
@@ -663,16 +639,20 @@ export default function MessagingPage() {
                   <DateSep label={date} />
                   {msgs.map((msg) => {
                     const isMe = msg.senderId === myId;
+                    if (msg.type === "SYSTEM") return (
+                      <p key={msg.id} className="mx-auto w-fit max-w-[85%] rounded-full bg-theme-hover px-3 py-1 text-center text-[11px] text-theme-muted" title={hoverTime(msg.createdAt)}>{msg.content}</p>
+                    );
                     return (
                       <MessageBubble
                         key={msg.id}
                         msg={msg}
                         isMe={isMe}
+                        showSender={isGroup(activeConv) && !isMe}
                         onReply={() => setReplyTo(msg)}
                         onDelete={() => ctx.deleteMessage(msg.id, true)}
                         onEdit={() => { setEditingId(msg.id); setEditInput(msg.content ?? ""); }}
                         onReact={(emoji) => ctx.toggleReaction(msg.id, emoji)}
-                        onForward={() => { setForwardMsg(msg); setForwardTargets(new Set()); }}
+                        onForward={() => { setForwardMsg(msg); }}
                         onView={(url, type, name) => setMediaView({ url, type, name })}
                       />
                     );
@@ -684,7 +664,7 @@ export default function MessagingPage() {
                   MessageBubble's !isMe layout (flex-row-reverse), not the default. */}
               {activeTyping.length > 0 && (
                 <div className="flex flex-row-reverse items-center gap-2">
-                  <div className="w-7 h-7 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-bold text-white text-xs shrink-0">
+                  <div className="w-7 h-7 rounded-full bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center font-bold text-white text-xs shrink-0">
                     {activeConv.members.find((m) => m.userId === activeTyping[0])?.user?.firstName?.[0] ?? "؟"}
                   </div>
                   <div className="bg-theme-card border border-theme rounded-2xl rounded-bl-md px-4 py-2.5 flex gap-1 items-center">
@@ -736,7 +716,7 @@ export default function MessagingPage() {
                       autoFocus
                       dir="auto"
                     />
-                    <button onClick={saveEdit} className="px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg hover:bg-blue-700">ذخیره</button>
+                    <button onClick={saveEdit} className="px-3 py-1.5 bg-brand-600 text-white text-xs rounded-lg hover:bg-brand-700">ذخیره</button>
                     <button onClick={() => { setEditingId(null); setEditInput(""); }} className="px-3 py-1.5 bg-theme-hover text-theme-secondary text-xs rounded-lg hover:bg-theme-card">لغو</button>
                   </div>
                 </motion.div>
@@ -751,7 +731,7 @@ export default function MessagingPage() {
                 title="آپلود فایل"
               >
                 {uploadProgress !== null ? (
-                  <span className="text-[10px] font-bold text-blue-500 tabular-nums w-8 text-center" dir="ltr">
+                  <span className="text-[10px] font-bold text-brand-500 tabular-nums w-8 text-center" dir="ltr">
                     {uploadProgress}%
                   </span>
                 ) : (
@@ -760,7 +740,7 @@ export default function MessagingPage() {
               </button>
               {uploadProgress !== null && (
                 <div className="flex-1 min-w-[60px] max-w-[160px] h-1.5 rounded-full bg-theme-hover overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadProgress} aria-label="پیشرفت آپلود">
-                  <div className="h-full bg-blue-500 transition-[width] duration-150" style={{ width: `${uploadProgress}%` }} />
+                  <div className="h-full bg-brand-500 transition-[width] duration-150" style={{ width: `${uploadProgress}%` }} />
                 </div>
               )}
               <input ref={fileRef} type="file" className="hidden" onChange={handleFile} />
@@ -775,7 +755,7 @@ export default function MessagingPage() {
               <button
                 onClick={send}
                 disabled={!input.trim()}
-                className="p-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white transition-colors shrink-0"
+                className="p-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed text-white transition-colors shrink-0"
               >
                 <Send className="w-4 h-4" />
               </button>
@@ -798,81 +778,9 @@ export default function MessagingPage() {
         )}
       </AnimatePresence>
 
-      {/* Forward Modal */}
-      <AnimatePresence>
-        {forwardMsg && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={() => setForwardMsg(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-theme-card border border-theme rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden"
-              onClick={(e) => e.stopPropagation()}
-              dir="rtl"
-            >
-              <div className="px-4 py-3 border-b border-theme flex items-center justify-between">
-                <h3 className="font-semibold text-theme-primary text-sm">ارسال مجدد</h3>
-                <button onClick={() => setForwardMsg(null)} className="text-theme-muted hover:text-theme-primary transition-colors">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="px-4 py-2 border-b border-theme bg-theme-hover/50">
-                <p className="text-xs text-theme-muted truncate">
-                  {forwardMsg.content ?? forwardMsg.attachments?.[0]?.name ?? "فایل ضمیمه"}
-                </p>
-              </div>
-              <div className="max-h-64 overflow-y-auto py-1">
-                {conversations.map((conv) => {
-                  const other = conv.members.find((m) => m.userId !== myId) ?? conv.members[0];
-                  const name = fullName(other?.user ?? { firstName: "گفتگو", lastName: "" });
-                  const checked = forwardTargets.has(conv.id);
-                  return (
-                    <button
-                      key={conv.id}
-                      onClick={() =>
-                        setForwardTargets((s) => {
-                          const ns = new Set(s);
-                          if (ns.has(conv.id)) ns.delete(conv.id);
-                          else ns.add(conv.id);
-                          return ns;
-                        })
-                      }
-                      className={`w-full flex items-center gap-3 px-4 py-2.5 transition-colors ${checked ? "bg-blue-50 dark:bg-blue-950/20" : "hover:bg-theme-hover"}`}
-                    >
-                      <div className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${checked ? "bg-blue-600 border-blue-600" : "border-theme-muted"}`}>
-                        {checked && <Check className="w-2.5 h-2.5 text-white" />}
-                      </div>
-                      <Avatar name={name} size={8} />
-                      <span className="text-sm text-theme-primary truncate">{name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="px-4 py-3 border-t border-theme flex gap-2">
-                <button
-                  onClick={sendForward}
-                  disabled={forwardTargets.size === 0}
-                  className="flex-1 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm rounded-xl transition-colors font-medium"
-                >
-                  {forwardTargets.size > 0 ? `ارسال به ${forwardTargets.size} گفتگو` : "انتخاب کنید..."}
-                </button>
-                <button
-                  onClick={() => { setForwardMsg(null); setForwardTargets(new Set()); }}
-                  className="px-4 py-2 bg-theme-hover hover:bg-theme-card text-theme-secondary text-sm rounded-xl transition-colors"
-                >
-                  لغو
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <ForwardDialog message={forwardMsg} myId={myId ?? ""} onClose={() => setForwardMsg(null)} />
+      <CreateGroupDialog open={newGroup} onClose={() => { setNewGroup(false); setTab("chats"); }} />
+      <GroupInfoDialog conv={groupInfo && activeConv && isGroup(activeConv) ? activeConv : null} myId={myId ?? ""} onClose={() => setGroupInfo(false)} />
     </>
   );
 }
