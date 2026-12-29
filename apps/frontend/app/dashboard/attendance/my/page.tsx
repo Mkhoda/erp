@@ -35,16 +35,6 @@ function toJalali(gy0: number, gm: number, gd: number) {
   const jm=days<186?1+Math.floor(days/31):7+Math.floor((days-186)/30);
   const jd=1+(days<186?days%31:(days-186)%30);return{jy,jm,jd};
 }
-function jalaliToGregorian(jy0: number, jm: number, jd: number) {
-  let gy: number, jy: number;
-  if(jy0>979){gy=1600;jy=jy0-979;}else{gy=621;jy=jy0;}
-  let days=365*jy+Math.floor(jy/33)*8+Math.floor(((jy%33)+3)/4)+78+jd+(jm<7?(jm-1)*31:(jm-7)*30+186);
-  gy+=400*Math.floor(days/146097);days%=146097;
-  if(days>36524){gy+=100*Math.floor(--days/36524);days%=36524;if(days>=365)days++;}
-  gy+=4*Math.floor(days/1461);days%=1461;if(days>365){gy+=Math.floor((days-1)/365);days=(days-1)%365;}
-  let gd=days+1;const sal=[0,31,(gy%4===0&&gy%100!==0)||gy%400===0?29:28,31,30,31,30,31,31,30,31,30,31];let gm=1;
-  for(;gm<=12;gm++){if(gd<=sal[gm])break;gd-=sal[gm];}return{y:gy,m:gm,d:gd};
-}
 const todayJ=()=>{const t=new Date();return toJalali(t.getFullYear(),t.getMonth()+1,t.getDate());};
 
 // Minutes between two "HH:MM" clock times on the same day; null if incomplete/invalid.
@@ -160,6 +150,10 @@ function currentJalali() {
   return { jYear: +(p.find(x => x.type === "year")?.value || 0), jMonth: +(p.find(x => x.type === "month")?.value || 0) };
 }
 
+// Today's Tehran calendar day as YYYY-MM-DD.
+const tehranToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(new Date());
+const LEAVE_KINDS = ["LEAVE", "HOURLY_LEAVE"];
+
 export default function MyAttendancePage() {
   React.useEffect(() => { document.title = pageTitle("حضور من"); }, []);
   const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
@@ -209,6 +203,16 @@ export default function MyAttendancePage() {
   React.useEffect(() => { setSelected(new Set()); }, [jYear, jMonth, jDay]);
   const [detail, setDetail] = React.useState<any>(null);
   const [reqStatusFilter, setReqStatusFilter] = React.useState("ALL");
+
+  // Which request types the server accepts for a day. Past days: no annual/hourly leave (the system settles them),
+  // unless the group keeps system-granted leave provisional until a request is filed.
+  const [rules, setRules] = React.useState<{ today: string; autoLeaveNeedsRequest: boolean; sickRequestDeadlineDays: number | null }>({ today: tehranToday(), autoLeaveNeedsRequest: false, sickRequestDeadlineDays: null });
+  React.useEffect(() => {
+    fetch(`${API}/attendance/me/request-rules`, { headers: h }).then(r => r.ok ? r.json() : null).then(r => { if (r) setRules(r); }).catch(() => {});
+    // eslint-disable-next-line
+  }, []);
+  const isPast = (d: string) => d < rules.today;
+  const leaveAllowed = (d: string) => !isPast(d) || (rules.autoLeaveNeedsRequest && rows.some(r => r.gregDate.slice(0, 10) === d && r.autoConvertedLeave));
 
   // Days that already have an open (pending) request — block re-submitting.
   const pendingDates = React.useMemo(
@@ -279,6 +283,7 @@ export default function MyAttendancePage() {
 
   async function submitLeaveRequest() {
     if (!leaveForm.jy || !leaveForm.jm || !leaveForm.jd) { alert("تاریخ را انتخاب کنید"); return; }
+    if (LEAVE_KINDS.includes(leaveForm.type) && !leaveAllowed(leaveFormDate)) { alert("برای روزهای گذشته فقط تبدیل به استعلاجی (یا ماموریت/دورکاری) ممکن است"); return; }
     const isSick = leaveForm.type === "SICK_LEAVE" || leaveForm.type === "SICK_HOURLY";
     if (isSick && !leaveForm.attachment) { alert("برای مرخصی استعلاجی، بارگذاری تصویر مدرک پزشکی الزامی است"); return; }
     let hourlyMinutes: number | null = null;
@@ -288,8 +293,7 @@ export default function MyAttendancePage() {
     }
     setLeaveSending(true);
     try {
-      const g = jalaliToGregorian(leaveForm.jy, leaveForm.jm, leaveForm.jd);
-      const date = `${g.y}-${String(g.m).padStart(2, "0")}-${String(g.d).padStart(2, "0")}`;
+      const date = leaveFormDate;
       const body: any = { date, description: leaveForm.description };
       if (leaveForm.type === "HOURLY_LEAVE") {
         body.type = "LEAVE";
@@ -317,6 +321,10 @@ export default function MyAttendancePage() {
       else { const e = await res.json().catch(() => ({})); alert(e.message || "خطا در ثبت درخواست"); }
     } finally { setLeaveSending(false); }
   }
+
+  const leaveFormDate = leaveForm.jy && leaveForm.jm && leaveForm.jd ? j2iso(leaveForm.jy, leaveForm.jm, leaveForm.jd) : "";
+  const modalDates: string[] = modal ? modal.dates || [modal.row.gregDate.slice(0, 10)] : [];
+  const modalLeaveOk = modalDates.every(leaveAllowed);
 
   const canSelect = (r: any) => { const d = r.gregDate.slice(0, 10); return isCurMonthDay(d) && !pendingDates.has(d); };
   function toggleSel(d: string) { setSelected(s => { const n = new Set(s); n.has(d) ? n.delete(d) : n.add(d); return n; }); }
@@ -455,6 +463,8 @@ export default function MyAttendancePage() {
 
       {ledger && <LeaveDaysSection ledger={ledger} uploading={docUploading} onUpload={uploadLeaveDoc} />}
 
+      {summary && <RequirementPanel summary={summary} />}
+
       {summary && (
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">
           <Sum label="روزها" value={faNum(summary.days)} />
@@ -463,8 +473,6 @@ export default function MyAttendancePage() {
           <Sum label="تعجیل" value={fmtMin(summary.earlyLeaveMinutes)} cls="text-yellow-600" />
           <Sum label="کسری" value={fmtMin(summary.deficitMinutes || 0)} cls="text-orange-600" />
           <Sum label="مرخصی ساعتی" value={fmtMin(summary.hourlyLeaveMinutes || 0)} cls="text-blue-600" />
-      {summary && <RequirementPanel summary={summary} />}
-
           <Sum label="مرخصی روزانه" value={`${faNum(summary.leaveDays || 0)} روز`} cls="text-blue-600" />
           <Sum label="اضافه‌کار عادی" value={fmtMin(summary.overtimeMinutes)} cls="text-violet-600" />
           <Sum label="تعطیل‌کاری" value={fmtMin(summary.holidayOvertimeMinutes)} cls="text-rose-600" />
@@ -479,7 +487,7 @@ export default function MyAttendancePage() {
         return unresolved.length > 0 ? (
           <div className="flex items-center gap-2 text-sm text-orange-700 bg-orange-500/10 rounded-xl px-4 py-3">
             <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>{faNum(unresolved.length)} روز نیاز به تعیین وضعیت دارد (ناقص یا غیبت). با دکمه‌ی ✏️ روبه‌روی هر روز، اصلاح یا مرخصی/ماموریت ثبت کنید.</span>
+            <span>{faNum(unresolved.length)} روز نیاز به تعیین وضعیت دارد (ناقص یا غیبت). با دکمه‌ی ✏️ روبه‌روی هر روز، اصلاح ساعت، ماموریت یا تبدیل به استعلاجی ثبت کنید.</span>
           </div>
         ) : null;
       })()}
@@ -540,12 +548,12 @@ export default function MyAttendancePage() {
                       </td>
                       <td className="px-2 text-violet-600" dir="ltr">{r.overtimeMinutes ? fmtMin(r.overtimeMinutes) : "—"}</td>
                       <td className="px-2 text-rose-600" dir="ltr">{r.holidayOvertimeMinutes ? fmtMin(r.holidayOvertimeMinutes) : "—"}</td>
-                      <td className="px-2"><span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${STATUS_CLS[ls] || ""}`}>{needsResolve && <AlertTriangle className="w-3 h-3" />}{STATUS_FA[ls] || r.status}</span>{r.autoConvertedLeave && ls === "LEAVE" && !isPending && !myReqs.some((q: any) => q.gregDate.slice(0, 10) === r.gregDate.slice(0, 10) && q.status !== "REJECTED") && <div className="text-[10px] text-orange-600 mt-0.5" title="این مرخصی را سامانه داده؛ برای قطعی شدن درخواست مرخصی ثبت کنید، وگرنه غیبت می‌شود">موقت — نیازمند درخواست</div>}</td>
+                      <td className="px-2"><span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${STATUS_CLS[ls] || ""}`}>{needsResolve && <AlertTriangle className="w-3 h-3" />}{STATUS_FA[ls] || r.status}</span>{rules.autoLeaveNeedsRequest && r.autoConvertedLeave && ls === "LEAVE" && !isPending && !myReqs.some((q: any) => q.gregDate.slice(0, 10) === r.gregDate.slice(0, 10) && q.status !== "REJECTED") && <div className="text-[10px] text-orange-600 mt-0.5" title="این مرخصی را سامانه داده؛ برای قطعی شدن درخواست مرخصی ثبت کنید، وگرنه غیبت می‌شود">موقت — نیازمند درخواست</div>}</td>
                       <td className="px-2">
                         {isPending ? (
                           <span className="inline-flex items-center gap-1 text-xs text-amber-600" title="درخواست در حال بررسی"><Hourglass className="w-3.5 h-3.5" /> در انتظار</span>
                         ) : (
-                          <button onClick={() => openRequest(r)} title={needsResolve ? "نیاز به تعیین وضعیت" : "درخواست اصلاح/مرخصی"}
+                          <button onClick={() => openRequest(r)} title={needsResolve ? "نیاز به تعیین وضعیت" : isPast(r.gregDate.slice(0, 10)) ? "درخواست اصلاح / تبدیل به استعلاجی" : "درخواست اصلاح/مرخصی"}
                             className={`inline-flex items-center justify-center w-7 h-7 rounded-lg ${needsResolve ? "text-orange-600 hover:bg-orange-500/10" : "text-blue-500 hover:bg-blue-500/10"}`}>
                             <Pencil className="w-4 h-4" />
                           </button>
@@ -603,27 +611,7 @@ export default function MyAttendancePage() {
         </div>
         {filteredReqs.length === 0 ? <p className="text-theme-muted text-sm">درخواستی یافت نشد</p> : (
           <div className="space-y-2">
-            {filteredReqs.map(q => (
-              <div key={q.id} className="flex items-center justify-between text-sm border border-theme rounded-lg px-3 py-2">
-                <div className="flex items-center gap-2">
-                  <span dir="ltr" className="text-theme-primary">{faDate(q.gregDate)}</span>
-                  <span className="text-theme-muted">{q.targetStatus ? STATUS_FA[q.targetStatus] : q.leaveMinutes ? (q.isSickLeave ? "استعلاجی ساعتی" : "مرخصی ساعتی") : (q.clearCheckIn || q.clearCheckOut) ? "حذف رکورد ورود/خروج" : "اصلاح ساعت"}</span>
-                  {q.description && <span className="text-theme-muted text-xs">— {q.description}</span>}
-                  {q.attachment && (
-                    <a href={attachmentUrl(q.attachment)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-blue-600 hover:underline">
-                      <Paperclip className="w-3 h-3" /> برگه مرخصی
-                    </a>
-                  )}
-                  {q.attachment && (
-                    <a href={attachmentUrl(q.attachment)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-blue-600 hover:underline">
-                      <Paperclip className="w-3 h-3" /> مدرک
-                    </a>
-                  )}
-                </div>
-                {q.noticePenalty > 0 && <span className="text-[11px] text-red-600" title="کسر امتیاز پیش‌اعلام (در صورت تایید)">{faNum(q.noticePenalty)}- امتیاز</span>}
-                <span className={`text-xs px-2 py-0.5 rounded-full ${q.status === "APPROVED" ? "bg-green-500/15 text-green-600" : q.status === "REJECTED" ? "bg-red-500/15 text-red-600" : "bg-amber-500/15 text-amber-600"}`}>{REQ_STATUS_FA[q.status] || q.status}</span>
-              </div>
-            ))}
+            {filteredReqs.map(q => <MyRequestCard key={q.id} q={q} />)}
           </div>
         )}
       </div>
@@ -648,18 +636,19 @@ export default function MyAttendancePage() {
             <label className="block mb-1 text-theme-secondary text-xs">تاریخ مرخصی</label>
             <JalaliDatePicker clearable={false}
               value={leaveForm.jy && leaveForm.jm && leaveForm.jd ? j2iso(leaveForm.jy, leaveForm.jm, leaveForm.jd) : ""}
-              onChange={v => { const p = parseIso(v); if (p) setLeaveForm(s => ({ ...s, jy: p.jy, jm: p.jm, jd: p.jd })); }} />
+              onChange={v => { const p = parseIso(v); if (p) setLeaveForm(s => ({ ...s, jy: p.jy, jm: p.jm, jd: p.jd, type: LEAVE_KINDS.includes(s.type) && !leaveAllowed(j2iso(p.jy, p.jm, p.jd)) ? "SICK_LEAVE" : s.type })); }} />
           </div>
           <div>
             <label className="block mb-1 text-theme-secondary text-xs">نوع درخواست</label>
             <select value={leaveForm.type} onChange={e => setLeaveForm(s => ({ ...s, type: e.target.value }))} className="input-theme text-sm">
-              <option value="LEAVE">مرخصی (کل روز)</option>
-              <option value="HOURLY_LEAVE">مرخصی ساعتی</option>
+              {leaveAllowed(leaveFormDate) && <option value="LEAVE">مرخصی (کل روز)</option>}
+              {leaveAllowed(leaveFormDate) && <option value="HOURLY_LEAVE">مرخصی ساعتی</option>}
               <option value="SICK_LEAVE">استعلاجی (کل روز)</option>
               <option value="SICK_HOURLY">استعلاجی ساعتی</option>
               <option value="MISSION">ماموریت (کل روز)</option>
               <option value="REMOTE_WORK">دورکاری (کل روز)</option>
             </select>
+            {!leaveAllowed(leaveFormDate) && <PastDayNote deadline={rules.sickRequestDeadlineDays} />}
           </div>
           {(leaveForm.type === "HOURLY_LEAVE" || leaveForm.type === "SICK_HOURLY") && (
             <div>
@@ -709,14 +698,15 @@ export default function MyAttendancePage() {
               <label className="block mb-1 text-theme-secondary text-xs">نوع درخواست</label>
               <select value={reqForm.kind} onChange={e => setReqForm((s: any) => ({ ...s, kind: e.target.value }))} className="input-theme text-sm">
                 <option value="FIX">اصلاح ساعت ورود/خروج</option>
-                <option value="HOURLY_LEAVE">مرخصی ساعتی</option>
-                <option value="LEAVE">مرخصی (کل روز)</option>
-                <option value="SICK_HOURLY">استعلاجی ساعتی</option>
-                <option value="SICK_LEAVE">استعلاجی (کل روز)</option>
+                {modalLeaveOk && <option value="HOURLY_LEAVE">مرخصی ساعتی</option>}
+                {modalLeaveOk && <option value="LEAVE">مرخصی (کل روز)</option>}
+                <option value="SICK_LEAVE">{modalLeaveOk ? "استعلاجی (کل روز)" : "تبدیل به استعلاجی (کل روز)"}</option>
+                <option value="SICK_HOURLY">{modalLeaveOk ? "استعلاجی ساعتی" : "تبدیل به استعلاجی ساعتی"}</option>
                 <option value="MISSION">ماموریت (کل روز)</option>
                 <option value="REMOTE_WORK">دورکاری (کل روز)</option>
                 <option value="EXPLANATION">توضیح</option>
               </select>
+              {!modalLeaveOk && <PastDayNote deadline={rules.sickRequestDeadlineDays} />}
             </div>
             {(reqForm.kind === "HOURLY_LEAVE" || reqForm.kind === "SICK_HOURLY") && (
               <div>
@@ -789,6 +779,7 @@ export default function MyAttendancePage() {
         open={!!detail}
         onClose={() => setDetail(null)}
         detail={detail}
+        leaveAllowed={!detail?.row || leaveAllowed(detail.row.gregDate.slice(0, 10))}
         onRequestKind={(kind) => {
           const row = detail.row;
           setDetail(null);
@@ -796,6 +787,61 @@ export default function MyAttendancePage() {
           setModal({ row });
         }}
       />
+    </div>
+  );
+}
+
+function PastDayNote({ deadline }: { deadline: number | null }) {
+  return (
+    <p className="mt-1.5 text-[11px] text-orange-700 dark:text-orange-300 leading-5">
+      برای روز گذشته درخواست مرخصی لازم نیست؛ سامانه خودش آن را محاسبه می‌کند. اگر بیمار بوده‌اید، روز را با گواهی پزشک به استعلاجی تبدیل کنید
+      {deadline != null ? ` (تا ${faNum(deadline)} روز پس از همان روز)` : ""}.
+    </p>
+  );
+}
+
+const reqLabel = (q: any) => q.targetStatus ? STATUS_FA[q.targetStatus] || q.targetStatus
+  : q.leaveMinutes ? (q.isSickLeave ? "استعلاجی ساعتی" : "مرخصی ساعتی")
+  : q.type === "EXPLANATION" ? "توضیح"
+  : q.clearCheckIn || q.clearCheckOut ? "حذف رکورد ورود/خروج" : "اصلاح ساعت";
+const faStamp = (iso: string) => new Date(iso).toLocaleString("fa-IR", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Tehran" });
+
+/** One of the person's own requests with everything that was asked and what was decided. */
+function MyRequestCard({ q }: { q: any }) {
+  const hourly = !!q.leaveMinutes && !q.targetStatus;
+  const parts: string[] = [];
+  if (hourly) parts.push(`${q.requestedIn && q.requestedOut ? `از ${faTime(q.requestedIn)} تا ${faTime(q.requestedOut)} · ` : ""}${fmtMin(q.leaveMinutes)} ساعت`);
+  else {
+    if (q.clearCheckIn) parts.push("حذف ورود"); else if (q.requestedIn) parts.push(`ورود ${faTime(q.requestedIn)}`);
+    if (q.clearCheckOut) parts.push("حذف خروج"); else if (q.requestedOut) parts.push(`خروج ${faTime(q.requestedOut)}`);
+  }
+  const rejected = q.status === "REJECTED";
+  return (
+    <div className="text-sm border border-theme rounded-lg px-3 py-2 space-y-1">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="text-theme-primary">{faDOW(q.gregDate)} <span dir="ltr">{faDate(q.gregDate)}</span></span>
+        <span className="text-theme-primary font-medium">{reqLabel(q)}</span>
+        {parts.length > 0 && <span className="text-theme-muted text-xs">{parts.join(" · ")}</span>}
+        {q.attachment && (
+          <a href={attachmentUrl(q.attachment)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-blue-600 hover:underline">
+            <Paperclip className="w-3 h-3" /> برگه مرخصی
+          </a>
+        )}
+        <span className="ms-auto flex items-center gap-2">
+          {q.noticePenalty > 0 && <span className="text-[11px] text-red-600" title="کسر امتیاز پیش‌اعلام (در صورت تایید)">{faNum(q.noticePenalty)}- امتیاز</span>}
+          <span className={`text-xs px-2 py-0.5 rounded-full ${q.status === "APPROVED" ? "bg-green-500/15 text-green-600" : rejected ? "bg-red-500/15 text-red-600" : "bg-amber-500/15 text-amber-600"}`}>{REQ_STATUS_FA[q.status] || q.status}</span>
+        </span>
+      </div>
+      {q.description && <div className="text-xs text-theme-muted whitespace-pre-wrap break-words">توضیح شما: <span className="text-theme-primary">{q.description}</span></div>}
+      {(q.decisionNote || rejected) && (
+        <div className={`text-xs rounded-md px-2 py-1.5 whitespace-pre-wrap break-words ${rejected ? "bg-red-500/10 text-red-600" : "bg-green-500/10 text-green-700 dark:text-green-400"}`}>
+          {rejected ? "دلیل رد" : "یادداشت"}: {q.decisionNote || "توضیحی ثبت نشده است"}
+        </div>
+      )}
+      <div className="text-[11px] text-theme-muted">
+        ثبت: {faStamp(q.createdAt)}
+        {q.decidedAt && <> · بررسی: {faStamp(q.decidedAt)}{q.decidedByName ? ` توسط ${q.decidedByName}` : ""}</>}
+      </div>
     </div>
   );
 }

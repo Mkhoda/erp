@@ -86,6 +86,11 @@ export class MyAttendanceController {
     return this.requests.listForUser(this.uid(req));
   }
 
+  @Get('request-rules')
+  requestRules(@Req() req: any) {
+    return this.requests.requestRules(this.uid(req));
+  }
+
   @Post('requests')
   create(@Req() req: any, @Body() body: any) {
     return this.requests.create(this.uid(req), body);

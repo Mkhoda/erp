@@ -6,11 +6,13 @@ import JalaliDatePicker from "../../../components/ui/JalaliDatePicker";
 import { pageTitle } from "../../../../lib/branding";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
-const STATUS_FA: Record<string,string> = { LEAVE:"مرخصی", SICK_LEAVE:"استعلاجی", MISSION:"ماموریت", REMOTE_WORK:"دورکاری" };
+const STATUS_FA: Record<string,string> = { LEAVE:"مرخصی", SICK_LEAVE:"استعلاجی", MISSION:"ماموریت", REMOTE_WORK:"دورکاری", PRESENT:"حاضر", LATE:"تاخیر", EARLY_LEAVE:"تعجیل", ABSENT:"غیبت", INCOMPLETE:"ناقص", HOLIDAY:"تعطیل رسمی", COMPANY_HOLIDAY:"تعطیل شرکت", WEEKEND:"آخر هفته" };
 const TYPE_FA: Record<string,string> = { CHECK_IN_FIX:"اصلاح ورود", CHECK_OUT_FIX:"اصلاح خروج", FULL_DAY_FIX:"اصلاح ساعت", EXPLANATION:"توضیح", LEAVE:"مرخصی/ماموریت" };
 const REQ_STATUS_FA: Record<string,string> = { PENDING:"در انتظار", APPROVED:"تایید شده", REJECTED:"رد شده" };
 const faDate = (g: string) => new Date(g).toLocaleDateString("fa-IR", { timeZone:"UTC" });
 const faTime = (iso: string | null) => iso ? new Date(iso).toLocaleTimeString("fa-IR", { hour:"2-digit", minute:"2-digit", timeZone:"Asia/Tehran", hour12:false }) : "—";
+const faStamp = (iso: string) => new Date(iso).toLocaleString("fa-IR", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Tehran" });
+const fmtMin = (m: number) => `${Math.floor((m || 0) / 60).toLocaleString("fa-IR", { useGrouping: false })}:${((m || 0) % 60).toLocaleString("fa-IR", { minimumIntegerDigits: 2 })}`;
 // A root-relative /uploads/... path needs the site origin prefixed, not the API base (.../api has no static mount there).
 const attachmentUrl = (raw: string) => raw.startsWith("http") ? raw : `${typeof window !== "undefined" ? window.location.origin : ""}${raw}`;
 
@@ -103,6 +105,7 @@ export default function ApprovalsPage() {
   }
 
   async function decide(id: string, decision: "APPROVE" | "REJECT") {
+    if (decision === "REJECT" && !note.trim()) { needNote(); return; }
     setBusy(id);
     try {
       const res = await fetch(`${API}/attendance/requests/${id}/decision`, { method: "PATCH", headers: h, body: JSON.stringify({ decision, note: note || undefined, force: force || undefined }) });
@@ -112,6 +115,11 @@ export default function ApprovalsPage() {
     } finally { setBusy(null); }
   }
 
+  // A rejection needs a reason: the person sees it next to the request.
+  const [noteMissing, setNoteMissing] = React.useState(false);
+  function needNote() { setNoteMissing(true); document.getElementById(sel ? "decision-note" : "bulk-note")?.focus(); }
+  React.useEffect(() => { setNoteMissing(false); }, [note, sel?.req?.id]);
+
   // Range / multi-select decision: every pending request currently listed (so the date range, search and
   // type filters above define the range) or just the ticked rows.
   const pendingShown = filteredRows.filter(q => q.status === "PENDING");
@@ -119,6 +127,7 @@ export default function ApprovalsPage() {
   async function decideBulk(decision: "APPROVE" | "REJECT") {
     const ids = [...picked];
     if (!ids.length) return;
+    if (decision === "REJECT" && !note.trim()) { needNote(); return; }
     if (!confirm(`${decision === "APPROVE" ? "تایید" : "رد"} ${ids.length.toLocaleString("fa-IR")} درخواست؟`)) return;
     setBusy("bulk"); setBulkMsg([]);
     try {
@@ -128,7 +137,7 @@ export default function ApprovalsPage() {
       const byId = new Map(rows.map(q => [q.id, q]));
       setBulkMsg([`${(d.ok || 0).toLocaleString("fa-IR")} درخواست ثبت شد${d.failed ? ` — ${d.failed.toLocaleString("fa-IR")} مورد انجام نشد:` : "."}`,
         ...(d.results || []).filter((r: any) => !r.ok).map((r: any) => { const q = byId.get(r.id); return `${q?.user ? q.user.firstName + " " + q.user.lastName : ""} ${q ? faDate(q.gregDate) : ""}: ${r.error}`; })]);
-      setPicked(new Set());
+      setPicked(new Set()); setNote("");
       await load();
     } finally { setBusy(null); }
   }
@@ -181,7 +190,7 @@ export default function ApprovalsPage() {
           <button onClick={() => setPicked(new Set(pendingShown.map(q => q.id)))} className="text-xs px-3 py-1.5 rounded-lg bg-theme-secondary border border-theme text-theme-primary">انتخاب همه‌ی {pendingShown.length.toLocaleString("fa-IR")} درخواست (بازه‌ی فیلترشده)</button>
           {picked.size > 0 && <>
             <span className="text-theme-primary">{picked.size.toLocaleString("fa-IR")} انتخاب‌شده</span>
-            <input value={note} onChange={e => setNote(e.target.value)} placeholder="یادداشت (اختیاری)" className="input-theme text-xs !w-44" />
+            <input id="bulk-note" value={note} onChange={e => setNote(e.target.value)} placeholder={noteMissing ? "دلیل رد را بنویسید" : "توضیح (برای رد الزامی)"} className={`input-theme text-xs !w-56 ${noteMissing ? "!border-red-500" : ""}`} />
             <label className="flex items-center gap-1 text-xs text-theme-muted cursor-pointer" title="فقط مدیر ارشد"><input type="checkbox" checked={force} onChange={e => setForce(e.target.checked)} /> تایید استعلاجی حتی بدون ظرفیت</label>
             <button onClick={() => setPicked(new Set())} className="text-xs text-theme-muted hover:underline mr-auto">لغو انتخاب</button>
             <button onClick={() => decideBulk("REJECT")} disabled={busy === "bulk"} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs disabled:opacity-50"><XCircle className="w-3.5 h-3.5" /> رد انتخاب‌شده‌ها</button>
@@ -257,7 +266,14 @@ export default function ApprovalsPage() {
       >
         {sel && (
           <div className="space-y-4">
-            <div className="text-sm text-theme-muted">نوع: <span className="text-theme-primary">{reqTypeLabel(sel.req)}</span></div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6">
+              <Row label="نوع" value={reqTypeLabel(sel.req)} />
+              <Row label="روز" value={new Date(sel.req.gregDate).toLocaleDateString("fa-IR", { weekday: "long", timeZone: "UTC" })} />
+              <Row label="واحد" value={sel.req.user?.department?.name || "—"} />
+              <Row label="شماره کارت" value={sel.req.user?.attendanceCardNo || "—"} />
+              <Row label="زمان ثبت" value={faStamp(sel.req.createdAt)} />
+              {sel.req.leaveMinutes ? <Row label="مدت مرخصی" value={fmtMin(sel.req.leaveMinutes)} /> : null}
+            </div>
             <div className="grid grid-cols-2 gap-3">
               {/* Current */}
               <div className="border border-theme rounded-lg p-3">
@@ -265,6 +281,13 @@ export default function ApprovalsPage() {
                 <Row label="ورود" value={faTime(sel.day?.firstCheckIn)} />
                 <Row label="خروج" value={faTime(sel.day?.lastCheckOut)} />
                 <Row label="وضعیت" value={sel.day ? (STATUS_FA[sel.day.status] || sel.day.status) : "—"} />
+                {sel.day && <>
+                  <Row label="کارکرد" value={fmtMin(sel.day.workedMinutes)} />
+                  {sel.day.delayMinutes > 0 && <Row label="تاخیر" value={fmtMin(sel.day.delayMinutes)} />}
+                  {sel.day.earlyLeaveMinutes > 0 && <Row label="تعجیل" value={fmtMin(sel.day.earlyLeaveMinutes)} />}
+                  {sel.day.deficitMinutes > 0 && <Row label="کسری" value={fmtMin(sel.day.deficitMinutes)} />}
+                  {sel.day.leaveMinutes > 0 && <Row label={sel.day.autoConvertedLeave ? "مرخصی (خودکار)" : "مرخصی"} value={fmtMin(sel.day.leaveMinutes)} />}
+                </>}
               </div>
               {/* Requested */}
               <div className="border border-blue-500/40 bg-blue-500/5 rounded-lg p-3">
@@ -281,7 +304,7 @@ export default function ApprovalsPage() {
               </div>
             </div>
             {sel.req.noticeDaysBefore != null && <div className={`text-sm ${sel.req.noticePenalty > 0 ? "text-red-600" : "text-green-600"}`}>{noticeNote(sel.req)}{sel.req.noticePenalty > 0 ? ` — در صورت تایید ${sel.req.noticePenalty.toLocaleString("fa-IR")} امتیاز منفی ثبت می‌شود` : " — بدون امتیاز منفی"}</div>}
-            {sel.req.description && <div className="text-sm"><span className="text-theme-muted">توضیح کارمند: </span><span className="text-theme-primary">{sel.req.description}</span></div>}
+            <div className="text-sm whitespace-pre-wrap break-words"><span className="text-theme-muted">توضیح کارمند: </span><span className="text-theme-primary">{sel.req.description || "ننوشته است"}</span></div>
             {sel.req.attachment && (
               <div>
                 <div className="text-xs text-theme-muted mb-1">برگه مرخصی / مدرک پیوست‌شده (برای بزرگ‌نمایی کلیک کنید)</div>
@@ -292,12 +315,16 @@ export default function ApprovalsPage() {
             )}
             {sel.req.status === "PENDING" ? (
               <div className="space-y-2">
-                <label className="block mb-1 text-theme-secondary text-xs">یادداشت تصمیم (اختیاری)</label>
-                <input value={note} onChange={e => setNote(e.target.value)} className="input-theme text-sm" placeholder="مثلاً تایید شد / مدرک ناقص" />
+                <label htmlFor="decision-note" className="block mb-1 text-theme-secondary text-xs">توضیح تصمیم <span className="text-red-500">(برای رد الزامی است و به کارمند نمایش داده می‌شود)</span></label>
+                <textarea id="decision-note" rows={2} value={note} onChange={e => setNote(e.target.value)} className={`input-theme text-sm ${noteMissing ? "!border-red-500" : ""}`} placeholder="مثلاً مدرک ناقص است / با برنامه‌ی واحد تداخل دارد" />
+                {noteMissing && <p className="text-xs text-red-600">برای رد درخواست، دلیل آن را بنویسید.</p>}
                 {sel.req.isSickLeave && <label className="flex items-center gap-1.5 text-xs text-theme-muted cursor-pointer"><input type="checkbox" checked={force} onChange={e => setForce(e.target.checked)} /> تایید حتی در صورت نبود ظرفیت استعلاجی (فقط مدیر ارشد)</label>}
               </div>
             ) : (
-              <div className="text-sm text-theme-muted">این درخواست قبلاً {REQ_STATUS_FA[sel.req.status]} است{sel.req.decisionNote ? ` — ${sel.req.decisionNote}` : ""}.</div>
+              <div className={`text-sm rounded-lg p-3 space-y-1 ${sel.req.status === "REJECTED" ? "bg-red-500/10" : "bg-green-500/10"}`}>
+                <div className="text-theme-primary">{REQ_STATUS_FA[sel.req.status] || sel.req.status}{sel.req.decidedByName ? ` توسط ${sel.req.decidedByName}` : ""}{sel.req.decidedAt ? ` — ${faStamp(sel.req.decidedAt)}` : ""}</div>
+                <div className="text-theme-muted whitespace-pre-wrap break-words">{sel.req.status === "REJECTED" ? "دلیل رد" : "یادداشت"}: {sel.req.decisionNote || "ثبت نشده"}</div>
+              </div>
             )}
           </div>
         )}

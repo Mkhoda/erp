@@ -107,12 +107,14 @@ type Props = {
   onPickOvAttachment?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   // Self-service (employee) path: open the parent's request modal pre-set to
   // this kind instead of editing directly. Ignored when allowOverride is set.
-  onRequestKind?: (kind: "LEAVE" | "MISSION") => void;
+  onRequestKind?: (kind: "LEAVE" | "SICK_LEAVE" | "MISSION") => void;
+  // false = annual leave can't be requested for this day (it has passed); sick leave is offered instead.
+  leaveAllowed?: boolean;
   // Called after the "روز شیفت" toggle saved (the parent should reload its rows).
   onShiftChanged?: () => void;
 };
 
-export default function DayDetailModal({ open, onClose, detail, allowOverride, ov, setOv, onSaveOverride, ovSaving, ovUploading, onPickOvAttachment, onRequestKind, onShiftChanged }: Props) {
+export default function DayDetailModal({ open, onClose, detail, allowOverride, ov, setOv, onSaveOverride, ovSaving, ovUploading, onPickOvAttachment, onRequestKind, leaveAllowed = true, onShiftChanged }: Props) {
   const [tab, setTab] = React.useState<"summary" | "punches" | "edit">("summary");
   React.useEffect(() => { if (open) setTab("summary"); }, [open, detail?.row?.id]);
 
@@ -172,7 +174,7 @@ export default function DayDetailModal({ open, onClose, detail, allowOverride, o
                     </>
                   ) : (
                     <>
-                      <button onClick={() => onRequestKind?.("LEAVE")} className="px-2.5 py-1 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-[11px]">درخواست مرخصی</button>
+                      <button onClick={() => onRequestKind?.(leaveAllowed ? "LEAVE" : "SICK_LEAVE")} className="px-2.5 py-1 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-[11px]">{leaveAllowed ? "درخواست مرخصی" : "تبدیل به استعلاجی"}</button>
                       <button onClick={() => onRequestKind?.("MISSION")} className="px-2.5 py-1 rounded-lg bg-violet-500 hover:bg-violet-600 text-white text-[11px]">درخواست ماموریت</button>
                     </>
                   )}
