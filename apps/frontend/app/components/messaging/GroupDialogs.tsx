@@ -9,7 +9,7 @@ import { convTitle, isGroup, matchesConversation, personName, toFa } from "../..
 export function ChatAvatar({ name, online, group, className = "w-10 h-10" }: { name: string; online?: boolean; group?: boolean; className?: string }) {
   return (
     <div className={`relative shrink-0 ${className}`}>
-      <div className={`w-full h-full rounded-full flex items-center justify-center font-bold text-white text-sm bg-gradient-to-br ${group ? "from-brand-800 to-brand-950" : "from-brand-500 to-brand-700"}`}>
+      <div className={`w-full h-full rounded-full flex items-center justify-center font-bold text-white text-sm bg-gradient-to-br ${group ? "from-brand-700 to-brand-800" : "from-brand-500 to-brand-700"}`}>
         {group ? <Users className="w-1/2 h-1/2" /> : name[0] ?? "؟"}
       </div>
       {online !== undefined && !group && (

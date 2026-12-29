@@ -545,7 +545,7 @@ export default function ChatWidget() {
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
             className="fixed bottom-[88px] left-6 z-[9989] w-80 rounded-2xl shadow-2xl overflow-hidden"
             style={{
-              background: "rgba(11, 30, 14, 0.96)",
+              background: "#202726",
               backdropFilter: "blur(20px)",
               border: "1px solid rgba(255,255,255,0.1)",
               height: 480,

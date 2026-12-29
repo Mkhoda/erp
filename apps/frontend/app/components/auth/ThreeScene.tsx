@@ -52,7 +52,7 @@ export default function ThreeScene({ onLabels, activeKey, className }: Props) {
     renderer.domElement.style.cssText = "display:block;width:100%;height:100%";
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x0b1e0e, 0.045);
+    scene.fog = new THREE.FogExp2(0x111616, 0.045);
     const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 100);
     camera.position.set(0, 0.6, 11);
 

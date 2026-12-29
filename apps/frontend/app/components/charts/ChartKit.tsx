@@ -20,7 +20,7 @@ export const SERIES_LIGHT = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba
 export const SERIES_DARK = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181"];
 export const INK = {
   light: { grid: "#e1e0d9", axis: "#c3c2b7", muted: "#898781", text: "#52514e", surface: "#fcfcfb" },
-  dark: { grid: "#2a452d", axis: "#435440", muted: "#97a78f", text: "#c3c2b7", surface: "#15301a" },
+  dark: { grid: "#2e3635", axis: "#46504d", muted: "#98a49f", text: "#c3c2b7", surface: "#202726" },
 };
 export function useIsDark() {
   const [dark, setDark] = React.useState(false);

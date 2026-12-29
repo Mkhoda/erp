@@ -218,7 +218,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
     }
   }
 
-  if (!ready) return <div className="min-h-screen bg-[#0b1e0e]" />;
+  if (!ready) return <div className="min-h-screen bg-[#111616]" />;
 
   const labelFor = (k: string) => labels.find((l) => l.key === k);
 
@@ -349,7 +349,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
       </section>
 
       {/* ============ Left: three.js illustration ============ */}
-      <section className="relative flex-1 order-first lg:order-none bg-[#0b1e0e] min-h-[260px] sm:min-h-[340px] lg:min-h-screen overflow-hidden text-white">
+      <section className="relative flex-1 order-first lg:order-none bg-[#111616] min-h-[260px] sm:min-h-[340px] lg:min-h-screen overflow-hidden text-white">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(95,163,18,0.26),transparent_60%),radial-gradient(ellipse_at_80%_10%,rgba(155,224,32,0.14),transparent_45%)]" />
         <ThreeScene className="absolute inset-0" activeKey={active} onLabels={setLabels} />
 

@@ -8,7 +8,7 @@ import GlobalErrorReporter from "./components/GlobalErrorReporter";
 export const viewport: Viewport = {
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#f7f9f4' },
-    { media: '(prefers-color-scheme: dark)', color: '#0F2A12' },
+    { media: '(prefers-color-scheme: dark)', color: '#202726' },
   ],
   width: 'device-width',
   initialScale: 1,
