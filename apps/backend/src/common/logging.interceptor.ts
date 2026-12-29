@@ -1,13 +1,14 @@
 import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
 import { Observable, tap, catchError, throwError } from 'rxjs';
 import { PrismaService } from '../prisma/prisma.service';
+import { toSafeLog } from './redact';
 
 const SKIP_PATHS = ['/health', '/favicon.ico'];
 const MAX_BODY = 2000;
 
 function truncate(val: any): string | null {
-  if (val === null || val === undefined) return null;
-  const s = typeof val === 'string' ? val : JSON.stringify(val);
+  const s = toSafeLog(val);
+  if (s === null) return null;
   return s.length > MAX_BODY ? s.substring(0, MAX_BODY) + '…' : s;
 }
 
@@ -21,7 +22,7 @@ export class LoggingInterceptor implements NestInterceptor {
     const res = http.getResponse();
 
     const method = req.method as string;
-    const path = (req.route?.path || req.url || '') as string;
+    const path = (req.route?.path || req.url?.split('?')[0] || '') as string;
 
     if (SKIP_PATHS.some(p => path.startsWith(p))) return next.handle();
 
@@ -48,7 +49,7 @@ export class LoggingInterceptor implements NestInterceptor {
       catchError((err) => {
         const latencyMs = Date.now() - start;
         const statusCode = err?.status || err?.statusCode || 500;
-        const errorMsg = err?.message || String(err);
+        const errorMsg = toSafeLog(err?.message || String(err));
         this.prisma.requestLog.create({
           data: { method, path, statusCode, userId, body: bodyStr, latencyMs, errorMsg, ip },
         }).catch(() => { /* don't crash on log failure */ });
