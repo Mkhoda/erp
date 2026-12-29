@@ -221,8 +221,9 @@ function ChatPageInner() {
 
   const isRouter = selectedProvider?.type === "omni";
   const routerInfo = isRouter ? routerModels.find(m => m.id === routerModel) : undefined;
-  const caps = routerInfo && selectedProvider?.capabilities
-    ? { ...selectedProvider.capabilities, image: routerInfo.image, reasoning: routerInfo.reasoning }
+  // "auto" routes each turn, so it accepts images: the server sends an image turn to a vision model.
+  const caps = isRouter && selectedProvider?.capabilities
+    ? { ...selectedProvider.capabilities, image: routerModel === "auto" || !!routerInfo?.image, reasoning: routerInfo ? routerInfo.reasoning : selectedProvider.capabilities.reasoning }
     : selectedProvider?.capabilities;
   const uploads = useUploads(policy, caps);
 

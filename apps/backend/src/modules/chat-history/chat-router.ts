@@ -37,8 +37,9 @@ export function classifyTask(text: string, opts: { hasImage?: boolean } = {}): T
   if (DOCUMENT.test(t)) return 'document';
   if (CODE.test(t)) return 'coding';
   if (IMAGE.test(t) && MAKE.test(t)) return 'image';
-  if (REASON.test(t)) return 'reasoning';
+  // An attached image needs a vision model, whatever the text asks (unless it is an office/code request above).
   if (opts.hasImage) return 'image';
+  if (REASON.test(t)) return 'reasoning';
   return 'chat';
 }
 
