@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Patch, Param, Query, Body,
+  Controller, Get, Post, Patch, Delete, Param, Query, Body,
   Req, UseGuards, UseInterceptors, UploadedFile,
   ForbiddenException, BadRequestException,
 } from '@nestjs/common';
@@ -9,6 +9,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { ConversationsService } from './conversations.service';
 import { MessagesService } from './messages.service';
+import { GroupsService } from './groups.service';
 import { MessagingGateway } from './messaging.gateway';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -18,6 +19,7 @@ export class MessagingController {
   constructor(
     private convs: ConversationsService,
     private msgs: MessagesService,
+    private groups: GroupsService,
     private gateway: MessagingGateway,
     private prisma: PrismaService,
   ) {}
@@ -43,6 +45,37 @@ export class MessagingController {
     return conv;
   }
 
+  @Post('groups')
+  createGroup(@Req() req: any, @Body() body: { name?: string; userIds?: string[] }) {
+    return this.groups.create(req.user.userId, body);
+  }
+
+  @Patch('groups/:id')
+  renameGroup(@Req() req: any, @Param('id') id: string, @Body() body: { name?: string }) {
+    return this.groups.rename(req.user.userId, id, body?.name);
+  }
+
+  @Post('groups/:id/members')
+  addMembers(@Req() req: any, @Param('id') id: string, @Body() body: { userIds?: string[] }) {
+    return this.groups.addMembers(req.user.userId, id, body?.userIds);
+  }
+
+  @Patch('groups/:id/members/:userId')
+  setMemberRole(@Req() req: any, @Param('id') id: string, @Param('userId') userId: string, @Body() body: { role?: string }) {
+    return this.groups.setRole(req.user.userId, id, userId, body?.role);
+  }
+
+  // Also how a member leaves the group: with their own id
+  @Delete('groups/:id/members/:userId')
+  removeMember(@Req() req: any, @Param('id') id: string, @Param('userId') userId: string) {
+    return this.groups.removeMember(req.user.userId, id, userId);
+  }
+
+  @Post('forward')
+  forward(@Req() req: any, @Body() body: { messageIds?: string[]; conversationIds?: string[] }) {
+    return this.groups.forward(req.user.userId, body);
+  }
+
   @Post('conversations/:id/messages')
   async sendMessage(
     @Req() req: any,
@@ -50,6 +83,8 @@ export class MessagingController {
     @Body() body: { content?: string; type?: string; replyToId?: string },
   ) {
     if (!(await this.convs.isMember(convId, req.user.userId))) throw new ForbiddenException();
+    // SYSTEM lines are written by the server only
+    if (body.type && !['TEXT', 'IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT'].includes(body.type)) throw new BadRequestException('نوع پیام نامعتبر است');
     if (!body.content?.trim() && !body.type) throw new BadRequestException('content required');
     const msg = await this.msgs.create({
       conversationId: convId,
@@ -97,13 +132,13 @@ export class MessagingController {
       senderId: req.user.userId,
       type,
       content: file.originalname,
-      attachmentData: {
+      attachments: [{
         url: `/uploads/chat/${file.filename}`,
         name: file.originalname,
         size: file.size,
         mimeType: file.mimetype,
         type,
-      },
+      }],
     });
     this.gateway.announceMessage(convId, req.user.userId, msg);
     return msg;

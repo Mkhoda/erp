@@ -77,6 +77,7 @@ export class ConversationsService {
             conversationId: conv.id,
             isDeleted: false,
             senderId: { not: userId },
+            type: { not: 'SYSTEM' },
             readBy: { none: { userId } },
             ...(member?.lastReadAt ? { createdAt: { gt: member.lastReadAt } } : {}),
           },

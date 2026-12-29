@@ -134,7 +134,10 @@ export class MessagingGateway implements OnGatewayConnection, OnGatewayDisconnec
     const sender = await this.prisma.user.findUnique({ where: { id: senderId }, select: { firstName: true, lastName: true } });
     const name = [sender?.firstName, sender?.lastName].filter(Boolean).join(' ') || 'پیام جدید';
     const body = msg?.type && msg.type !== 'TEXT' ? 'فایل/رسانه ارسال کرد' : String(msg?.content ?? '');
-    this.push.sendToUsers(recipients, { title: name, body, url: '/dashboard/messaging', tag: `chat-${conversationId}` });
+    // In a group the title is the group and the text starts with the writer, as in any messenger.
+    const conv = await this.prisma.chatConversation.findUnique({ where: { id: conversationId }, select: { type: true, name: true } });
+    const group = conv?.type === 'GROUP';
+    this.push.sendToUsers(recipients, { title: group ? conv?.name || 'گروه' : name, body: group ? `${name}: ${body}` : body, url: '/dashboard/messaging', tag: `chat-${conversationId}` });
   }
 
   @SubscribeMessage('message:edit')
@@ -172,7 +175,7 @@ export class MessagingGateway implements OnGatewayConnection, OnGatewayDisconnec
     @ConnectedSocket() socket: Socket,
     @MessageBody() data: { conversationId: string },
   ) {
-    if (!socket.data?.userId) return;
+    if (!socket.data?.userId || !socket.rooms.has(`conv:${data.conversationId}`)) return;
     socket.to(`conv:${data.conversationId}`).emit('typing:start', {
       userId: socket.data.userId,
       conversationId: data.conversationId,
@@ -184,7 +187,7 @@ export class MessagingGateway implements OnGatewayConnection, OnGatewayDisconnec
     @ConnectedSocket() socket: Socket,
     @MessageBody() data: { conversationId: string },
   ) {
-    if (!socket.data?.userId) return;
+    if (!socket.data?.userId || !socket.rooms.has(`conv:${data.conversationId}`)) return;
     socket.to(`conv:${data.conversationId}`).emit('typing:stop', {
       userId: socket.data.userId,
       conversationId: data.conversationId,
@@ -213,7 +216,7 @@ export class MessagingGateway implements OnGatewayConnection, OnGatewayDisconnec
     if (!socket.data?.userId) return;
     try {
       const msg = await this.msgs.getById(data.messageId);
-      if (!msg) return;
+      if (!msg || !(await this.convs.isMember(msg.conversationId, socket.data.userId))) return;
       const result = await this.msgs.toggleReaction(data.messageId, socket.data.userId, data.emoji);
       this.server.to(`conv:${msg.conversationId}`).emit('reaction:update', {
         messageId: data.messageId,
@@ -237,6 +240,15 @@ export class MessagingGateway implements OnGatewayConnection, OnGatewayDisconnec
 
   notifyUser(userId: string, event: string, data: unknown) {
     this.server.to(`user:${userId}`).emit(event, data);
+  }
+
+  /** Tells people on their phones that they were added to a group. */
+  pushGroupInvite(userIds: string[], conversationId: string, groupName: string) {
+    this.push.sendToUsers(userIds, { title: groupName, body: 'شما به این گروه اضافه شدید', url: '/dashboard/messaging', tag: `chat-${conversationId}` });
+  }
+
+  leaveAllSockets(userId: string, convId: string) {
+    this.server.in(`user:${userId}`).socketsLeave(`conv:${convId}`);
   }
 
   joinAllSockets(userId: string, convId: string) {

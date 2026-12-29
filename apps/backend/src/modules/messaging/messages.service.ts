@@ -27,13 +27,13 @@ export class MessagesService {
     type?: string;
     replyToId?: string;
     metadata?: Record<string, unknown>;
-    attachmentData?: {
+    attachments?: {
       url: string;
       name: string;
       size: number;
       mimeType: string;
       type: string;
-    };
+    }[];
   }) {
     const msg = await this.prisma.chatMessage.create({
       data: {
@@ -43,16 +43,8 @@ export class MessagesService {
         type: (data.type as any) ?? 'TEXT',
         replyToId: data.replyToId,
         metadata: data.metadata as any,
-        attachments: data.attachmentData
-          ? {
-              create: [{
-                type: (data.attachmentData.type as any) ?? 'DOCUMENT',
-                url: data.attachmentData.url,
-                name: data.attachmentData.name,
-                size: data.attachmentData.size,
-                mimeType: data.attachmentData.mimeType,
-              }],
-            }
+        attachments: data.attachments?.length
+          ? { create: data.attachments.map((a) => ({ ...a, type: (a.type as any) ?? 'DOCUMENT' })) }
           : undefined,
       },
       include: MSG_INCLUDE,
@@ -86,7 +78,7 @@ export class MessagesService {
   async edit(messageId: string, userId: string, content: string) {
     const msg = await this.prisma.chatMessage.findUnique({ where: { id: messageId } });
     if (!msg) throw new NotFoundException();
-    if (msg.senderId !== userId) throw new ForbiddenException();
+    if (msg.senderId !== userId || msg.type === 'SYSTEM') throw new ForbiddenException();
     return this.prisma.chatMessage.update({
       where: { id: messageId },
       data: { content, isEdited: true, editedAt: new Date() },
@@ -97,7 +89,7 @@ export class MessagesService {
   async softDelete(messageId: string, userId: string, forAll = false) {
     const msg = await this.prisma.chatMessage.findUnique({ where: { id: messageId } });
     if (!msg) throw new NotFoundException();
-    if (msg.senderId !== userId) throw new ForbiddenException();
+    if (msg.senderId !== userId || msg.type === 'SYSTEM') throw new ForbiddenException();
     return this.prisma.chatMessage.update({
       where: { id: messageId },
       data: { isDeleted: true, deletedForAll: forAll },
@@ -140,10 +132,14 @@ export class MessagesService {
   }
 
   async getUnreadCount(userId: string): Promise<number> {
+    // Same rule as the conversation list: nothing from before lastReadAt (e.g. history from before joining a group).
+    const memberships = await this.prisma.chatMember.findMany({ where: { userId }, select: { conversationId: true, lastReadAt: true } });
+    if (!memberships.length) return 0;
     return this.prisma.chatMessage.count({
       where: {
-        conversation: { members: { some: { userId } } },
+        OR: memberships.map((m) => ({ conversationId: m.conversationId, ...(m.lastReadAt ? { createdAt: { gt: m.lastReadAt } } : {}) })),
         senderId: { not: userId },
+        type: { not: 'SYSTEM' },
         isDeleted: false,
         readBy: { none: { userId } },
       },
