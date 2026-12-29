@@ -188,20 +188,26 @@ export class RequestsService {
       // Hourly leave: the entry/exit times the employee typed are the leave WINDOW, not the day's punches.
       // They are stored as leaveFrom/leaveTo and the leave minutes are granted; the real punches stay.
       const hourly = isHourlyLeave(req);
+      // Only the newest override of a day counts, so carry over what an earlier one decided about the other
+      // half: hourly leave keeps corrected punches, a punch correction keeps approved hourly leave.
+      const prev = await this.prisma.attendanceOverride.findFirst({ where: { userId: req.userId, gregDate: req.gregDate }, orderBy: { createdAt: 'desc' } });
+      // Hourly leave approved before leaveFrom/leaveTo existed kept its window in newCheckIn/newCheckOut: not punches.
+      const prevPunches = hourly && prev && !(prev.requestId && prev.leaveMinutes && !prev.leaveFrom) ? prev : null;
+      const prevLeave = !hourly && !req.targetStatus && !req.leaveMinutes && prev?.leaveMinutes && prev.leaveFrom ? prev : null;
       await this.prisma.attendanceOverride.create({
         data: {
           userId: req.userId,
           gregDate: req.gregDate,
-          newCheckIn: hourly ? null : req.requestedIn,
-          newCheckOut: hourly ? null : req.requestedOut,
-          clearCheckIn: hourly ? false : req.clearCheckIn,
-          clearCheckOut: hourly ? false : req.clearCheckOut,
-          leaveFrom: hourly ? req.requestedIn : null,
-          leaveTo: hourly ? req.requestedOut : null,
+          newCheckIn: hourly ? prevPunches?.newCheckIn ?? null : req.requestedIn,
+          newCheckOut: hourly ? prevPunches?.newCheckOut ?? null : req.requestedOut,
+          clearCheckIn: hourly ? prevPunches?.clearCheckIn ?? false : req.clearCheckIn,
+          clearCheckOut: hourly ? prevPunches?.clearCheckOut ?? false : req.clearCheckOut,
+          leaveFrom: hourly ? req.requestedIn : prevLeave?.leaveFrom ?? null,
+          leaveTo: hourly ? req.requestedOut : prevLeave?.leaveTo ?? null,
           forceStatus: req.targetStatus,
-          leaveMinutes: req.leaveMinutes,
-          isSickLeave: req.isSickLeave,
-          attachment: req.attachment,
+          leaveMinutes: req.leaveMinutes ?? prevLeave?.leaveMinutes ?? null,
+          isSickLeave: prevLeave ? prevLeave.isSickLeave : req.isSickLeave,
+          attachment: req.attachment ?? prevLeave?.attachment ?? null,
           reason: req.description || 'تایید درخواست اصلاح',
           createdById: deciderId,
           requestId: req.id,
@@ -270,6 +276,10 @@ export class RequestsService {
     // Same rule as employee self-service: sick leave needs the doctor's note on file,
     // whether it was submitted by the employee or set directly here by an admin.
     if (isSick && !attachment) throw new BadRequestException('برای مرخصی استعلاجی، بارگذاری تصویر برگه مرخصی (گواهی پزشک) الزامی است');
+    const leaveMinutes = dto.leaveMinutes ? Math.round(+dto.leaveMinutes) : null;
+    // Editing a day without changing its approved hourly leave keeps the leave window.
+    const prev = leaveMinutes ? await this.prisma.attendanceOverride.findFirst({ where: { userId: dto.userId, gregDate }, orderBy: { createdAt: 'desc' } }) : null;
+    const win = prev?.leaveMinutes === leaveMinutes ? prev : null;
     await this.prisma.attendanceOverride.create({
       data: {
         userId: dto.userId,
@@ -279,7 +289,9 @@ export class RequestsService {
         clearCheckIn: !!dto.clearCheckIn,
         clearCheckOut: !!dto.clearCheckOut,
         forceStatus: (dto.forceStatus as any) || null,
-        leaveMinutes: dto.leaveMinutes ? Math.round(+dto.leaveMinutes) : null,
+        leaveMinutes,
+        leaveFrom: win?.leaveFrom ?? null,
+        leaveTo: win?.leaveTo ?? null,
         isSickLeave: isSick,
         attachment,
         reason: dto.reason || 'اصلاح توسط مدیر',

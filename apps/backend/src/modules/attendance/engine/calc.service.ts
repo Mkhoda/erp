@@ -357,8 +357,15 @@ export class CalcService {
     const pinnedByOverride = !!override
       && (!!override.newCheckIn || override.clearCheckIn)
       && (!!override.newCheckOut || override.clearCheckOut);
+    // Approved hourly-leave window (minutes of day). Time inside it is leave, never worked time or lateness.
+    const leaveWin = this.leaveWindow(override);
+    // Going out and coming back for that leave gives extra punches in the middle of the day: when all of
+    // them sit around the window (30 min tolerance) they are explained by it, so the day is not ambiguous.
+    const midPunches = punches.slice(1, -1).map((p) => minutesOfDay(p.punchAt));
+    const explainedByLeave = !!leaveWin && !shift.continuation
+      && midPunches.every((m) => m >= leaveWin.from - 30 && m <= leaveWin.to + 30);
     // On a continuation day the virtual 00:00 start counts as one of the punches.
-    const ambiguousPunches = (punches.length + (shift.continuation ? 1 : 0)) > 2 && !pinnedByOverride;
+    const ambiguousPunches = (punches.length + (shift.continuation ? 1 : 0)) > 2 && !pinnedByOverride && !explainedByLeave;
 
     if (bothPunches) {
       const inMin = minutesOfDay(firstIn!);
@@ -386,12 +393,25 @@ export class CalcService {
       workedMinutes = continuation
         ? preStart + postStart
         : Math.max(0, outMin - effectiveInMin - sched.lunchMinutes);
+      if (leaveWin && !continuation) {
+        // The leave gap inside the presence span is not work. With a real out/in pair the actual
+        // absence counts too, so coming back later than the approved window shows up as a deficit.
+        const pair = explainedByLeave && midPunches.length === 2;
+        const gapFrom = pair ? Math.min(leaveWin.from, midPunches[0]) : leaveWin.from;
+        const gapTo = pair ? Math.max(leaveWin.to, midPunches[1]) : leaveWin.to;
+        workedMinutes = Math.max(0, workedMinutes - this.overlapMinutes(effectiveInMin, outMin, gapFrom, gapTo));
+      }
 
       // Window-based: late if arriving after the check-in window ends; early
       // leave if departing before the check-out window starts. A continuation
       // day's 00:00 "arrival" is never late; no-window users have neither.
       delayMinutes = continuation || sched.noTimeWindow ? 0 : Math.max(0, inMin - sched.checkInEnd);
       earlyLeaveMinutes = sched.noTimeWindow ? 0 : Math.max(0, sched.checkOutStart - outMin);
+      // Late arrival / early departure covered by the leave window is already charged as leave.
+      if (leaveWin) {
+        if (delayMinutes > 0) delayMinutes -= this.overlapMinutes(sched.checkInEnd, inMin, leaveWin.from, leaveWin.to);
+        if (earlyLeaveMinutes > 0) earlyLeaveMinutes -= this.overlapMinutes(outMin, sched.checkOutStart, leaveWin.from, leaveWin.to);
+      }
 
       // Overtime is the GREATER of two measures, so it works whether a schedule is
       // configured around a fixed end-time or a required duration:
@@ -627,6 +647,13 @@ export class CalcService {
       delayMinutes, earlyLeaveMinutes, deficitMinutes, nightMinutes, leaveMinutes, sickLeaveMinutes,
       autoConvertedLeave, status, isHolidayWork, hasOverride: !!override,
     };
+  }
+
+  // Approved hourly-leave window of an override as minutes of the Tehran day; null when there is none.
+  private leaveWindow(o: { leaveMinutes: number | null; leaveFrom: Date | null; leaveTo: Date | null } | null) {
+    if (!o?.leaveMinutes || !o.leaveFrom || !o.leaveTo) return null;
+    const from = minutesOfDay(o.leaveFrom), to = minutesOfDay(o.leaveTo);
+    return to > from ? { from, to } : null;
   }
 
   /**

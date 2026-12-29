@@ -97,6 +97,9 @@ touching any single line.
    day becomes `LEAVE`, and any time actually worked that day converts entirely to overtime
    (`forceLeaveFull`). `<= 180` minutes ⇒ partial leave that counts *toward* the required daily
    total, so it can both excuse a shortfall and, combined with real work, still trigger overtime.
+   An approved request also stores its window (`leaveFrom`/`leaveTo`, never punches). The window is cut out of
+   `workedMinutes`, delay and early-leave it covers are removed, and mid-day punches within 30 min of it do
+   not make the day ambiguous. Leave typed by an admin has no window and keeps the minutes-only math.
 8. **Monthly OT cap** (lines 339-346): clamps `overtimeMinutes` so the running monthly total never
    exceeds `otMaxMonthly`. Queries `SUM(overtimeMinutes)` for **strictly earlier days only**
    (`gregDate: { lt: gregDate }`) in the same Jalali month — this is why ascending recompute order

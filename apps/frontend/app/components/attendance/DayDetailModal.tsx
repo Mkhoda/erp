@@ -200,6 +200,9 @@ export default function DayDetailModal({ open, onClose, detail, allowOverride, o
                 {row.leaveMinutes > 0 && (
                   <Info label="مرخصی" value={`${fmtMin(row.leaveMinutes)}${row.autoConvertedLeave ? " (خودکار)" : ""}`} cls="text-blue-600" help={FIELD_HELP.leave} />
                 )}
+                {row.hourlyLeaveFrom && row.hourlyLeaveTo && (
+                  <Info label="بازه مرخصی ساعتی" value={`${faTime(row.hourlyLeaveFrom)} تا ${faTime(row.hourlyLeaveTo)}`} cls="text-blue-600" help="بازه‌ی مرخصی ساعتی تاییدشده. این زمان مرخصی حساب می‌شود، نه کارکرد، و جای ورود و خروج را نمی‌گیرد." />
+                )}
                 {row.sickLeaveMinutes > 0 && (
                   <Info label="استعلاجی" value={fmtMin(row.sickLeaveMinutes)} cls="text-rose-600" help={FIELD_HELP.sickLeave} />
                 )}

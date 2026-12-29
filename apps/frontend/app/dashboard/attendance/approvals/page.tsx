@@ -64,6 +64,9 @@ export default function ApprovalsPage() {
     return TYPE_FA[q.type] || q.type;
   };
 
+  // An hourly leave request carries a leave window, not check-in/check-out times.
+  const isHourlyLeave = (q: any) => !!q.leaveMinutes && !q.targetStatus;
+
   const filteredRows = React.useMemo(() => {
     let arr = rows;
     if (typeF !== "ALL") arr = arr.filter(q => q.type === typeF);
@@ -211,9 +214,9 @@ export default function ApprovalsPage() {
                     <td className="px-2" onClick={e => e.stopPropagation()}><input type="checkbox" disabled={q.status !== "PENDING"} checked={picked.has(q.id)} onChange={() => toggle(q.id)} /></td>
                     <td className="py-1.5 px-2 text-theme-primary whitespace-nowrap">{q.user ? `${q.user.firstName} ${q.user.lastName}` : "—"}</td>
                     <td className="px-2 text-theme-muted" dir="ltr">{faDate(q.gregDate)}</td>
-                    <td className="px-2 text-theme-muted">{reqTypeLabel(q)}{q.noticeDaysBefore != null && <div className={`text-[10px] ${q.noticePenalty > 0 ? "text-red-600" : "text-green-600"}`}>{noticeNote(q)}{q.noticePenalty > 0 ? ` · کسر ${q.noticePenalty.toLocaleString("fa-IR")} امتیاز` : ""}</div>}</td>
-                    <td className={`px-2 ${q.clearCheckIn ? "text-red-600 font-medium" : "text-theme-primary"}`} dir="ltr">{q.clearCheckIn ? "حذف" : faTime(q.requestedIn)}</td>
-                    <td className={`px-2 ${q.clearCheckOut ? "text-red-600 font-medium" : "text-theme-primary"}`} dir="ltr">{q.clearCheckOut ? "حذف" : faTime(q.requestedOut)}</td>
+                    <td className="px-2 text-theme-muted">{reqTypeLabel(q)}{isHourlyLeave(q) && q.requestedIn && q.requestedOut && <div className="text-[11px] text-blue-600">از {faTime(q.requestedIn)} تا {faTime(q.requestedOut)}</div>}{q.noticeDaysBefore != null && <div className={`text-[10px] ${q.noticePenalty > 0 ? "text-red-600" : "text-green-600"}`}>{noticeNote(q)}{q.noticePenalty > 0 ? ` · کسر ${q.noticePenalty.toLocaleString("fa-IR")} امتیاز` : ""}</div>}</td>
+                    <td className={`px-2 ${q.clearCheckIn ? "text-red-600 font-medium" : "text-theme-primary"}`} dir="ltr">{q.clearCheckIn ? "حذف" : isHourlyLeave(q) ? "—" : faTime(q.requestedIn)}</td>
+                    <td className={`px-2 ${q.clearCheckOut ? "text-red-600 font-medium" : "text-theme-primary"}`} dir="ltr">{q.clearCheckOut ? "حذف" : isHourlyLeave(q) ? "—" : faTime(q.requestedOut)}</td>
                     <td className="px-2 text-theme-muted text-xs max-w-[180px] truncate" title={q.description}>{q.description || "—"}</td>
                     <td className="px-2" onClick={e => e.stopPropagation()}>
                       {q.attachment ? (
@@ -254,7 +257,7 @@ export default function ApprovalsPage() {
       >
         {sel && (
           <div className="space-y-4">
-            <div className="text-sm text-theme-muted">نوع: <span className="text-theme-primary">{sel.req.targetStatus ? STATUS_FA[sel.req.targetStatus] : TYPE_FA[sel.req.type] || sel.req.type}</span></div>
+            <div className="text-sm text-theme-muted">نوع: <span className="text-theme-primary">{reqTypeLabel(sel.req)}</span></div>
             <div className="grid grid-cols-2 gap-3">
               {/* Current */}
               <div className="border border-theme rounded-lg p-3">
@@ -266,8 +269,14 @@ export default function ApprovalsPage() {
               {/* Requested */}
               <div className="border border-blue-500/40 bg-blue-500/5 rounded-lg p-3">
                 <div className="text-xs font-semibold text-blue-600 mb-2">درخواست</div>
+                {isHourlyLeave(sel.req) ? (<>
+                <Row label="مرخصی از" value={faTime(sel.req.requestedIn)} changed />
+                <Row label="مرخصی تا" value={faTime(sel.req.requestedOut)} changed />
+                <Row label="ورود و خروج" value="بدون تغییر" />
+                </>) : (<>
                 <Row label="ورود" value={sel.req.clearCheckIn ? "حذف رکورد" : sel.req.requestedIn ? faTime(sel.req.requestedIn) : "بدون تغییر"} changed={!!sel.req.requestedIn || sel.req.clearCheckIn} />
                 <Row label="خروج" value={sel.req.clearCheckOut ? "حذف رکورد" : sel.req.requestedOut ? faTime(sel.req.requestedOut) : "بدون تغییر"} changed={!!sel.req.requestedOut || sel.req.clearCheckOut} />
+                </>)}
                 <Row label="وضعیت" value={sel.req.targetStatus ? STATUS_FA[sel.req.targetStatus] : "بدون تغییر"} changed={!!sel.req.targetStatus} />
               </div>
             </div>

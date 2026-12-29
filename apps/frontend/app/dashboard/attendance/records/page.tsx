@@ -218,7 +218,10 @@ export default function AttendanceRecordsPage() {
   async function openDetail(row: any) {
     const date = row.gregDate.slice(0, 10);
     const d = await fetch(`${API}/attendance/records/day?userId=${row.userId}&date=${date}`, { headers: h }).then(r => r.ok ? r.json() : null);
-    setOv({ inTime: toHHmm(row.firstCheckIn), outTime: toHHmm(row.lastCheckOut), status: "", reason: "", leaveHours: "", clearCheckIn: false, clearCheckOut: false, isSickLeave: false, attachment: "" });
+    setOv({ inTime: toHHmm(row.firstCheckIn), outTime: toHHmm(row.lastCheckOut), status: "", reason: "",
+      // Keep an approved hourly leave: saving creates a new override, and an empty field would drop it.
+      leaveHours: d?.override?.leaveMinutes ? String(+(d.override.leaveMinutes / 60).toFixed(2)) : "", clearCheckIn: false, clearCheckOut: false,
+      isSickLeave: !!d?.override?.isSickLeave && !!d?.override?.leaveMinutes, attachment: (d?.override?.leaveMinutes && d.override.attachment) || "" });
     setDetail({ row, ...d });
   }
   // After marking/unmarking a shift day the server recomputed it — show the new numbers.
