@@ -91,8 +91,9 @@ export class AnalyticsService {
     return new Set(users.map((u) => u.id));
   }
 
-  private async hourlyIds(): Promise<Set<string>> {
-    const rows = await this.prisma.userAttendanceRule.findMany({ where: { employeeType: 'HOURLY' }, select: { userId: true } });
+  // People who were hourly for the whole period: still hourly, or switched to full-time only after it.
+  private async hourlyIds(endExcl: Date): Promise<Set<string>> {
+    const rows = await this.prisma.userAttendanceRule.findMany({ where: { OR: [{ employeeType: 'HOURLY' }, { fullTimeFrom: { gte: endExcl } }] }, select: { userId: true } });
     return new Set(rows.map((r) => r.userId));
   }
 
@@ -179,7 +180,7 @@ export class AnalyticsService {
         select: { id: true, userId: true, type: true, status: true, gregDate: true, targetStatus: true, leaveMinutes: true, isSickLeave: true, createdAt: true },
         orderBy: { createdAt: 'desc' }, take: 10,
       }),
-      this.hourlyIds(),
+      this.hourlyIds(p.endExcl),
       // Leave per person: whole days (leave + sick leave) and hourly leave taken on other days.
       this.prisma.attendanceDay.groupBy({ by: ['userId', 'status'], where: { AND: [where, { status: { in: ['LEAVE', 'SICK_LEAVE'] } }] }, _count: true }),
       this.prisma.attendanceDay.groupBy({ by: ['userId'], where: { AND: [where, { status: { notIn: ['LEAVE', 'SICK_LEAVE'] } }, { OR: [{ leaveMinutes: { gt: 0 } }, { sickLeaveMinutes: { gt: 0 } }] }] }, _sum: { leaveMinutes: true, sickLeaveMinutes: true } }),

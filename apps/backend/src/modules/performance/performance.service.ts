@@ -106,7 +106,7 @@ export class PerformanceService {
       where: { AND: and },
       select: {
         id: true, firstName: true, lastName: true, departmentId: true, attendanceCardNo: true,
-        department: { select: { name: true } }, attendanceRule: { select: { employeeType: true } },
+        department: { select: { name: true } }, attendanceRule: { select: { employeeType: true, fullTimeFrom: true } },
         userDepartments: { select: { departmentId: true } },
       },
       orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
@@ -177,7 +177,10 @@ export class PerformanceService {
     }
 
     const rows = users.map((u) => {
-      const hourly = u.attendanceRule?.employeeType === 'HOURLY';
+      // Hourly→full-time switch: days before fullTimeFrom are hourly, so they stay out of punctuality/work-hours.
+      const ftFrom = u.attendanceRule?.fullTimeFrom ?? null;
+      const hourly = u.attendanceRule?.employeeType === 'HOURLY' || (!!ftFrom && ftFrom > to);
+      const fullTimeDay = (d: { gregDate: Date }) => !hourly && (!ftFrom || d.gregDate >= ftFrom);
       const P = (k: string) => config.indicators[k].params;
       // ── facts ──
       const ds = daysOf.get(u.id) ?? [];
@@ -196,7 +199,7 @@ export class PerformanceService {
       const sum = (f: (d: (typeof ds)[number]) => number) => ds.reduce((s, d) => s + f(d), 0);
       const delay = sum((d) => d.delayMinutes), early = sum((d) => d.earlyLeaveMinutes), deficit = sum((d) => d.deficitMinutes);
       const overtime = sum((d) => d.overtimeMinutes), holiday = sum((d) => d.holidayOvertimeMinutes);
-      const regular = sum((d) => Math.max(0, d.workedMinutes - d.overtimeMinutes - d.holidayOvertimeMinutes));
+      const regular = sum((d) => !fullTimeDay(d) ? 0 : Math.max(0, d.workedMinutes - d.overtimeMinutes - d.holidayOvertimeMinutes));
       const wlWorked = ds.filter((d) => d.gregDate >= wlFrom).reduce((s, d) => s + d.workedMinutes, 0);
       const loggedMin = loggedOf.get(u.id) ?? 0;
       const w = wlOf.get(u.id) ?? [];
@@ -231,21 +234,22 @@ export class PerformanceService {
       };
       const score = (value: number | null, text: string): Item => ({ value: value == null ? null : Math.max(0, Math.min(100, value)), points: 0, text });
       const tol = P('punctuality').tolerance ?? 0;
-      const punctual = present.filter((d) => d.delayMinutes <= tol && d.earlyLeaveMinutes <= tol).length;
+      const ftPresent = present.filter(fullTimeDay);
+      const punctual = ftPresent.filter((d) => d.delayMinutes <= tol && d.earlyLeaveMinutes <= tol).length;
       const target = P('coverage').target || 100;
       const short = w.filter((r) => r.report && r.report.length < (P('shortReport').minChars ?? 0)).length;
       const lowCov = w.filter((r) => r.date < isoDate(today) && (r.attendance?.workedMinutes ?? 0) > 0 && r.loggedMinutes < (r.attendance.workedMinutes * (P('lowCoverage').threshold ?? 0)) / 100).length;
       const free = (key: string, total: number) => Math.max(0, total - (P(key).free ?? 0));
       const incomplete = past.filter((d) => d.status === 'INCOMPLETE').length;
       const perfectRep = req.length >= (P('perfectReport').minDays ?? 1) && submitted === req.length;
-      const perfectPunc = !hourly && present.length >= (P('perfectPunctual').minDays ?? 1) && !delay && !early && !absent;
+      const perfectPunc = !hourly && ftPresent.length >= (P('perfectPunctual').minDays ?? 1) && !delay && !early && !absent;
       const reqCount = reqOf.get(u.id) ?? 0, reopen = reopenOf.get(u.id)?.length ?? 0;
 
       const calc: Record<string, () => Item> = {
         report: () => score(pct(submitted + (lateRep * (P('report').lateCredit ?? 50)) / 100, req.length), `${fa(submitted)} به‌موقع و ${fa(lateRep)} با تأخیر از ${fa(req.length)} روز الزامی`),
         coverage: () => { const v = pct(loggedMin, wlWorked); return score(v == null ? null : Math.min(100, (v / target) * 100), `${hm(loggedMin)} ثبت‌شده از ${hm(wlWorked)} کارکرد`); },
         taskDeadline: () => score(pct(onTime + (lateDone * (P('taskDeadline').lateCredit ?? 50)) / 100, due), due ? `${fa(onTime)} به‌موقع، ${fa(lateDone)} با تأخیر و ${fa(openTasks)} انجام‌نشده از ${fa(due)} وظیفه` : 'وظیفه‌ی سررسیدشده ندارد'),
-        punctuality: () => (hourly ? score(null, 'کارمند ساعتی: محاسبه نمی‌شود') : score(pct(punctual, present.length), `${fa(punctual)} روز وقت‌شناس از ${fa(present.length)} روز حضور`)),
+        punctuality: () => (hourly ? score(null, 'کارمند ساعتی: محاسبه نمی‌شود') : score(pct(punctual, ftPresent.length), `${fa(punctual)} روز وقت‌شناس از ${fa(ftPresent.length)} روز حضور`)),
         attendance: () => score(u.attendanceCardNo ? pct(Math.max(0, workingDays - leaveDays - absent), workingDays) : null, u.attendanceCardNo ? `${fa(r1(leaveDays))} روز مرخصی${absent ? ` و ${fa(absent)} روز غیبت` : ''} از ${fa(workingDays)} روز کاری` : 'کارت حضور ندارد'),
         workHours: () => (hourly ? score(null, 'کارمند ساعتی: محاسبه نمی‌شود') : score(pct(regular, regular + deficit), `${hm(deficit)} کسری از ${hm(regular + deficit)} ساعت موظفی`)),
         tickets: () => score(pct(tTotal - tLate, tTotal), tTotal ? `${fa(tLate)} تیکت با تأخیر از ${fa(tTotal)} تیکت در ${fa(queues.size)} کارتابل` : 'تیکتی در کارتابل‌های فرد ثبت نشده'),
