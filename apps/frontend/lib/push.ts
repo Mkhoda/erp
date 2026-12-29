@@ -5,6 +5,13 @@ const auth = () => ({ Authorization: `Bearer ${localStorage.getItem("token") || 
 export const pushSupported = () =>
   typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
+/** iPhone/iPad only offer push to the app added to the Home Screen, never to a normal Safari tab. */
+export const iosNeedsInstall = () => {
+  if (typeof navigator === "undefined" || pushSupported()) return false;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  return ios && !window.matchMedia("(display-mode: standalone)").matches;
+};
+
 function b64ToUint8(b64: string) {
   const pad = "=".repeat((4 - (b64.length % 4)) % 4);
   const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
@@ -41,12 +48,31 @@ export async function syncPushSubscription(): Promise<boolean> {
 }
 
 /** Must be called from a click (browsers require a user gesture for the permission prompt). */
-export async function enablePush(): Promise<"granted" | "denied" | "default" | "unsupported"> {
+export async function enablePush(): Promise<"granted" | "denied" | "default" | "unsupported" | "failed"> {
   if (!pushSupported()) return "unsupported";
   const perm = await Notification.requestPermission();
-  if (perm === "granted") await syncPushSubscription();
+  // Allowed, but this device could not be registered (e.g. it cannot reach the browser's push service).
+  if (perm === "granted" && !(await syncPushSubscription().catch(() => false))) return "failed";
   return perm;
 }
+
+/** Turns push on for this device if needed and sends it a real notification. Returns what to tell the person. */
+export async function testPush(): Promise<{ ok: boolean; message: string }> {
+  if (iosNeedsInstall()) return { ok: false, message: IOS_INSTALL_HINT };
+  const state = await enablePush();
+  if (state === "unsupported") return { ok: false, message: "این مرورگر از اعلان پشتیبانی نمی‌کند" };
+  if (state === "failed") return { ok: false, message: PUSH_FAILED_HINT };
+  if (state !== "granted") return { ok: false, message: "اجازه‌ی اعلان داده نشده است؛ آن را از تنظیمات مرورگر یا گوشی فعال کنید" };
+  const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+  const sub = await reg?.pushManager.getSubscription();
+  const res = await fetch(`${API}/push/test`, { method: "POST", headers: auth(), body: JSON.stringify({ endpoint: sub?.endpoint }) });
+  const d = res.ok ? await res.json() : null;
+  if (d?.ok) return { ok: true, message: "اعلان آزمایشی ارسال شد؛ اگر تا چند لحظه دیگر نیامد، اعلان مرورگر را در تنظیمات گوشی روشن کنید" };
+  return { ok: false, message: d?.status ? `سرویس اعلان درخواست سرور را نپذیرفت (کد ${d.status})` : "سرور به سرویس اعلان مرورگر دسترسی ندارد؛ به مدیر سامانه اطلاع دهید" };
+}
+
+export const IOS_INSTALL_HINT = "در آیفون، ابتدا از دکمه‌ی اشتراک‌گذاری Safari گزینه‌ی «Add to Home Screen» را بزنید و سامانه را از آیکن آن باز کنید";
+export const PUSH_FAILED_HINT = "اجازه داده شد، اما این دستگاه به سرویس اعلان مرورگر وصل نشد؛ اتصال اینترنت را بررسی و دوباره تلاش کنید";
 
 export async function disablePush() {
   if (!pushSupported()) return;

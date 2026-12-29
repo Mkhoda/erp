@@ -1,5 +1,5 @@
 "use client";
-import { hoverTime, enablePush, pushSupported } from "../../../lib/push";
+import { hoverTime, enablePush, PUSH_FAILED_HINT, pushSupported } from "../../../lib/push";
 import React from "react";
 import Link from "next/link";
 import {
@@ -310,6 +310,7 @@ export default function MessagingPage() {
     const r = await enablePush();
     setPushPerm(pushSupported() ? Notification.permission : "unsupported");
     if (r === "granted") toast.success("اعلان‌های مرورگر فعال شد");
+    else if (r === "failed") toast.error(PUSH_FAILED_HINT);
     else if (r === "denied") toast.error("اجازه داده نشد؛ از آیکن قفل کنار آدرس مرورگر فعالش کنید");
   };
   const [myId, setMyId] = React.useState<string | null>(null);

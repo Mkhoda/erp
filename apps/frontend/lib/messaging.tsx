@@ -332,12 +332,17 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
         typeof document !== "undefined" &&
         (document.hidden || !document.hasFocus())
       ) {
-        if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-          // Same tag as the server push, so the browser shows one notification, not two.
-          new Notification(
-            `${msg.sender.firstName} ${msg.sender.lastName}`.trim() || "پیام جدید",
-            { body: msg.content ?? "فایل ضمیمه", icon: "/favicon.ico", tag: `chat-${msg.conversationId}` },
-          );
+        // Phones: Notification is missing in iOS Safari and its constructor throws on Android. Neither may stop
+        // the message below from being added; there the server push shows the notification.
+        if (typeof Notification === "undefined") { /* nothing to show it with */ }
+        else if (Notification.permission === "granted") {
+          try {
+            // Same tag as the server push, so the browser shows one notification, not two.
+            new Notification(
+              `${msg.sender.firstName} ${msg.sender.lastName}`.trim() || "پیام جدید",
+              { body: msg.content ?? "فایل ضمیمه", icon: "/favicon.ico", tag: `chat-${msg.conversationId}` },
+            );
+          } catch { /* Android: shown by the service worker */ }
         } else if (Notification.permission === "default") {
           Notification.requestPermission().catch(() => {});
         }

@@ -3,12 +3,15 @@
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
+// iOS/Safari cancels the subscription when a push shows no notification, so there it is always shown.
+const MUST_SHOW = /iPhone|iPad|Macintosh/.test(self.navigator.userAgent) && !/Chrome|Firefox/.test(self.navigator.userAgent);
+
 self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { title: 'اعلان جدید', body: event.data ? event.data.text() : '' }; }
   event.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    if (wins.some((w) => w.visibilityState === 'visible' && w.focused)) return;
+    if (!MUST_SHOW && !data.force && wins.some((w) => w.visibilityState === 'visible' && w.focused)) return;
     await self.registration.showNotification(data.title || 'اعلان جدید', {
       body: data.body || '',
       icon: '/icons/icon-192.png',

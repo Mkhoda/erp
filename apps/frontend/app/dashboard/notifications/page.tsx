@@ -2,8 +2,9 @@
 import React from "react";
 import { useRouter } from "next/navigation";
 import { pageTitle } from "../../../lib/branding";
+import { testPush } from "../../../lib/push";
 import {
-  Bell, Search, Filter, CheckCheck, Archive, Pin, Trash2,
+  Bell, BellRing, Search, Filter, CheckCheck, Archive, Pin, Trash2,
   ChevronRight, ChevronLeft, RefreshCw, X, AlertCircle,
   Info, CheckCircle, AlertTriangle, Zap, Calendar, Ticket,
   UserCheck, Clock, Shield, MessageCircle, Megaphone,
@@ -108,6 +109,16 @@ export default function NotificationsPage() {
 
   React.useEffect(() => { setPage(1); load(1); }, [load]);
 
+  const [testing, setTesting] = React.useState(false);
+  const sendTest = async () => {
+    setTesting(true);
+    try {
+      const r = await testPush();
+      if (r.ok) toast.success(r.message); else toast.error(r.message);
+    } catch { toast.error("ارسال اعلان آزمایشی ناموفق بود"); }
+    finally { setTesting(false); }
+  };
+
   const markRead = async (ids: string[]) => {
     await fetch(`${API}/notifications/mark-read`, {
       method: "POST",
@@ -186,7 +197,11 @@ export default function NotificationsPage() {
             {total > 0 ? `${total} اعلان` : "هیچ اعلانی"}{unreadCount > 0 ? ` · ${unreadCount} خوانده نشده` : ""}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <button onClick={sendTest} disabled={testing} title="یک اعلان واقعی به همین دستگاه می‌فرستد"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-theme text-theme-secondary text-sm hover:bg-theme-hover disabled:opacity-50">
+            <BellRing className="w-3.5 h-3.5" /> {testing ? "در حال ارسال…" : "آزمایش اعلان"}
+          </button>
           <button
             onClick={() => load(page)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-theme text-theme-secondary text-sm hover:bg-theme-hover"
