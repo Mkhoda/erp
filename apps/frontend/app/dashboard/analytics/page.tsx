@@ -515,7 +515,7 @@ function WorkLogTab({ d, onPick }: { d: any; onPick: (date: string, key: string)
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5">
-        <Tile label="نرخ ثبت گزارش" value={pct(done, s.required)} sub={`${faNum(done)} از ${faNum(s.required)} روز-نفر`} />
+        <Tile label="نرخ ثبت گزارش" value={pct(done, s.required)} sub={`${faNum(done)} از ${faNum(s.required)} روز`} />
         <Tile label="ثبت به‌موقع" value={faNum(s.submitted)} />
         <Tile label="ثبت با تأخیر" value={faNum(s.late)} />
         <Tile label="ثبت‌نشده" value={faNum(s.missing)} />

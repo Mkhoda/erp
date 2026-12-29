@@ -262,6 +262,7 @@ export default function AttendanceMonthlyReportPage() {
                     <span className="text-theme-primary font-semibold text-sm">{u ? `${u.firstName} ${u.lastName}` : "—"}</span>
                     {u?.attendanceCardNo && <span className="text-theme-muted text-xs" dir="ltr">({u.attendanceCardNo})</span>}
                     {u?.department?.name && <span className="text-theme-muted text-xs">— {u.department.name}</span>}
+                    {u?.cooperationStartDate && <span className="text-theme-muted text-xs">— شروع همکاری: {new Date(u.cooperationStartDate).toLocaleDateString("fa-IR", { timeZone: "UTC" })}</span>}
                   </div>
                   <span className="text-theme-muted text-xs">{faNum(list.length)} ماه</span>
                 </div>

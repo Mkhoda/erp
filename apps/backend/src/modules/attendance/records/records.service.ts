@@ -28,6 +28,7 @@ const USER_SELECT = {
   lastName: true,
   phone: true,
   attendanceCardNo: true,
+  cooperationStartDate: true,
   department: { select: { id: true, name: true } },
 } as const;
 

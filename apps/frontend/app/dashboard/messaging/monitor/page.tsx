@@ -234,6 +234,7 @@ function TicketMonitor() {
                   <div className="rounded-xl p-2.5 text-sm border border-theme">
                     <div className="text-xs mb-1 font-semibold text-theme-primary">{fullName(detail.requester)} <span className="font-normal text-theme-muted" title={hoverTime(detail.createdAt)}>{when(detail.createdAt)}</span></div>
                     <div className="whitespace-pre-wrap break-words text-theme-primary">{detail.description}</div>
+                    {detail.attachments?.map((a: any) => <a key={a.id} href={`${API.replace("/api", "")}${a.url}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-blue-600 mt-1"><Paperclip className="w-3 h-3" />{a.name || "پیوست"}</a>)}
                   </div>
                 )}
                 {detail?.comments?.map((c: any) => (
@@ -244,7 +245,7 @@ function TicketMonitor() {
                       {c.isInternal && <span className="text-amber-700">یادداشت داخلی</span>}
                     </div>
                     <div className="whitespace-pre-wrap break-words text-theme-primary">{c.content}</div>
-                    {c.attachments?.map((a: any) => <span key={a.id} className="flex items-center gap-1 text-xs text-theme-muted mt-1"><Paperclip className="w-3 h-3" />{a.fileName || a.originalName || a.name || "پیوست"}</span>)}
+                    {c.attachments?.map((a: any) => <a key={a.id} href={`${API.replace("/api", "")}${a.url}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-blue-600 mt-1"><Paperclip className="w-3 h-3" />{a.name || "پیوست"}</a>)}
                   </div>
                 ))}
                 {detail && !detail.comments?.length && <div className="text-sm text-theme-muted">هنوز پاسخی ثبت نشده</div>}
