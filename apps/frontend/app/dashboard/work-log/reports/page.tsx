@@ -766,6 +766,8 @@ function SettingsTab({ h }: { h: any }) {
   const toast = useToast();
   const [s, setS] = React.useState<any>(null);
   const [saving, setSaving] = React.useState(false);
+  // Whether the "past months" option is open in the UI; the count itself lives in s.pastMonthsWritable.
+  const [pastOn, setPastOn] = React.useState(false);
   React.useEffect(() => {
     fetch(`${API}/work-log/admin/settings`, { headers: h }).then(r => r.ok ? r.json() : null).then(setS).catch(() => {});
   }, [h]);
@@ -799,13 +801,35 @@ function SettingsTab({ h }: { h: any }) {
         </p>
       </div>
       <div>
-        <label className="block mb-1 text-sm font-medium text-theme-primary">تعداد ماه‌های قبل که کاربر هنوز می‌تواند ثبت کند</label>
-        <input type="number" min={0} max={12} dir="ltr" value={s.pastMonthsWritable ?? 0} onChange={e => setS((x: any) => ({ ...x, pastMonthsWritable: e.target.value }))} className="input-theme text-sm w-40" />
-        <p className="mt-1 text-xs text-theme-muted">
-          {(+s.pastMonthsWritable || 0) === 0
-            ? "فقط ماه جاری قابل ثبت است."
-            : `کاربر می‌تواند زمان و گزارش روزهای ${(+s.pastMonthsWritable)} ماه قبل را «ثبت» کند، اما ثبت‌شده‌ها را ویرایش یا حذف نمی‌کند. ادمین در هر زمان می‌تواند ویرایش کند.`}
-        </p>
+        {(() => {
+          const count = +s.pastMonthsWritable || 0;
+          const shown = pastOn || count > 0;
+          return (
+            <>
+              <label className="flex items-start gap-2 text-sm font-medium text-theme-primary cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={shown}
+                  onChange={e => {
+                    if (e.target.checked) { setPastOn(true); if (count === 0) setS((x: any) => ({ ...x, pastMonthsWritable: 1 })); }
+                    else { setPastOn(false); setS((x: any) => ({ ...x, pastMonthsWritable: 0 })); }
+                  }}
+                />
+                <span>امکان ثبت عملکرد روزانه برای ماه‌های قبل<span className="block text-xs font-normal text-theme-muted">پیش‌فرض خاموش است؛ فقط ماه جاری قابل ثبت است.</span></span>
+              </label>
+              {shown && (
+                <div className="mt-3 pr-6">
+                  <label className="block mb-1 text-sm text-theme-primary">تعداد ماه‌های قبل</label>
+                  <input type="number" min={1} max={12} dir="ltr" value={s.pastMonthsWritable} onChange={e => setS((x: any) => ({ ...x, pastMonthsWritable: e.target.value }))} className="input-theme text-sm w-40" />
+                  <p className="mt-1 text-xs text-theme-muted">
+                    کاربر می‌تواند زمان و گزارش روزهای {(count || 0).toLocaleString("fa-IR")} ماه قبل را «ثبت» کند، اما ثبت‌شده‌ها را ویرایش یا حذف نمی‌کند. ادمین در هر زمان می‌تواند ویرایش کند.
+                  </p>
+                </div>
+              )}
+            </>
+          );
+        })()}
       </div>
       <label className="flex items-start gap-2 text-sm text-theme-primary cursor-pointer">
         <input type="checkbox" className="mt-1" checked={!!s.capByAttendance} onChange={e => setS((x: any) => ({ ...x, capByAttendance: e.target.checked }))} />
