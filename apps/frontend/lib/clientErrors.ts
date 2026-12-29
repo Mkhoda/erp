@@ -67,14 +67,20 @@ export function reloadForNewBuild(): boolean {
 }
 
 /**
- * The app no longer registers a service worker, but browsers that installed the old
- * next-pwa worker keep it running and serve stale pages and scripts. Remove it and its caches.
+ * Browsers that installed the old next-pwa worker keep it running and serve stale pages and scripts.
+ * Remove old workers and their caches. /sw.js stays: it is the push worker now, and unregistering it
+ * destroys the device's push subscription. A browser that still runs the old worker from that same
+ * address gets the new file through update().
  */
 export async function purgeLegacyServiceWorkers(): Promise<void> {
   try {
     if ("serviceWorker" in navigator) {
       const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map(r => r.unregister()));
+      await Promise.all(regs.map(r => {
+        const url = (r.active ?? r.waiting ?? r.installing)?.scriptURL;
+        if (url && new URL(url).pathname === "/sw.js") return r.update().catch(() => undefined);
+        return r.unregister();
+      }));
     }
     if ("caches" in window) {
       const keys = await caches.keys();
