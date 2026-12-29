@@ -9,6 +9,7 @@ import Modal from "../../../components/ui/Modal";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import JalaliPeriodPicker from "../../../components/ui/JalaliPeriodPicker";
 import DayDetailModal, { sickNoteRequired } from "../../../components/attendance/DayDetailModal";
+import RequirementPanel from "../../../components/attendance/RequirementPanel";
 import Link from "next/link";
 import { usePagePerms } from "../../../../lib/permissions";
 
@@ -39,13 +40,14 @@ function liveStatus(r: any): string {
 // the card.
 type MetricKey = "distinctDays" | "workedMinutes" | "delayMinutes" | "earlyLeaveMinutes" | "deficitMinutes"
   | "hourlyLeaveMinutes" | "leaveDays" | "overtimeMinutes" | "holidayOvertimeMinutes" | "nightMinutes"
-  | "remoteMinutes" | "remoteOvertimeMinutes";
+  | "remoteMinutes" | "remoteOvertimeMinutes" | "shortfallMinutes";
 const METRICS: Record<MetricKey, { label: string; valueLabel: string; matches: (r: any) => boolean; value: (r: any) => number; unit: "min" | "day" }> = {
   distinctDays: { label: "روزهای دارای داده", valueLabel: "کارکرد", matches: () => true, value: (r) => r.workedMinutes || 0, unit: "min" },
   workedMinutes: { label: "کارکرد", valueLabel: "کارکرد", matches: (r) => (r.workedMinutes || 0) > 0, value: (r) => r.workedMinutes || 0, unit: "min" },
   delayMinutes: { label: "تاخیر", valueLabel: "تاخیر", matches: (r) => (r.delayMinutes || 0) > 0, value: (r) => r.delayMinutes || 0, unit: "min" },
   earlyLeaveMinutes: { label: "تعجیل", valueLabel: "تعجیل", matches: (r) => (r.earlyLeaveMinutes || 0) > 0, value: (r) => r.earlyLeaveMinutes || 0, unit: "min" },
   deficitMinutes: { label: "کسری", valueLabel: "کسری", matches: (r) => (r.deficitMinutes || 0) > 0, value: (r) => r.deficitMinutes || 0, unit: "min" },
+  shortfallMinutes: { label: "کسر از حضور لازم", valueLabel: "کسر", matches: (r) => (r.shortfallMinutes || 0) > 0, value: (r) => r.shortfallMinutes || 0, unit: "min" },
   hourlyLeaveMinutes: { label: "مرخصی ساعتی", valueLabel: "مرخصی", matches: (r) => (r.leaveMinutes || 0) > 0 && r.status !== "LEAVE", value: (r) => r.leaveMinutes || 0, unit: "min" },
   leaveDays: { label: "مرخصی روزانه", valueLabel: "مرخصی", matches: (r) => r.status === "LEAVE", value: (r) => r.leaveMinutes || 0, unit: "day" },
   overtimeMinutes: { label: "اضافه‌کار عادی", valueLabel: "اضافه‌کار", matches: (r) => (r.overtimeMinutes || 0) > 0, value: (r) => r.overtimeMinutes || 0, unit: "min" },
@@ -405,6 +407,8 @@ export default function AttendanceRecordsPage() {
           </div>
         )}
       </div>
+
+      {summary && <RequirementPanel summary={summary} onShortfallClick={() => setBreakdown("shortfallMinutes")} />}
 
       {/* Summary — click a card (or its icon) to see which days/hours make up that total */}
       {summary && (

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { jalaliRange, tehranMidnightInstant, workDateOf } from '../engine/jalali.util';
+import { buildRequirement, RequirementDay, sumRequirement } from './requirement';
 
 export interface RecordFilter {
   jYear?: number;
@@ -21,6 +22,12 @@ export interface MonthlySummaryFilter {
   departmentId?: string;
   scopeDepartmentIds?: string[];
 }
+
+// What buildRequirement() reads from a day.
+const REQUIREMENT_SELECT = {
+  userId: true, gregDate: true, jYear: true, jMonth: true, status: true, workedMinutes: true, overtimeMinutes: true,
+  leaveMinutes: true, sickLeaveMinutes: true, autoConvertedLeave: true, isHolidayWork: true,
+} as const;
 
 const USER_SELECT = {
   id: true,
@@ -69,12 +76,32 @@ export class RecordsService {
 
   // Filtered list of computed attendance days (newest first).
   async list(f: RecordFilter, take = 1000) {
-    return this.prisma.attendanceDay.findMany({
+    const rows = await this.prisma.attendanceDay.findMany({
       where: this.buildWhere(f),
       include: { user: { select: USER_SELECT } },
       orderBy: [{ gregDate: 'desc' }, { userId: 'asc' }],
       take,
     });
+    const requirementOf = await this.requirementFor(rows);
+    return rows.map((r) => ({ ...r, ...requirementOf(r) }));
+  }
+
+  // Required presence / shortfall resolver for a set of days (loads the rules those days need, once).
+  private async requirementFor(days: RequirementDay[]) {
+    const today = workDateOf(new Date());
+    if (!days.length) return buildRequirement({ rules: [], schedules: [], overrides: [] }, today);
+    const times = days.map((d) => d.gregDate.getTime());
+    let min = times[0], max = times[0];
+    for (const t of times) { if (t < min) min = t; if (t > max) max = t; }
+    const [rules, schedules, overrides] = await Promise.all([
+      this.prisma.userAttendanceRule.findMany({
+        where: { userId: { in: [...new Set(days.map((d) => d.userId))] } },
+        select: { userId: true, scheduleId: true, employeeType: true, fullTimeFrom: true, dailyMinutes: true },
+      }),
+      this.prisma.workSchedule.findMany({ select: { id: true, isDefault: true, name: true, dailyMinutes: true } }),
+      this.prisma.scheduleOverride.findMany({ where: { startDate: { lte: new Date(max) }, endDate: { gte: new Date(min) } }, orderBy: { createdAt: 'desc' } }),
+    ]);
+    return buildRequirement({ rules, schedules, overrides }, today);
   }
 
   // Aggregated totals for the current filter (drives the records summary bar).
@@ -98,6 +125,8 @@ export class RecordsService {
     ]);
     const statusCounts: Record<string, number> = {};
     for (const r of byStatus) statusCounts[r.status] = r._count;
+    const reqDays = await this.prisma.attendanceDay.findMany({ where, select: REQUIREMENT_SELECT });
+    const requirement = sumRequirement(reqDays.map(await this.requirementFor(reqDays)));
     // Remote days that count = remote-work days the person actually came in (remote time > 0).
     const remoteDays = await this.prisma.attendanceDay.count({ where: { AND: [where, { remoteMinutes: { gt: 0 } }] } });
     return {
@@ -117,6 +146,7 @@ export class RecordsService {
       hourlyLeaveMinutes: hourlyAgg._sum.leaveMinutes ?? 0,
       leaveDays: statusCounts['LEAVE'] ?? 0,
       statusCounts,
+      ...requirement,
     };
   }
 
@@ -178,6 +208,15 @@ export class RecordsService {
     const hourlyMap = new Map(hourlyAgg.map((r) => [key(r.userId, r.jYear, r.jMonth), r._sum.leaveMinutes ?? 0]));
     const leaveMap = new Map(leaveAgg.map((r) => [key(r.userId, r.jYear, r.jMonth), r._count]));
 
+    const reqDays = await this.prisma.attendanceDay.findMany({ where, select: REQUIREMENT_SELECT });
+    const requirementOf = await this.requirementFor(reqDays);
+    const reqMap = new Map<string, ReturnType<typeof requirementOf>[]>();
+    for (const d of reqDays) {
+      const k = key(d.userId, d.jYear, d.jMonth);
+      const list = reqMap.get(k);
+      if (list) list.push(requirementOf(d)); else reqMap.set(k, [requirementOf(d)]);
+    }
+
     const userIds = [...new Set(agg.map((r) => r.userId))];
     const usersList = userIds.length
       ? await this.prisma.user.findMany({ where: { id: { in: userIds } }, select: USER_SELECT })
@@ -198,6 +237,7 @@ export class RecordsService {
         deficitMinutes: r._sum.deficitMinutes ?? 0,
         hourlyLeaveMinutes: hourlyMap.get(k) ?? 0,
         leaveDays: leaveMap.get(k) ?? 0,
+        ...sumRequirement(reqMap.get(k) ?? []),
         overtimeMinutes: r._sum.overtimeMinutes ?? 0,
         holidayOvertimeMinutes: r._sum.holidayOvertimeMinutes ?? 0,
         nightMinutes: r._sum.nightMinutes ?? 0,

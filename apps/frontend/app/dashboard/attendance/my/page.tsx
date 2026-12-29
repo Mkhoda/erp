@@ -7,6 +7,7 @@ import JalaliDatePicker from "../../../components/ui/JalaliDatePicker";
 import JalaliPeriodPicker from "../../../components/ui/JalaliPeriodPicker";
 import { jalaliToGregorian as j2iso, parseIso } from "../../../components/ui/jalali-calendar";
 import DayDetailModal from "../../../components/attendance/DayDetailModal";
+import RequirementPanel from "../../../components/attendance/RequirementPanel";
 import { pageTitle } from "../../../../lib/branding";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
@@ -462,6 +463,8 @@ export default function MyAttendancePage() {
           <Sum label="تعجیل" value={fmtMin(summary.earlyLeaveMinutes)} cls="text-yellow-600" />
           <Sum label="کسری" value={fmtMin(summary.deficitMinutes || 0)} cls="text-orange-600" />
           <Sum label="مرخصی ساعتی" value={fmtMin(summary.hourlyLeaveMinutes || 0)} cls="text-blue-600" />
+      {summary && <RequirementPanel summary={summary} />}
+
           <Sum label="مرخصی روزانه" value={`${faNum(summary.leaveDays || 0)} روز`} cls="text-blue-600" />
           <Sum label="اضافه‌کار عادی" value={fmtMin(summary.overtimeMinutes)} cls="text-violet-600" />
           <Sum label="تعطیل‌کاری" value={fmtMin(summary.holidayOvertimeMinutes)} cls="text-rose-600" />

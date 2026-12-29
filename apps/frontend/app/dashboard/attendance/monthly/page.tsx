@@ -182,6 +182,8 @@ export default function AttendanceMonthlyReportPage() {
   const cols: Array<{ key: string; label: string; cls?: string; render: (r: any) => React.ReactNode }> = [
     { key: "days", label: "روزهای دارای داده", render: r => faNum(r.distinctDays) },
     { key: "worked", label: "کارکرد", render: r => <span dir="ltr">{fmtMin(r.workedMinutes)}</span> },
+    { key: "required", label: "حضور لازم", render: r => r.requiredMinutes ? <span dir="ltr" title={`${faNum(r.requiredDays)} روز`}>{fmtMin(r.requiredMinutes)}</span> : "—" },
+    { key: "shortfall", label: "کسر از حضور لازم", cls: "text-red-600 font-medium", render: r => r.shortfallMinutes ? <span dir="ltr" title={`${fmtMin(r.shortfallLeaveMinutes)} با مرخصی جبران شده`}>{fmtMin(r.shortfallMinutes)}</span> : "—" },
     { key: "delay", label: "تاخیر", cls: "text-amber-600", render: r => r.delayMinutes ? <span dir="ltr">{fmtMin(r.delayMinutes)}</span> : "—" },
     { key: "early", label: "تعجیل", cls: "text-yellow-600", render: r => r.earlyLeaveMinutes ? <span dir="ltr">{fmtMin(r.earlyLeaveMinutes)}</span> : "—" },
     { key: "deficit", label: "کسری", cls: "text-orange-600 font-medium", render: r => r.deficitMinutes ? <span dir="ltr">{fmtMin(r.deficitMinutes)}</span> : "—" },
