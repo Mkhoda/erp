@@ -26,6 +26,9 @@ type SendResult = { ok: boolean; status?: number };
 @Injectable()
 export class PushService {
   private readonly logger = new Logger(PushService.name);
+  // Endpoints a push service has declared dead. An iPhone keeps returning such a subscription as if it were valid,
+  // so without this the app would register it again on every start and never receive anything.
+  private readonly dead = new Set<string>();
   private keys: { publicKey: string; privateKey: string } | null = null;
 
   constructor(private prisma: PrismaService) {}
@@ -56,6 +59,7 @@ export class PushService {
 
   async subscribe(userId: string, sub: { endpoint: string; keys?: { p256dh?: string; auth?: string } }, userAgent?: string) {
     if (!sub?.endpoint || !sub.keys?.p256dh || !sub.keys?.auth) return { ok: false };
+    if (this.dead.has(sub.endpoint)) return { ok: false, gone: true };
     await this.prisma.pushSubscription.upsert({
       where: { endpoint: sub.endpoint },
       create: { userId, endpoint: sub.endpoint, p256dh: sub.keys.p256dh, auth: sub.keys.auth, userAgent: userAgent?.slice(0, 250) },
@@ -150,6 +154,8 @@ export class PushService {
     } catch (e: any) {
       // 404/410 = the browser dropped the subscription
       if (e?.statusCode === 404 || e?.statusCode === 410) {
+        if (this.dead.size > 5000) this.dead.clear();
+        this.dead.add(s.endpoint);
         await this.prisma.pushSubscription.deleteMany({ where: { endpoint: s.endpoint } });
       } else {
         // e.g. 403 = VAPID key mismatch, 413/429/5xx = push service trouble: keep the row but say so

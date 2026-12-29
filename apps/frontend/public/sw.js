@@ -25,9 +25,11 @@ self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { title: 'اعلان جدید', body: event.data ? event.data.text() : '' }; }
   event.waitUntil((async () => {
-    if (typeof data.badge === 'number' && self.navigator.setAppBadge) {
-      await (data.badge ? self.navigator.setAppBadge(data.badge) : self.navigator.clearAppBadge()).catch(() => undefined);
-    }
+    // Not awaited: a badge that fails or hangs must never keep the notification itself from showing.
+    const badge = (async () => {
+      if (typeof data.badge !== 'number' || !self.navigator.setAppBadge) return;
+      await (data.badge ? self.navigator.setAppBadge(data.badge) : self.navigator.clearAppBadge());
+    })().catch(() => undefined);
     if (!MUST_SHOW && !data.force) {
       const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       const seen = await Promise.all(wins.filter((w) => w.visibilityState === 'visible').map((w) => alreadySeen(w, data.tag)));
@@ -43,6 +45,7 @@ self.addEventListener('push', (event) => {
       renotify: !!data.tag,
       data: { url: data.url || '/dashboard' },
     });
+    await badge;
   })());
 });
 

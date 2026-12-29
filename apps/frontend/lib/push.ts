@@ -43,8 +43,32 @@ export async function syncPushSubscription(): Promise<boolean> {
   if (!sub) {
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key as BufferSource });
   }
-  const res = await fetch(`${API}/push/subscribe`, { method: "POST", headers: auth(), body: JSON.stringify(sub.toJSON()) });
-  return res.ok;
+  const save = async (s: PushSubscription) => {
+    const res = await fetch(`${API}/push/subscribe`, { method: "POST", headers: auth(), body: JSON.stringify(s.toJSON()) });
+    return res.ok ? ((await res.json().catch(() => null)) as { ok?: boolean; gone?: boolean } | null) : null;
+  };
+  let saved = await save(sub);
+  if (saved?.gone) {
+    // The push service no longer accepts this subscription although the browser still returns it: make a new one.
+    await sub.unsubscribe();
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key as BufferSource });
+    saved = await save(sub);
+  }
+  return !!saved?.ok;
+}
+
+/** Phones keep the app open for days without reloading it, so the registration is also checked on return to the app. */
+export function keepPushRegistered(): () => void {
+  let last = 0;
+  const run = () => {
+    // Not while signed in as someone else: this device would get their notifications.
+    if (document.hidden || Date.now() - last < 30 * 60_000 || localStorage.getItem("impersonator")) return;
+    last = Date.now();
+    syncPushSubscription().catch(() => undefined);
+  };
+  run();
+  document.addEventListener("visibilitychange", run);
+  return () => document.removeEventListener("visibilitychange", run);
 }
 
 /**
@@ -106,7 +130,7 @@ export async function testPush(delaySeconds = 0): Promise<{ ok: boolean; message
   return { ok: false, message: d?.status ? `سرویس اعلان درخواست سرور را نپذیرفت (کد ${d.status})` : "سرور به سرویس اعلان مرورگر دسترسی ندارد؛ به مدیر سامانه اطلاع دهید" };
 }
 
-export const IOS_INSTALL_HINT = "در آیفون، ابتدا از دکمه‌ی اشتراک‌گذاری Safari گزینه‌ی «Add to Home Screen» را بزنید و سامانه را از آیکن آن باز کنید";
+export const IOS_INSTALL_HINT = "در آیفون، ابتدا از دکمه‌ی اشتراک‌گذاری Safari گزینه‌ی «Add to Home Screen» را بزنید، «Open as Web App» را اگر بود روشن بگذارید و سامانه را از آیکن آن باز کنید";
 export const PUSH_FAILED_HINT = "اجازه داده شد، اما این دستگاه به سرویس اعلان مرورگر وصل نشد؛ اتصال اینترنت را بررسی و دوباره تلاش کنید";
 
 export async function disablePush() {
