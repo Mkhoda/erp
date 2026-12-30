@@ -3,7 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AiSettingsService } from '../ai-settings/ai-settings.service';
 import { AiStreamService, ChatMsg, STREAMING_TYPES } from '../ai-settings/ai-stream.service';
 import { WorkLogService } from '../work-log/work-log.service';
-import { chatPrompt, cut, improvePrompt, ImproveKind, readJson, readProposals } from './assistant-text';
+import { chatPrompt, cut, dropRefs, improvePrompt, ImproveKind, readJson, readProposals } from './assistant-text';
 import { chooseModel } from './model-choice';
 
 const MAX_TEXT = 6000;
@@ -170,8 +170,8 @@ export class AiAssistantService {
     const raw = await this.ask(userId, s, [{ role: 'system', content: chatPrompt(ctx, s.instructions) }, ...turns], `[دستیار/گزارش کار] ${last}`);
     const j = readJson(raw);
     const entries = readProposals(j?.entries, ctx);
-    const report = String(j?.report ?? '').trim().slice(0, 10_000);
-    const reply = String(j?.reply ?? (j || raw.includes('{') ? '' : raw)).trim() || (entries.length || report ? 'این پیشنهاد من است؛ اگر درست است ثبت کنید.' : '');
+    const report = dropRefs(String(j?.report ?? '')).trim().slice(0, 10_000);
+    const reply = dropRefs(String(j?.reply ?? (j || raw.includes('{') ? '' : raw))).trim() || (entries.length || report ? 'این پیشنهاد من است؛ اگر درست است ثبت کنید.' : '');
     if (!reply) throw new BadRequestException('پاسخ دستیار خوانا نبود؛ دوباره امتحان کنید');
     return { reply, entries, report };
   }
