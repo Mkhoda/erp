@@ -4,17 +4,20 @@ import React from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Eye, EyeOff, Lock, Moon, Phone, ShieldCheck, Sun } from "lucide-react";
-import { isValidPhone, normalizeTo98 } from "../../../lib/phone";
+import { digitsOnly, isValidPhone, latinDigits, normalizeTo98 } from "../../../lib/phone";
+import { clientKind, isInstalledApp, storeToken } from "../../../lib/session";
+import { isPhone } from "../../../lib/phone-ui";
+import InstallApp from "../InstallApp";
 import { useToast } from "../ui/Toast";
 import { SYSTEM_MODULES } from "./ThreeScene";
 
 const ThreeScene = dynamic(() => import("./ThreeScene"), { ssr: false });
 
-type Mode = "login" | "forgot";
+type Mode = "login" | "code" | "forgot"; // code = second step of a sign-in from outside the organisation's network
 type LabelPos = { key: string; x: number; y: number; z: number; visible: boolean };
 
 function formatPhone(raw: string) {
-  const digits = raw.replace(/\D/g, "");
+  const digits = digitsOnly(raw);
   if (digits.startsWith("0") && digits.length <= 11) {
     return digits.replace(/^(0)(\d{0,3})(\d{0,3})(\d{0,4})/, (_, p1, p2, p3, p4) => {
       let r = p1;
@@ -47,6 +50,8 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
   const [rememberMe, setRememberMe] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [challenge, setChallenge] = React.useState<{ id: string; phoneHint: string } | null>(null);
+  const [longSession, setLongSession] = React.useState(false); // phones and the installed app always stay signed in
 
   // forgot
   const [otp, setOtp] = React.useState(["", "", "", "", "", ""]);
@@ -78,7 +83,8 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
     // Validate before redirecting — stale/revoked tokens would otherwise loop
     fetch(`${API}/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => {
-        if (r.ok) { window.location.replace(safeRedirect(new URLSearchParams(window.location.search).get("redirect"))); return; }
+        // The cookie can be gone while the token is still good (Safari drops script cookies after a week)
+        if (r.ok) { storeToken(token); window.location.replace(safeRedirect(new URLSearchParams(window.location.search).get("redirect"))); return; }
         localStorage.removeItem("token");
         document.cookie = "token=; path=/; max-age=0";
         setReady(true);
@@ -87,10 +93,12 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
   }, []);
 
   React.useEffect(() => {
-    if (mode !== "forgot") return;
+    if (mode === "login") return;
     const t = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(t);
   }, [mode]);
+
+  React.useEffect(() => { setLongSession(isInstalledApp() || isPhone()); }, []);
 
   const toggleTheme = () => {
     const next = theme === "dark" ? "light" : "dark";
@@ -104,8 +112,15 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
     setError(null);
     setPhoneError("");
     setStep("phone");
+    setChallenge(null);
+    setOtp(["", "", "", "", "", ""]);
     window.history.replaceState(null, "", m === "forgot" ? "/?mode=forgot" : "/");
   };
+
+  function enter(token: string) {
+    storeToken(token);
+    window.location.href = safeRedirect(new URLSearchParams(window.location.search).get("redirect"));
+  }
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -117,23 +132,71 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
       const res = await fetch(`${API}/auth/login-phone`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: phoneDigits, password, rememberMe }),
+        body: JSON.stringify({ phone: phoneDigits, password, rememberMe, client: clientKind() }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.message || "نام کاربری یا رمز عبور اشتباه است");
       }
       const data = await res.json();
+      if (data.otpRequired) {
+        setChallenge({ id: data.challengeId, phoneHint: data.phoneHint });
+        setExpiresAt(new Date(data.expiresAt).getTime());
+        setNow(Date.now());
+        setOtp(["", "", "", "", "", ""]);
+        setMode("code");
+        setTimeout(() => inputRefs.current[0]?.focus(), 300);
+        return;
+      }
       if (!data.access_token) throw new Error("پاسخ نامعتبر از سرور — لطفاً دوباره تلاش کنید");
-      localStorage.setItem("token", data.access_token);
-      const ttl = data.expires_in ?? (rememberMe ? 30 * 24 * 60 * 60 : 24 * 60 * 60);
-      const secure = window.location.protocol === "https:" ? "; Secure" : "";
-      document.cookie = `token=${data.access_token}; path=/; max-age=${ttl}; SameSite=Lax${secure}`;
-      window.location.href = safeRedirect(new URLSearchParams(window.location.search).get("redirect"));
+      enter(data.access_token);
     } catch (err: any) {
       const msg = err.message || "نام کاربری یا رمز عبور اشتباه است";
       setError(msg);
       toast.error(msg);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function submitCode(code: string) {
+    if (loading || !challenge || code.length < 6) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API}/auth/login-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challengeId: challenge.id, otp: code, client: clientKind() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.access_token) throw new Error(data.message || "کد تأیید پذیرفته نشد");
+      enter(data.access_token);
+    } catch (e: any) {
+      setError(e.message || "خطا در ورود");
+      setOtp(["", "", "", "", "", ""]);
+      setLoading(false);
+      inputRefs.current[0]?.focus();
+    }
+  }
+
+  async function resendCode() {
+    if (loading || !challenge) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API}/auth/login-otp/resend`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challengeId: challenge.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || "ارسال کد ناموفق بود");
+      setExpiresAt(new Date(data.expiresAt).getTime());
+      setNow(Date.now());
+      toast.success("کد تازه در بله فرستاده شد");
+    } catch (e: any) {
+      setError(e.message || "خطا در ارسال کد");
     } finally {
       setLoading(false);
     }
@@ -168,10 +231,13 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
   }
 
   function handleOtpChange(i: number, value: string) {
-    const digit = value.replace(/[^0-9]/g, "").slice(-1);
+    const digits = digitsOnly(value);
+    if (digits.length === 6) { fillOtp(digits); return; } // the keyboard filled the whole code in one box
+    const digit = digits.slice(-1);
     const next = [...otp];
     next[i] = digit;
     setOtp(next);
+    if (mode === "code" && next.every(Boolean)) submitCode(next.join(""));
     if (digit && i < 5) inputRefs.current[i + 1]?.focus();
   }
   function handleOtpKeyDown(i: number, e: React.KeyboardEvent<HTMLInputElement>) {
@@ -183,12 +249,15 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
   }
   function handleOtpPaste(e: React.ClipboardEvent) {
     e.preventDefault();
-    const text = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    fillOtp(latinDigits(e.clipboardData.getData("text")).replace(/\D/g, "").slice(0, 6));
+  }
+  function fillOtp(text: string) {
     if (!text) return;
     const next = Array(6).fill("");
     for (let i = 0; i < text.length; i++) next[i] = text[i];
     setOtp(next);
     inputRefs.current[Math.min(text.length, 5)]?.focus();
+    if (mode === "code" && text.length === 6) submitCode(text);
   }
 
   async function submitNewPassword(e: React.FormEvent) {
@@ -220,6 +289,17 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
 
   if (!ready) return <div className="min-h-screen bg-[#111616]" />;
 
+  const otpBoxes = (
+    <div className="flex justify-center gap-2 mb-3" dir="ltr" onPaste={handleOtpPaste}>
+      {otp.map((d, i) => (
+        <input key={i} ref={(el) => { inputRefs.current[i] = el; }} type="text" inputMode="numeric" maxLength={i === 0 ? 6 : 1} value={d} dir="ltr" autoComplete={i === 0 ? "one-time-code" : "off"} aria-label={`رقم ${i + 1}`}
+          onChange={(e) => handleOtpChange(i, e.target.value)} onKeyDown={(e) => handleOtpKeyDown(i, e)}
+          className="bg-theme-primary border border-theme focus:border-brand-500 rounded-xl outline-none focus:ring-2 focus:ring-brand-200 w-11 h-12 font-semibold text-theme-primary text-lg text-center transition-all" />
+      ))}
+    </div>
+  );
+  const timeLeft = canResend ? "کد منقضی شد" : `انقضا: ${Math.floor(remainingSec / 60)}:${String(remainingSec % 60).padStart(2, "0")}`;
+
   const labelFor = (k: string) => labels.find((l) => l.key === k);
 
   return (
@@ -237,9 +317,9 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
         <div className="space-y-7 w-full max-w-sm">
           <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="text-center">
             <div className="flex justify-center mb-5"><BrandLogo variant="vertical" className="h-36 sm:h-40" /></div>
-            <h1 className="font-bold text-theme-primary text-2xl">{mode === "login" ? "خوش آمدید" : "بازیابی رمز عبور"}</h1>
+            <h1 className="font-bold text-theme-primary text-2xl">{mode === "login" ? "خوش آمدید" : mode === "code" ? "تأیید ورود" : "بازیابی رمز عبور"}</h1>
             <p className="mt-1 text-theme-muted text-sm">
-              {mode === "login" ? "با شماره موبایل وارد شوید" : step === "phone" ? "شماره خود را وارد کنید تا کد تایید برایتان ارسال شود" : "کد ارسال شده را وارد کنید"}
+              {mode === "login" ? "با شماره موبایل وارد شوید" : mode === "code" ? "از بیرون شبکه سازمان وارد می‌شوید؛ کد فرستاده‌شده در بله را وارد کنید" : step === "phone" ? "شماره خود را وارد کنید تا کد تایید برایتان ارسال شود" : "کد ارسال شده را وارد کنید"}
             </p>
           </motion.div>
 
@@ -272,10 +352,10 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
                     </div>
                   </div>
 
-                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                  {!longSession && <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="rounded w-4 h-4 accent-brand-600" />
                     <span className="text-theme-secondary text-sm">مرا به خاطر بسپار</span>
-                  </label>
+                  </label>}
 
                   {error && (
                     <div role="alert" className="flex items-center gap-2 bg-red-50 dark:bg-red-950/40 p-3 border border-red-200 dark:border-red-800 rounded-xl">
@@ -287,6 +367,27 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
                   <button type="submit" disabled={loading || !phone || !validPhone || !password} className="btn-theme-primary justify-center disabled:opacity-50 disabled:transform-none py-3 w-full text-sm disabled:cursor-not-allowed">
                     {loading ? (<span className="flex justify-center items-center gap-2"><span className="border-2 border-white/40 border-t-white rounded-full w-4 h-4 animate-spin" />در حال ورود...</span>) : "ورود به سیستم"}
                   </button>
+                </motion.form>
+              ) : mode === "code" ? (
+                <motion.form key="code" onSubmit={(e) => { e.preventDefault(); submitCode(otpValue); }} className="space-y-5" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22 }}>
+                  <p className="text-center text-sm text-theme-muted">کد به بله شماره <bdi dir="ltr" className="font-medium text-theme-primary">{challenge?.phoneHint}</bdi> فرستاده شد</p>
+                  <div>
+                    {otpBoxes}
+                    <div className="flex justify-between items-center">
+                      <span className="text-theme-muted text-xs">{timeLeft}</span>
+                      <button type="button" onClick={resendCode} disabled={!canResend || loading} className="disabled:opacity-40 font-medium text-brand-600 hover:text-brand-500 text-xs transition-colors disabled:cursor-not-allowed">ارسال دوباره کد</button>
+                    </div>
+                  </div>
+                  {error && (
+                    <div role="alert" className="flex items-center gap-2 bg-red-50 dark:bg-red-950/40 p-3 border border-red-200 dark:border-red-800 rounded-xl">
+                      <div className="flex-shrink-0 bg-red-500 rounded-full w-1.5 h-1.5" />
+                      <p className="text-red-700 dark:text-red-300 text-sm">{error}</p>
+                    </div>
+                  )}
+                  <button type="submit" disabled={loading || otpValue.length < 6} className="btn-theme-primary justify-center disabled:opacity-50 disabled:transform-none py-3 w-full text-sm disabled:cursor-not-allowed">
+                    {loading ? "در حال ورود..." : "تأیید و ورود"}
+                  </button>
+                  <button type="button" onClick={() => switchMode("login")} className="flex justify-center items-center gap-1 w-full text-brand-600 hover:text-brand-500 dark:text-brand-400 text-sm"><ArrowRight className="w-4 h-4" />بازگشت به ورود</button>
                 </motion.form>
               ) : step === "phone" ? (
                 <motion.div key="forgot-phone" className="space-y-5" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22 }}>
@@ -313,15 +414,9 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
                   </div>
                   <div>
                     <label className="block mb-3 font-medium text-theme-primary text-sm">کد تایید ۶ رقمی</label>
-                    <div className="flex justify-center gap-2 mb-3" dir="ltr" onPaste={handleOtpPaste}>
-                      {otp.map((d, i) => (
-                        <input key={i} ref={(el) => { inputRefs.current[i] = el; }} type="text" inputMode="numeric" maxLength={1} value={d} dir="ltr" autoComplete={i === 0 ? "one-time-code" : "off"}
-                          onChange={(e) => handleOtpChange(i, e.target.value)} onKeyDown={(e) => handleOtpKeyDown(i, e)}
-                          className="bg-theme-primary border border-theme focus:border-brand-500 rounded-xl outline-none focus:ring-2 focus:ring-brand-200 w-11 h-12 font-semibold text-theme-primary text-lg text-center transition-all" />
-                      ))}
-                    </div>
+                    {otpBoxes}
                     <div className="flex justify-between items-center">
-                      <span className="text-theme-muted text-xs">{canResend ? "کد منقضی شد" : `انقضا: ${Math.floor(remainingSec / 60)}:${String(remainingSec % 60).padStart(2, "0")}`}</span>
+                      <span className="text-theme-muted text-xs">{timeLeft}</span>
                       <button type="button" onClick={sendOtp} disabled={!canResend || loading} className="disabled:opacity-40 font-medium text-brand-600 hover:text-brand-500 text-xs transition-colors disabled:cursor-not-allowed">{loading ? "در حال ارسال..." : "ارسال مجدد کد"}</button>
                     </div>
                   </div>
@@ -340,6 +435,8 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
               )}
             </AnimatePresence>
           </div>
+
+          {mode === "login" && <InstallApp />}
 
           <p className="flex justify-center items-center gap-1.5 text-theme-muted text-xs text-center">
             <ShieldCheck className="w-3.5 h-3.5" />

@@ -1,5 +1,10 @@
+/** Persian and Arabic numerals → Latin, so numbers typed on a Persian keyboard are accepted everywhere. */
+export function latinDigits(input: string): string {
+  return (input || '').replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0)).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+}
+
 export function digitsOnly(input: string): string {
-  return (input || '').replace(/\D/g, '');
+  return latinDigits(input).replace(/\D/g, '');
 }
 
 export function isValidPhone(input: string): boolean {

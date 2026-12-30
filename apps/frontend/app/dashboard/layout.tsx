@@ -16,7 +16,7 @@ import { MobileHeader, MobileNav, PullToRefresh, useTypingFlag } from "../compon
 import PushPrompt from "../components/PushPrompt";
 import BrandLogo from "../components/BrandLogo";
 import IncomingAlerts from "../components/messaging/IncomingAlerts";
-import { kickToLogin } from "../../lib/session";
+import { kickToLogin, renewSession, storeToken } from "../../lib/session";
 import CommandPalette from "../components/CommandPalette";
 import { MessagingProvider, useMessagingOptional } from "../../lib/messaging";
 import ChatWidget from "../components/messaging/ChatWidget";
@@ -107,8 +107,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (current) await fetch(`${API}/auth/logout`, { method: "POST", headers: { Authorization: `Bearer ${current}` } }).catch(() => {});
     localStorage.removeItem("impersonator");
     if (saved?.token) {
-      localStorage.setItem("token", saved.token);
-      document.cookie = `token=${saved.token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
+      storeToken(saved.token);
       window.location.href = "/dashboard/users";
     } else {
       localStorage.removeItem("token");
@@ -135,6 +134,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         setMe(data);
         setRole(data?.role ?? null);
         setAuthReady(true);
+        renewSession(API);
       })
       .catch(() => {
         if (localStorage.getItem("impersonator")) { endImpersonation(); return; }

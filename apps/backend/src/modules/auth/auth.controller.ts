@@ -10,12 +10,8 @@ import { RolesGuard } from './roles.guard';
 import { Roles } from './roles.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SessionsService } from '../sessions/sessions.service';
-
-function extractIp(req: any): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (forwarded) return (forwarded as string).split(',')[0].trim();
-  return req.ip || req.connection?.remoteAddress || '';
-}
+import { AuthSettingsService } from '../auth-settings/auth-settings.service';
+import { clientIp } from '../../common/ip-range.util';
 
 @Controller('auth')
 export class AuthController {
@@ -23,29 +19,45 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly prisma: PrismaService,
     private readonly sessions: SessionsService,
+    private readonly authSettings: AuthSettingsService,
   ) {}
 
+  private async ctx(req: any, body?: { client?: string; rememberMe?: boolean }) {
+    const { gatewayIps } = await this.authSettings.get();
+    return { ip: clientIp(req, gatewayIps), userAgent: req.headers['user-agent'], rememberMe: body?.rememberMe === true, isApp: body?.client === 'APP' };
+  }
+
   @Post('register')
-  register(@Body() dto: RegisterDto, @Req() req: any) {
-    return this.authService.register(dto, { ip: extractIp(req), userAgent: req.headers['user-agent'] });
+  async register(@Body() dto: RegisterDto, @Req() req: any) {
+    return this.authService.register(dto, await this.ctx(req));
   }
 
   @Post('login')
-  login(@Body() dto: LoginDto & { rememberMe?: boolean }, @Req() req: any) {
-    return this.authService.login(dto, {
-      ip: extractIp(req),
-      userAgent: req.headers['user-agent'],
-      rememberMe: dto.rememberMe ?? false,
-    });
+  async login(@Body() dto: LoginDto & { rememberMe?: boolean; client?: string }, @Req() req: any) {
+    return this.authService.login(dto, await this.ctx(req, dto));
   }
 
   @Post('login-phone')
-  loginByPhone(@Body() dto: LoginByPhoneDto & { rememberMe?: boolean }, @Req() req: any) {
-    return this.authService.loginByPhone(dto, {
-      ip: extractIp(req),
-      userAgent: req.headers['user-agent'],
-      rememberMe: dto.rememberMe ?? false,
-    });
+  async loginByPhone(@Body() dto: LoginByPhoneDto & { rememberMe?: boolean; client?: string }, @Req() req: any) {
+    return this.authService.loginByPhone(dto, await this.ctx(req, dto));
+  }
+
+  // Second step when signing in from outside the trusted networks (login/login-phone answered `otpRequired`)
+  @Post('login-otp')
+  async loginOtp(@Body() dto: any, @Req() req: any) {
+    return this.authService.loginOtp(dto?.challengeId, dto?.otp, await this.ctx(req, dto));
+  }
+
+  @Post('login-otp/resend')
+  resendLoginOtp(@Body() dto: any) {
+    return this.authService.resendLoginOtp(dto?.challengeId);
+  }
+
+  // The installed app / a phone browser calls this when it opens, to keep its long session alive
+  @UseGuards(JwtAuthGuard)
+  @Post('renew')
+  async renew(@Body() dto: any, @Req() req: any) {
+    return this.authService.renew(req.user, await this.ctx(req, dto));
   }
 
   @Post('send-otp')
@@ -54,15 +66,12 @@ export class AuthController {
   }
 
   @Post('verify-otp')
-  verifyOtp(@Body() dto: VerifyOtpDto, @Req() req: any) {
+  async verifyOtp(@Body() dto: VerifyOtpDto, @Req() req: any) {
     const coerced = { ...dto, otp: String((dto as any).otp) } as VerifyOtpDto;
     if ((process.env.LOG_BALE_VERBOSE || '').toLowerCase() === 'true' || process.env.LOG_BALE_VERBOSE === '1') {
       console.log('[AUTH] verify-otp requested for', coerced.phone);
     }
-    return this.authService.verifyOtp(coerced, {
-      ip: extractIp(req),
-      userAgent: req.headers['user-agent'],
-    });
+    return this.authService.verifyOtp(coerced, await this.ctx(req));
   }
 
   @Post('forgot-password')
@@ -97,8 +106,8 @@ export class AuthController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
   @Post('impersonate/:userId')
-  impersonate(@Req() req: any, @Param('userId') userId: string) {
-    return this.authService.impersonate(req.user.userId, userId, { ip: extractIp(req), userAgent: req.headers['user-agent'] });
+  async impersonate(@Req() req: any, @Param('userId') userId: string) {
+    return this.authService.impersonate(req.user.userId, userId, await this.ctx(req));
   }
 
   // Revoke the calling user's current session (logout)

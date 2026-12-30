@@ -2,6 +2,7 @@
 import BrandLogo from "../../components/BrandLogo";
 import React from 'react';
 import { normalizeTo98, isValidPhone } from '../../../lib/phone';
+import { storeToken } from '../../../lib/session';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { Eye, EyeOff, Phone, Lock, User, ArrowRight, Moon, Sun } from 'lucide-react';
@@ -167,8 +168,9 @@ export default function SignUpPage() {
       });
       if (loginRes.ok) {
         const loginData = await loginRes.json();
-        localStorage.setItem('token', loginData.access_token);
-        document.cookie = `token=${loginData.access_token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
+        // Outside the organisation's network the sign-in page has to ask for the code
+        if (!loginData.access_token) { window.location.href = '/'; return; }
+        storeToken(loginData.access_token);
         // Hard navigation so middleware sees the cookie on a fresh request
         window.location.href = '/dashboard';
       } else {

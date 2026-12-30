@@ -55,6 +55,7 @@ type Session = {
   lastSeenAt: string;
   ipAddress: string | null;
   deviceType: DeviceKind;
+  clientType: "APP" | "MOBILE" | "WEB";
   deviceModel: string | null;
   browser: string | null;
   browserVersion: string | null;
@@ -65,7 +66,7 @@ type Session = {
   revokedAt: string | null;
 };
 
-type Stats = { active: number; online: number; totalRevoked: number };
+type Stats = { active: number; online: number; totalRevoked: number; app?: number };
 
 const ROLE_FA: Record<string, string> = {
   ADMIN: "ادمین", MANAGER: "مدیر", EXPERT: "کارشناس", USER: "کاربر",
@@ -130,7 +131,7 @@ function SessionRow({
         <div className="flex items-center gap-2">
           <DeviceIcon type={s.deviceType} className="w-4 h-4 text-theme-muted flex-shrink-0" />
           <div>
-            <p className="text-theme-primary text-sm leading-tight">{deviceLabel || "—"}</p>
+            <p className="flex items-center gap-1.5 text-theme-primary text-sm leading-tight">{deviceLabel || "—"}{s.clientType === "APP" && <span className="badge badge-success">برنامه</span>}</p>
             <p className="text-xs text-theme-muted">{s.os || "—"}</p>
           </div>
         </div>
@@ -226,6 +227,7 @@ export default function SessionsPage() {
   const [loading, setLoading] = React.useState(true);
   const [search, setSearch] = React.useState("");
   const [onlineOnly, setOnlineOnly] = React.useState(false);
+  const [client, setClient] = React.useState(""); // app | browser | "" = both
   const [revoking, setRevoking] = React.useState<string | null>(null);
   const [confirmAll, setConfirmAll] = React.useState(false);
   const [confirmForce, setConfirmForce] = React.useState(false);
@@ -238,7 +240,7 @@ export default function SessionsPage() {
   async function loadSessions(p = 1) {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ page: String(p), limit: "15", ...(onlineOnly ? { onlineOnly: "true" } : {}) });
+      const params = new URLSearchParams({ page: String(p), limit: "15", ...(onlineOnly ? { onlineOnly: "true" } : {}), ...(client ? { client } : {}) });
       const r = await fetch(`${API}/sessions?${params}`, { headers: authHeaders() });
       if (!r.ok) throw new Error();
       const data = await r.json();
@@ -256,7 +258,7 @@ export default function SessionsPage() {
   React.useEffect(() => {
     loadStats();
     loadSessions(1);
-  }, [onlineOnly]);
+  }, [onlineOnly, client]);
 
   async function revokeSession(id: string) {
     setRevoking(id);
@@ -380,6 +382,11 @@ export default function SessionsPage() {
           <input type="checkbox" checked={onlineOnly} onChange={(e) => setOnlineOnly(e.target.checked)} className="accent-brand-600 w-4 h-4" />
           فقط آنلاین
         </label>
+        <select value={client} onChange={(e) => setClient(e.target.value)} aria-label="نوع نشست" className="select-theme text-sm md:w-auto!">
+          <option value="">برنامه و مرورگر</option>
+          <option value="app">فقط برنامه نصب‌شده</option>
+          <option value="browser">فقط مرورگر</option>
+        </select>
       </div>
 
       {/* Table */}

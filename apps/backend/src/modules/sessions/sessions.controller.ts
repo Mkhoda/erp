@@ -24,6 +24,7 @@ export class SessionsController {
     @Query('userId') userId?: string,
     @Query('includeRevoked') includeRevoked?: string,
     @Query('onlineOnly') onlineOnly?: string,
+    @Query('client') client?: string,
   ) {
     return this.sessions.list({
       page: page ? +page : 1,
@@ -31,6 +32,7 @@ export class SessionsController {
       userId: userId || undefined,
       includeRevoked: includeRevoked === 'true',
       onlineOnly: onlineOnly === 'true',
+      client,
     });
   }
 

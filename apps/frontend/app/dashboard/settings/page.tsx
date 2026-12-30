@@ -4,12 +4,14 @@ import {
   SlidersHorizontal, Globe, Smartphone, Database,
   Save, MessageSquare, Eye, EyeOff, AlertCircle,
   Loader2, Shield, Clock, RefreshCw, Info, Send,
-  CheckCircle, XCircle, Tag, GitCommit, Maximize2, CheckCircle2, History, Gamepad2, Rocket,
+  CheckCircle, XCircle, Tag, GitCommit, Maximize2, CheckCircle2, History, Gamepad2, Rocket, Wifi,
 } from "lucide-react";
 import { useToast } from "../../components/ui/Toast";
 import { useConfirm } from "../../components/ui/ConfirmDialog";
 import { readError } from "../../../lib/http";
 import Modal from "../../components/ui/Modal";
+import SessionSettings from "../../components/settings/SessionSettings";
+import NetworkSettings from "../../components/settings/NetworkSettings";
 import { DEFAULT_SYSTEM_NAME, pageTitle, refreshSystemName } from "../../../lib/branding";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
@@ -19,10 +21,6 @@ function ah() {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────
-function secToHours(s: number) { return Math.round(s / 3600); }
-function hourToSec(h: number)  { return h * 3600; }
-function secToDays(s: number)  { return Math.round(s / 86400); }
-function daysToSec(d: number)  { return d * 86400; }
 function faNum(n: number | string) {
   return String(n).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[+d]);
 }
@@ -171,93 +169,6 @@ function BaleTab() {
             <span dir="ltr" className="font-mono text-xs break-all">{testResult.msg}</span>
           </div>
         )}
-      </div>
-    </div>
-  );
-}
-
-// ── Security Tab ──────────────────────────────────────────────────────
-function SecurityTab() {
-  const toast = useToast();
-  type SecSettings = { accessTokenTtlSec: number; rememberMeTtlSec: number; idleTimeoutSec: number; maxSessionLifetimeSec: number; globalTokenVersion: number };
-  const [settings, setSettings] = React.useState<SecSettings | null>(null);
-  const [form, setForm] = React.useState({ accessHours: "24", rememberDays: "30", idleHours: "0", maxDays: "0" });
-  const [loading, setLoading] = React.useState(true);
-  const [saving, setSaving] = React.useState(false);
-
-  async function load() {
-    setLoading(true);
-    try {
-      const r = await fetch(`${API}/auth-settings`, { headers: ah() });
-      if (!r.ok) throw new Error();
-      const s: SecSettings = await r.json();
-      setSettings(s);
-      setForm({ accessHours: String(secToHours(s.accessTokenTtlSec)), rememberDays: String(secToDays(s.rememberMeTtlSec)), idleHours: String(secToHours(s.idleTimeoutSec)), maxDays: String(secToDays(s.maxSessionLifetimeSec)) });
-    } catch { toast.error("خطا در بارگذاری تنظیمات امنیتی"); }
-    finally { setLoading(false); }
-  }
-
-  React.useEffect(() => { load(); }, []);
-
-  async function save() {
-    setSaving(true);
-    try {
-      const body = { accessTokenTtlSec: hourToSec(Number(form.accessHours) || 24), rememberMeTtlSec: daysToSec(Number(form.rememberDays) || 30), idleTimeoutSec: hourToSec(Number(form.idleHours) || 0), maxSessionLifetimeSec: daysToSec(Number(form.maxDays) || 0) };
-      const r = await fetch(`${API}/auth-settings`, { method: "PATCH", headers: ah(), body: JSON.stringify(body) });
-      if (!r.ok) throw new Error();
-      toast.success("تنظیمات امنیتی ذخیره شد — همه کاربران باید مجدداً وارد شوند");
-      load();
-    } catch { toast.error("خطا در ذخیره"); }
-    finally { setSaving(false); }
-  }
-
-  function Field({ label, name, unit, hint, helpZero }: { label: string; name: keyof typeof form; unit: string; hint: string; helpZero?: string }) {
-    return (
-      <div className="space-y-1.5">
-        <label className="block text-sm font-medium text-theme-primary">{label}</label>
-        <div className="flex items-center gap-2">
-          <input type="number" min={0} value={form[name]} onChange={e => setForm(f => ({ ...f, [name]: e.target.value }))} className="input-theme w-28 text-center" dir="ltr" />
-          <span className="text-sm text-theme-muted">{unit}</span>
-        </div>
-        {helpZero && Number(form[name]) === 0 && <p className="text-xs text-brand-600 dark:text-brand-400 flex items-center gap-1"><Info className="w-3 h-3" />{helpZero}</p>}
-        <p className="text-xs text-theme-muted">{hint}</p>
-      </div>
-    );
-  }
-
-  if (loading) return <div className="flex items-center justify-center py-12 text-theme-muted"><RefreshCw className="w-5 h-5 animate-spin" /></div>;
-
-  return (
-    <div className="space-y-6">
-      {settings && (
-        <div className="bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800 rounded-xl p-4 flex items-start gap-3">
-          <Shield className="w-5 h-5 text-brand-500 shrink-0 mt-0.5" />
-          <div className="text-sm text-brand-800 dark:text-brand-200">
-            <p className="font-medium">نسخه توکن سراسری: {faNum(settings.globalTokenVersion)}</p>
-            <p className="text-xs text-brand-600 dark:text-brand-300 mt-0.5">با هر ذخیره این عدد افزایش می‌یابد و توکن‌های قدیمی باطل می‌شوند.</p>
-          </div>
-        </div>
-      )}
-      <div className="border border-theme rounded-xl p-6 space-y-6">
-        <div className="flex items-center gap-2 pb-3 border-b border-theme">
-          <Clock className="w-4 h-4 text-theme-muted" />
-          <h2 className="font-semibold text-theme-primary text-sm">مدت اعتبار توکن</h2>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <Field label="توکن ورود معمولی"         name="accessHours"  unit="ساعت" hint="ورود بدون «مرا به خاطر بسپار»" />
-          <Field label="توکن «مرا به خاطر بسپار»" name="rememberDays" unit="روز"  hint="ورود با گزینه «مرا به خاطر بسپار»" />
-          <Field label="تایم‌اوت بیکاری"           name="idleHours"   unit="ساعت" hint="لغو نشست بیکار" helpZero="غیرفعال" />
-          <Field label="حداکثر عمر نشست"           name="maxDays"     unit="روز"  hint="انقضای اجباری نشست قدیمی"       helpZero="غیرفعال" />
-        </div>
-        <div className="pt-3 border-t border-theme">
-          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200 mb-4">
-            ⚠️ ذخیره این تنظیمات نسخه توکن را افزایش می‌دهد و همه کاربران خارج می‌شوند.
-          </div>
-          <button onClick={save} disabled={saving}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm disabled:opacity-50">
-            {saving ? <><RefreshCw className="w-4 h-4 animate-spin" />در حال ذخیره...</> : <><Save className="w-4 h-4" />ذخیره تنظیمات</>}
-          </button>
-        </div>
       </div>
     </div>
   );
@@ -762,11 +673,15 @@ function GamesTab() {
 // ── Main Page ─────────────────────────────────────────────────────────
 export default function SettingsPage() {
   React.useEffect(() => { document.title = pageTitle("تنظیمات سامانه"); }, []);
-  const [tab, setTab] = React.useState("bale");
+  const [tab, setTabState] = React.useState("bale");
+  // The open tab is kept in the address, so other pages can link to it (/dashboard/settings?tab=network)
+  React.useEffect(() => { const t = new URLSearchParams(window.location.search).get("tab"); if (t) setTabState(t); }, []);
+  const setTab = (t: string) => { setTabState(t); window.history.replaceState(null, "", `?tab=${t}`); };
 
   const tabs = [
     { id: "bale",      label: "پیامک OTP",     icon: MessageSquare },
-    { id: "security",  label: "امنیت",          icon: Shield },
+    { id: "security",  label: "نشست‌ها",        icon: Shield },
+    { id: "network",   label: "شبکه و ورود",    icon: Wifi },
     { id: "messaging", label: "پیام‌رسانی",     icon: MessageSquare },
     { id: "games",     label: "بازی‌ها",        icon: Gamepad2 },
     { id: "general",   label: "عمومی",          icon: Globe },
@@ -787,10 +702,10 @@ export default function SettingsPage() {
       </div>
 
       <div className="card-theme">
-        <div className="flex border-b border-theme overflow-x-auto">
+        <div className="flex border-b border-theme md:flex-wrap max-md:overflow-x-auto [scrollbar-width:none]">
           {tabs.map(t => (
             <button key={t.id} onClick={() => setTab(t.id)}
-              className={`flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap -mb-px ${
+              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap -mb-px ${
                 tab === t.id ? "border-brand-500 text-brand-600 dark:text-brand-400" : "border-transparent text-theme-secondary hover:text-theme-primary"}`}>
               <t.icon className="w-4 h-4" />
               {t.label}
@@ -800,7 +715,8 @@ export default function SettingsPage() {
 
         <div className="card-theme-body">
           {tab === "bale"      && <BaleTab />}
-          {tab === "security"  && <SecurityTab />}
+          {tab === "security"  && <SessionSettings />}
+          {tab === "network"   && <NetworkSettings />}
           {tab === "messaging" && <MessagingTab />}
           {tab === "games" && <GamesTab />}
 

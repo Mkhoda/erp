@@ -30,7 +30,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     if (payload.sid) {
-      const valid = await this.sessions.isSessionValid(payload.sid);
+      const valid = await this.sessions.isSessionValid(payload.sid, await this.authSettings.get());
       if (!valid) throw new UnauthorizedException('Session revoked or expired');
       // Update lastSeenAt non-blocking
       this.sessions.touchSession(payload.sid);

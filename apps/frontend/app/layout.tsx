@@ -64,6 +64,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`;
 
+// Keeps the browser's one-time install offer for lib/install.ts (it can arrive before React has started).
+const INSTALL_SCRIPT = `addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__installPrompt=e;dispatchEvent(new Event("install-ready"))});addEventListener("appinstalled",function(){window.__installPrompt=null;window.__installed=true;dispatchEvent(new Event("install-ready"))})`;
+
 export default function RootLayout({
   children,
 }: {
@@ -73,6 +76,7 @@ export default function RootLayout({
     <html lang="fa" dir="rtl" suppressHydrationWarning>
       <head>
         <link rel="stylesheet" href="/css/fontiran.css" />
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_SCRIPT }} />
       </head>
       <body className="bg-theme-secondary text-theme-primary antialiased">
         {/* One toast host for the whole app: errors anywhere (incl. error boundaries) show here */}

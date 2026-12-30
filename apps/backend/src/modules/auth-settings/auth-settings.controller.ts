@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Patch, Post, Req, UseGuards } from '@nestjs/common';
-import { AuthSettingsService, UpdateAuthSettingsInput } from './auth-settings.service';
+import { AuthSettingsService } from './auth-settings.service';
 import { JwtAuthGuard } from '../auth/jwt.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -16,8 +16,23 @@ export class AuthSettingsController {
   }
 
   @Patch()
-  update(@Body() dto: UpdateAuthSettingsInput, @Req() req: any) {
+  update(@Body() dto: any, @Req() req: any) {
     return this.authSettings.update(dto, req.user.userId);
+  }
+
+  @Post('apply-limits')
+  applyLimitsToAll() {
+    return this.authSettings.applyLimitsToAll();
+  }
+
+  @Get('network')
+  network(@Req() req: any) {
+    return this.authSettings.network(req);
+  }
+
+  @Patch('network')
+  updateNetwork(@Body() dto: any, @Req() req: any) {
+    return this.authSettings.updateNetwork(dto, req);
   }
 
   @Post('force-logout')
