@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import {
   Loader2, Send, Paperclip, X, AlertTriangle, CheckCircle2,
   Clock, User, MessageSquare, Lock, History, ChevronLeft,
-  UserCog, ArrowRightLeft, XCircle, RotateCcw, RefreshCw, PlusCircle,
+  UserCog, ArrowRightLeft, XCircle, RotateCcw, RefreshCw, PlusCircle, Hand, Undo2,
 } from "lucide-react";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import { useToast } from "../../../components/ui/Toast";
@@ -37,6 +37,7 @@ const EVENT_FA: Record<string, string> = {
   CREATED: "تیکت ثبت شد",
   ASSIGNED: "تخصیص داده شد",
   REASSIGNED: "مسئول تغییر کرد",
+  RELEASED: "به صف دپارتمان برگشت",
   TRANSFERRED: "به دپارتمان دیگری منتقل شد",
   STATUS_CHANGED: "وضعیت تغییر کرد",
   PRIORITY_CHANGED: "اولویت تغییر کرد",
@@ -51,6 +52,7 @@ const EVENT_STYLE: Record<string, { icon: any; cls: string }> = {
   CREATED: { icon: PlusCircle, cls: "bg-blue-500/15 text-blue-600" },
   ASSIGNED: { icon: UserCog, cls: "bg-indigo-500/15 text-indigo-600" },
   REASSIGNED: { icon: UserCog, cls: "bg-indigo-500/15 text-indigo-600" },
+  RELEASED: { icon: Undo2, cls: "bg-slate-500/15 text-slate-500" },
   TRANSFERRED: { icon: ArrowRightLeft, cls: "bg-orange-500/15 text-orange-600" },
   STATUS_CHANGED: { icon: RefreshCw, cls: "bg-violet-500/15 text-violet-600" },
   PRIORITY_CHANGED: { icon: AlertTriangle, cls: "bg-amber-500/15 text-amber-600" },
@@ -68,7 +70,7 @@ function describeEvent(ev: any): string | null {
   const m = ev.meta ?? {};
   const n = ev.names ?? {};
   switch (ev.type) {
-    case "ASSIGNED": return n.assigneeId || n.to ? `مسئول: ${n.assigneeId ?? n.to}${m.auto ? " (تخصیص خودکار)" : ""}` : null;
+    case "ASSIGNED": return m.self ? "خودش تیکت را برداشت" : n.assigneeId || n.to ? `مسئول: ${n.assigneeId ?? n.to}${m.auto ? " (تخصیص خودکار)" : ""}` : null;
     case "REASSIGNED": return `از ${n.from ?? "—"} به ${n.to ?? "—"}`;
     case "TRANSFERRED": return `از «${n.fromDept ?? "—"}» به «${n.toDept ?? "—"}»${m.note ? ` — ${m.note}` : ""}`;
     case "STATUS_CHANGED": return `${STATUS_FA[m.from] ?? m.from ?? "—"} ← ${STATUS_FA[m.to] ?? m.to ?? "—"}`;
@@ -153,6 +155,8 @@ export default function TicketDetailPage() {
   const isActive = ticket && !["CLOSED", "CANCELLED", "REJECTED"].includes(ticket.status);
   // Server-computed access (role + per-department access list); fall back to role for older responses
   const canReply: boolean = ticket?.myAccess?.canReply ?? true;
+  const isHandler: boolean = !!ticket?.myAccess?.isHandler;
+  const isOpen = isActive && ticket.status !== "RESOLVED";
   const seesInternal: boolean = ticket?.myAccess?.seesInternal ?? isStaff;
 
   const sendReply = async () => {
@@ -189,7 +193,7 @@ export default function TicketDetailPage() {
         headers: h as any,
         body: body ? JSON.stringify(body) : undefined,
       });
-      if (!res.ok) { toast.error("خطا در انجام عملیات"); return; }
+      if (!res.ok) { toast.error((await res.json().catch(() => null))?.message || "خطا در انجام عملیات"); await loadTicket(); return; }
       toast.success("عملیات انجام شد");
       await loadTicket();
     } finally { setActionLoading(false); }
@@ -241,7 +245,7 @@ export default function TicketDetailPage() {
   return (
     <div className="max-w-4xl mx-auto p-4 space-y-4" dir="rtl">
       {/* Back */}
-      <button onClick={() => router.back()} className="flex items-center gap-1 text-sm text-theme-muted hover:text-theme-primary">
+      <button onClick={() => router.back()} className="max-md:hidden flex items-center gap-1 text-sm text-theme-muted hover:text-theme-primary">
         <ChevronLeft className="w-4 h-4" /> بازگشت
       </button>
 
@@ -260,6 +264,30 @@ export default function TicketDetailPage() {
           </div>
           {/* Action buttons */}
           <div className="flex flex-wrap gap-2">
+            {ticket.myAccess?.canClaim && (
+              <button onClick={() => doAction("claim")} disabled={actionLoading}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-medium">
+                <Hand className="w-3.5 h-3.5" /> برمی‌دارم
+              </button>
+            )}
+            {isHandler && isOpen && (
+              <>
+                <button onClick={() => doAction("status", { status: "RESOLVED" })} disabled={actionLoading}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-medium">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> حل شد
+                </button>
+                {ticket.status !== "WAITING_USER" && (
+                  <button onClick={() => doAction("status", { status: "WAITING_USER" })} disabled={actionLoading}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-theme text-theme-secondary text-xs hover:bg-theme-hover">
+                    <Clock className="w-3.5 h-3.5" /> منتظر پاسخ کاربر
+                  </button>
+                )}
+                <button onClick={() => doAction("release")} disabled={actionLoading}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-theme text-theme-secondary text-xs hover:bg-theme-hover">
+                  <Undo2 className="w-3.5 h-3.5" /> برگرداندن به صف
+                </button>
+              </>
+            )}
             {canManage && isActive && (
               <>
                 <button onClick={() => setAssignModal(true)} disabled={actionLoading}

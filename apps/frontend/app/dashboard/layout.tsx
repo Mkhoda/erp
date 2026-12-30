@@ -510,7 +510,7 @@ function NavCountsProvider({ announcements, children }: { announcements: number;
     const token = localStorage.getItem("token");
     if (!token) return;
     const API = process.env.NEXT_PUBLIC_API_URL || "/api";
-    // Badge = open tickets in the same scope as the ticket lists (not unread notifications).
+    // Badge = tickets that wait for this person: their desk plus the unassigned ones they can take.
     const load = () => fetch(`${API}/tickets/open-count`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => { if (r.status === 401) { kickToLogin(); return null; } return r.ok ? r.json() : null; })
       .then((d: { count?: number } | null) => { if (d && typeof d.count === "number") setTicketUnread(d.count); })

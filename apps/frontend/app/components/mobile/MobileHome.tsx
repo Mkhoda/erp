@@ -84,11 +84,14 @@ export default function MobileHome({ role, board, tickets, token, statusFa, chil
   }, [token, canApprove]);
 
   const missing = (board?.days || []).filter((d: any) => d.state === "MISSING").length;
-  const inbox = tickets?.counts?.inbox || 0;
+  const queue = tickets?.counts?.queue || 0;
+  const inbox = (tickets?.counts?.inbox || 0) - queue;
+  const desk = tickets?.inbox?.find((t: any) => t.reason !== "QUEUE");
   const todo = [
     missing > 0 && { href: "/dashboard/work-log/my", Icon: ListTodo, title: `گزارش کار ${fa(missing)} روز ثبت نشده`, note: "در همین ماه", tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
     approvals > 0 && { href: APPROVALS, Icon: ClipboardCheck, title: `${fa(approvals)} درخواست منتظر تایید شما`, note: "مرخصی و اصلاح ساعت", tone: "bg-violet-500/15 text-violet-700 dark:text-violet-400" },
-    inbox > 0 && { href: "/dashboard/tickets/my", Icon: TicketCheck, title: `${fa(inbox)} تیکت در کارتابل شما`, note: tickets.inbox?.[0]?.title || "منتظر رسیدگی", tone: "bg-blue-500/15 text-blue-700 dark:text-blue-400" },
+    inbox > 0 && { href: "/dashboard/tickets/my?tab=inbox", Icon: TicketCheck, title: `${fa(inbox)} تیکت در کارتابل شما`, note: desk?.title || desk?.category?.name || "منتظر رسیدگی", tone: "bg-blue-500/15 text-blue-700 dark:text-blue-400" },
+    queue > 0 && { href: "/dashboard/tickets/my?tab=dept", Icon: Ticket, title: `${fa(queue)} تیکت بدون مسئول`, note: "در دپارتمان شما", tone: "bg-orange-500/15 text-orange-700 dark:text-orange-400" },
     unread > 0 && { href: "/dashboard/messaging", Icon: MessageCircle, title: `${fa(unread)} پیام خوانده‌نشده`, note: "پیام‌رسانی", tone: "bg-brand-500/15 text-brand-700 dark:text-brand-400" },
   ].filter(Boolean) as { href: string; Icon: React.ElementType; title: string; note: string; tone: string }[];
 

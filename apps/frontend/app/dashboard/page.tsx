@@ -225,10 +225,10 @@ function NotificationsCard({ token }: { token: string }) {
 }
 
 // ── Tickets (inline, same two tabs as before) ─────────────────────────────
-function TicketsCard({ data, role }: { data: any; role?: string }) {
+function TicketsCard({ data }: { data: any }) {
   return (
     <div className="card-theme p-4 h-full flex flex-col overflow-hidden">
-      {data ? <TicketInboxCard data={data} role={role} compact /> : <Loader2 className="w-4 h-4 animate-spin text-brand-500 mx-auto" />}
+      {data ? <TicketInboxCard data={data} compact /> : <Loader2 className="w-4 h-4 animate-spin text-brand-500 mx-auto" />}
     </div>
   );
 }
@@ -575,7 +575,7 @@ export default function WorkspacePage() {
         </div>
         <div className="lg:col-span-4 flex flex-col gap-3 min-h-0">
           <div className="flex-1 min-h-[12rem] lg:min-h-0"><NotificationsCard token={token} /></div>
-          <div className="flex-[1.3] min-h-[16rem] lg:min-h-0"><TicketsCard data={tickets} role={role} /></div>
+          <div className="flex-[1.3] min-h-[16rem] lg:min-h-0"><TicketsCard data={tickets} /></div>
           <div className="flex-1 min-h-[12rem] lg:min-h-0">{token && <TodoWidget token={token} />}</div>
         </div>
       </div>

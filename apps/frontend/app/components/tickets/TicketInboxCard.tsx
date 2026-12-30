@@ -14,7 +14,7 @@ const PRIORITY: Record<string, { l: string; c: string }> = { HIGH: { l: "اول�
 const REASON: Record<string, string> = { ASSIGNED: "ارجاع به من", WAITING: "منتظر پاسخ من", QUEUE: "بدون مسئول" };
 const fa = (n: number) => (n ?? 0).toLocaleString("fa-IR", { useGrouping: false });
 
-export default function TicketInboxCard({ data, role, compact = false }: { data: any; role?: string; compact?: boolean }) {
+export default function TicketInboxCard({ data, compact = false }: { data: any; compact?: boolean }) {
   const [tab, setTab] = React.useState<"inbox" | "mine">(data.counts.inbox > 0 || !data.counts.mine ? "inbox" : "mine");
   const c = data.counts;
   const all = (tab === "inbox" ? data.inbox : data.mine) as any[];
@@ -25,7 +25,7 @@ export default function TicketInboxCard({ data, role, compact = false }: { data:
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold text-theme-primary text-sm flex items-center gap-1.5"><Ticket className="w-4 h-4 text-amber-500" /> تیکت‌ها</h2>
         <div className="flex items-center gap-3">
-          <Link href={tab === "inbox" && role === "ADMIN" ? "/dashboard/tickets" : "/dashboard/tickets/my"} className="text-brand-600 dark:text-brand-400 text-xs hover:underline flex items-center gap-1">مشاهده همه <ArrowLeft className="w-3 h-3" /></Link>
+          <Link href={`/dashboard/tickets/my?tab=${tab === "mine" ? "mine" : c.assigned + c.waiting > 0 || !c.queue ? "inbox" : "dept"}`} className="text-brand-600 dark:text-brand-400 text-xs hover:underline flex items-center gap-1">مشاهده همه <ArrowLeft className="w-3 h-3" /></Link>
           <Link href="/dashboard/tickets/new" className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white"><Plus className="w-3.5 h-3.5" /> تیکت جدید</Link>
         </div>
       </div>
