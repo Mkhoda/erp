@@ -13,6 +13,7 @@ export interface PushPayload {
 
 // Contact given to the push services. Apple refuses every push whose subject is a localhost address.
 const DEFAULT_SUBJECT = 'https://sja.arzeshinstitute.ir';
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SUBJECT).replace(/\/$/, '');
 // high = delivered to a sleeping phone at once; normal waits until it wakes up, and is dropped after the TTL.
 const SEND_OPTIONS = { TTL: 86_400, urgency: 'high' as const, timeout: 15_000 };
 // Waits before trying again when the push service was unreachable or busy; a single failed try lost the notification.
@@ -87,9 +88,9 @@ export class PushService {
       await this.ensureKeys();
       await Promise.all([...new Set(subs.map((s) => s.userId))].map(async (userId) => {
         const badge = await this.unreadTotal(userId).catch(() => undefined);
-        const body = JSON.stringify({ ...payload, body: payload.body.slice(0, 200), badge });
+        const data = { ...payload, body: payload.body.slice(0, 200), badge };
         await Promise.all(subs.filter((s) => s.userId === userId).map(async (s) => {
-          const r = await this.sendWithRetry(s, body);
+          const r = await this.sendWithRetry(s, encodeFor(s.endpoint, data));
           results.push({ user: userId, device: deviceName(s.userAgent), status: r.ok ? 201 : r.status ?? 503 });
         }));
       }));
@@ -139,7 +140,7 @@ export class PushService {
     const sub = endpoint ? await this.prisma.pushSubscription.findFirst({ where: { userId, endpoint } }) : null;
     if (!sub) return { ok: false, status: 404 };
     await this.ensureKeys();
-    const body = JSON.stringify({ title: 'اعلان آزمایشی', body: 'اعلان‌ها روی این دستگاه کار می‌کنند.', url: '/dashboard/notifications', tag: 'push-test', force: true });
+    const body = encodeFor(sub.endpoint, { title: 'اعلان آزمایشی', body: 'اعلان‌ها روی این دستگاه کار می‌کنند.', url: '/dashboard/notifications', tag: 'push-test', force: true });
     const delay = Math.min(Math.max(Number(delaySeconds) || 0, 0), 60);
     if (!delay) return this.sendOne(sub, body);
     // Sent later, so the person has time to close the app and lock the phone.
@@ -164,6 +165,29 @@ export class PushService {
       return { ok: false, status: e?.statusCode };
     }
   }
+}
+
+/**
+ * Apple devices also get the notification in the declarative form (WebKit, iOS 18.4+): the system shows it by itself,
+ * so it arrives while the app is closed even when iOS does not start the service worker. Older versions and the
+ * worker ignore the extra fields and use the plain ones.
+ */
+export function encodeFor(endpoint: string, data: PushPayload & { badge?: number }): string {
+  if (!new URL(endpoint).hostname.endsWith('.push.apple.com')) return JSON.stringify(data);
+  return JSON.stringify({
+    ...data,
+    web_push: 8030,
+    notification: {
+      title: data.title || 'اعلان جدید',
+      body: data.body,
+      navigate: new URL(data.url || '/dashboard', SITE_URL).href,
+      lang: 'fa-IR',
+      dir: 'rtl',
+      silent: false,
+      ...(data.tag ? { tag: data.tag } : {}),
+      ...(typeof data.badge === 'number' ? { app_badge: String(data.badge) } : {}),
+    },
+  });
 }
 
 /** "Android Chrome", "Windows Firefox"…: enough to tell a phone from a computer in the log. */

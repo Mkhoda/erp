@@ -22,6 +22,8 @@ function alreadySeen(win, tag) {
 }
 
 self.addEventListener('push', (event) => {
+  // Declarative push (iOS 18.4+): the system shows the notification and its badge by itself.
+  if (event.notification) return;
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { title: 'اعلان جدید', body: event.data ? event.data.text() : '' }; }
   event.waitUntil((async () => {
