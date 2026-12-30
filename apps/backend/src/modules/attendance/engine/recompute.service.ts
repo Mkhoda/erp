@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { Gender } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { CalcService } from './calc.service';
 import { GuardCalcService } from './guard-calc.service';
@@ -463,6 +464,39 @@ export class RecomputeService {
     });
     const pairs: Array<{ userId: string; gregDate: Date }> = [];
     for (const u of users) for (const d of dates) pairs.push({ userId: u.id, gregDate: d });
+    return this.recomputeDays(pairs);
+  }
+
+  /**
+   * After an EarlyExitRule changed (pass the old and the new version) or a person's gender did (pass every rule and
+   * that user): redo only the past days those rules reach, only for the people they can apply to.
+   */
+  async recomputeForEarlyExit(
+    rules: Array<{ gender: Gender | null; weekdays: number[]; scheduleIds: string[]; startDate: Date; endDate: Date | null }>,
+    userIds?: string[],
+  ): Promise<number> {
+    const today = workDateOf(new Date()).getTime();
+    const users = await this.prisma.user.findMany({
+      where: userIds ? { id: { in: userIds }, attendanceCardNo: { not: null } } : { attendanceCardNo: { not: null }, disabled: false },
+      select: { id: true, gender: true, attendanceRule: { select: { scheduleId: true } } },
+    });
+    const fallback = (await this.prisma.workSchedule.findFirst({
+      where: { OR: [{ isDefault: true }, { name: 'default' }] }, orderBy: { isDefault: 'desc' }, select: { id: true },
+    }))?.id;
+    const pairs: Array<{ userId: string; gregDate: Date }> = [];
+    for (const r of rules) {
+      const days: Date[] = [];
+      for (let t = r.startDate.getTime(); t <= Math.min(today, r.endDate?.getTime() ?? today); t += 86_400_000) {
+        const d = new Date(t);
+        if (!r.weekdays.length || r.weekdays.includes(d.getUTCDay())) days.push(d);
+      }
+      for (const u of users) {
+        // With explicit users the gender itself is what changed, so both the old and the new one must be redone.
+        if (!userIds && r.gender && u.gender !== r.gender) continue;
+        if (r.scheduleIds.length && !r.scheduleIds.includes(u.attendanceRule?.scheduleId ?? fallback ?? '')) continue;
+        for (const gregDate of days) pairs.push({ userId: u.id, gregDate });
+      }
+    }
     return this.recomputeDays(pairs);
   }
 

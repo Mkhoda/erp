@@ -6,6 +6,7 @@ import TimeSelect from "../../../components/ui/TimeSelect";
 import JalaliDatePicker from "../../../components/ui/JalaliDatePicker";
 import JalaliPeriodPicker from "../../../components/ui/JalaliPeriodPicker";
 import { jalaliToGregorian as j2iso, parseIso } from "../../../components/ui/jalali-calendar";
+import { earlyExitNote, NOTE_TONE } from "../../../components/attendance/early-note";
 import DayDetailModal from "../../../components/attendance/DayDetailModal";
 import RequirementPanel from "../../../components/attendance/RequirementPanel";
 import { PhoneChips, PhoneFilters, PhoneFold } from "../../../components/mobile/PhoneParts";
@@ -214,6 +215,11 @@ export default function MyAttendancePage() {
     fetch(`${API}/attendance/me/request-rules`, { headers: h }).then(r => r.ok ? r.json() : null).then(r => { if (r) setRules(r); }).catch(() => {});
     // eslint-disable-next-line
   }, []);
+  const hasRequest = (d: string) => myReqs.some((q: any) => q.gregDate.slice(0, 10) === d && q.status !== "REJECTED");
+  const earlyNote = (r: any) => {
+    const n = earlyExitNote(r, rules.autoLeaveNeedsRequest, hasRequest(r.gregDate.slice(0, 10)));
+    return n && <span className={`block mt-1 text-[11px] leading-5 ${NOTE_TONE[n.tone]}`}>{n.text}</span>;
+  };
   const isPast = (d: string) => d < rules.today;
   const leaveAllowed = (d: string) => !isPast(d) || (rules.autoLeaveNeedsRequest && rows.some(r => r.gregDate.slice(0, 10) === d && r.autoConvertedLeave));
 
@@ -549,6 +555,7 @@ export default function MyAttendancePage() {
                       {chips.map(([l, v, c]) => <span key={l} className={c}>{l} <span dir="ltr">{fmtMin(v)}</span></span>)}
                     </span>
                     {provisional && <span className="block mt-1 text-[11px] text-orange-600">مرخصی موقت، نیازمند درخواست</span>}
+                    {earlyNote(r)}
                   </button>
                   {isPending
                     ? <span className="self-center flex items-center gap-1 text-xs text-amber-600 shrink-0"><Hourglass className="w-3.5 h-3.5" /> در انتظار</span>
@@ -599,7 +606,7 @@ export default function MyAttendancePage() {
                       </td>
                       <td className="px-2 text-violet-600" dir="ltr">{r.overtimeMinutes ? fmtMin(r.overtimeMinutes) : "—"}</td>
                       <td className="px-2 text-rose-600" dir="ltr">{r.holidayOvertimeMinutes ? fmtMin(r.holidayOvertimeMinutes) : "—"}</td>
-                      <td className="px-2"><span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${STATUS_CLS[ls] || ""}`}>{needsResolve && <AlertTriangle className="w-3 h-3" />}{STATUS_FA[ls] || r.status}</span>{rules.autoLeaveNeedsRequest && r.autoConvertedLeave && ls === "LEAVE" && !isPending && !myReqs.some((q: any) => q.gregDate.slice(0, 10) === r.gregDate.slice(0, 10) && q.status !== "REJECTED") && <div className="text-[10px] text-orange-600 mt-0.5" title="این مرخصی را سامانه داده؛ برای قطعی شدن درخواست مرخصی ثبت کنید، وگرنه غیبت می‌شود">موقت — نیازمند درخواست</div>}</td>
+                      <td className="px-2"><span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${STATUS_CLS[ls] || ""}`}>{needsResolve && <AlertTriangle className="w-3 h-3" />}{STATUS_FA[ls] || r.status}</span>{rules.autoLeaveNeedsRequest && r.autoConvertedLeave && ls === "LEAVE" && !isPending && !myReqs.some((q: any) => q.gregDate.slice(0, 10) === r.gregDate.slice(0, 10) && q.status !== "REJECTED") && <div className="text-[10px] text-orange-600 mt-0.5" title="این مرخصی را سامانه داده؛ برای قطعی شدن درخواست مرخصی ثبت کنید، وگرنه غیبت می‌شود">موقت — نیازمند درخواست</div>}<div className="max-w-[180px] mx-auto">{earlyNote(r)}</div></td>
                       <td className="px-2">
                         {isPending ? (
                           <span className="inline-flex items-center gap-1 text-xs text-amber-600" title="درخواست در حال بررسی"><Hourglass className="w-3.5 h-3.5" /> در انتظار</span>

@@ -173,7 +173,7 @@ export class CalcService {
     if (await this.applyDayOverride(s, gregDate, dow)) return null;
     if (s.employeeType === 'HOURLY' || !s.workDays.includes(dow)) return null;
     if (await this.holidayFor(gregDate, s.scheduleId)) return null;
-    return s.dailyMinutes + s.lunchMinutes;
+    return Math.max(0, s.dailyMinutes + s.lunchMinutes - await this.earlyExitAllowance(userId, gregDate, dow, s.scheduleId));
   }
 
   // Holiday lookup for a Gregorian work date (covers ranges + yearly recurring).
@@ -238,6 +238,21 @@ export class CalcService {
     return ov.isOff;
   }
 
+  // Minutes this person may leave early on this day without it counting as تعجیل or leave (EarlyExitRule).
+  // Several matching rules do not add up: the most generous one applies.
+  private async earlyExitAllowance(userId: string, gregDate: Date, dow: number, scheduleId: string | null): Promise<number> {
+    const rules = await this.prisma.earlyExitRule.findMany({
+      where: { active: true, startDate: { lte: gregDate }, OR: [{ endDate: null }, { endDate: { gte: gregDate } }] },
+    });
+    const here = rules.filter((r) => (!r.weekdays.length || r.weekdays.includes(dow))
+      && (!r.scheduleIds.length || (!!scheduleId && r.scheduleIds.includes(scheduleId))));
+    if (!here.length) return 0;
+    const gender = here.some((r) => r.gender)
+      ? (await this.prisma.user.findUnique({ where: { id: userId }, select: { gender: true } }))?.gender ?? null
+      : null;
+    return Math.max(0, ...here.filter((r) => !r.gender || r.gender === gender).map((r) => r.minutes));
+  }
+
   private overlapMinutes(aStart: number, aEnd: number, bStart: number, bEnd: number): number {
     return Math.max(0, Math.min(aEnd, bEnd) - Math.max(aStart, bStart));
   }
@@ -288,6 +303,8 @@ export class CalcService {
     const sched = await this.getEffectiveSchedule(userId, gregDate);
     const dow = dayOfWeek(gregDate);
     const forcedOff = await this.applyDayOverride(sched, gregDate, dow);
+    const earlyExit = await this.earlyExitAllowance(userId, gregDate, dow, sched.scheduleId);
+    sched.checkOutStart -= earlyExit;
     const [punches, override, holiday] = await Promise.all([
       this.prisma.rawAttendanceRecord.findMany({
         where: { userId, punchAt: { gte: dayStart, lt: dayEnd } },
@@ -577,6 +594,11 @@ export class CalcService {
       ? Math.max(0, sched.dailyMinutes - workedTowardRequirement - leaveMinutes - sickLeaveMinutes)
       : 0;
 
+    // Permitted early exit (EarlyExitRule): forgive up to that many minutes of the shortfall, but never the part a
+    // late arrival caused. Staying the full day earns nothing extra: the daily requirement itself is unchanged.
+    const excusedMinutes = earlyExit > 0 && bothPunches ? Math.min(earlyExit, Math.max(0, deficitMinutes - delayMinutes)) : 0;
+    deficitMinutes -= excusedMinutes;
+
     // ── Automatic leave conversion ───────────────────────────────────────
     // Runs only for FULL_TIME staff on working days, and only when no human
     // has already decided the day's outcome (forceStatus / granted leave >3h).
@@ -655,7 +677,7 @@ export class CalcService {
       hourlyLeaveFrom, hourlyLeaveTo,
       firstCheckIn: firstIn, lastCheckOut: lastOut, remoteMinutes, remoteOvertimeMinutes,
       workedMinutes, overtimeMinutes, holidayOvertimeMinutes,
-      delayMinutes, earlyLeaveMinutes, deficitMinutes, nightMinutes, leaveMinutes, sickLeaveMinutes,
+      delayMinutes, earlyLeaveMinutes, deficitMinutes, excusedMinutes, nightMinutes, leaveMinutes, sickLeaveMinutes,
       autoConvertedLeave, status, isHolidayWork, hasOverride: !!override,
     };
   }

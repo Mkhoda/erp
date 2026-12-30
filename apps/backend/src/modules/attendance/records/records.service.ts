@@ -26,7 +26,7 @@ export interface MonthlySummaryFilter {
 // What buildRequirement() reads from a day.
 const REQUIREMENT_SELECT = {
   userId: true, gregDate: true, jYear: true, jMonth: true, status: true, workedMinutes: true, overtimeMinutes: true,
-  leaveMinutes: true, sickLeaveMinutes: true, autoConvertedLeave: true, isHolidayWork: true,
+  leaveMinutes: true, sickLeaveMinutes: true, excusedMinutes: true, autoConvertedLeave: true, isHolidayWork: true,
 } as const;
 
 const USER_SELECT = {

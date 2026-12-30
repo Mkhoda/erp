@@ -74,6 +74,31 @@ export class SchedulesController {
     return this.schedules.removeOverride(id);
   }
 
+  // ── Permitted early exit (who may leave early on which weekdays) ──
+  @Get('early-exit-rules')
+  @Page('/dashboard/attendance/work-rules')
+  listEarlyExit() {
+    return this.schedules.listEarlyExit();
+  }
+
+  @Post('early-exit-rules')
+  @Page('/dashboard/attendance/work-rules')
+  createEarlyExit(@Body() body: any) {
+    return this.schedules.createEarlyExit(body);
+  }
+
+  @Put('early-exit-rules/:id')
+  @Page('/dashboard/attendance/work-rules')
+  updateEarlyExit(@Param('id') id: string, @Body() body: any) {
+    return this.schedules.updateEarlyExit(id, body);
+  }
+
+  @Delete('early-exit-rules/:id')
+  @Page('/dashboard/attendance/work-rules')
+  removeEarlyExit(@Param('id') id: string) {
+    return this.schedules.removeEarlyExit(id);
+  }
+
   // ── Per-user rule (used from the users panel) ──
   // Work-rule groups list: the users panel and the group filters on the dashboards/score pages.
   @Get('schedules-lite')

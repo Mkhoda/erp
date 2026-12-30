@@ -21,8 +21,12 @@ model User {
   // When true, user cannot log in (soft-disable instead of hard delete)
   disabled                 Boolean                  @default(false)
   cooperationStartDate     DateTime? // first day of working with the organisation (shown in lists/reports)
-  // Max concurrent active sessions (0 = unlimited). Default 1 = single-session.
+  birthDate                DateTime? // calendar day, stored as UTC midnight
+  gender                   Gender? // only used to scope attendance rules (EarlyExitRule)
+  // Max concurrent browser sessions, desktop or phone (0 = unlimited). Default 1 = single-session.
   maxSessions              Int                      @default(1)
+  // Same limit for the installed app (PWA), counted on its own: signing in on one side never ends the other.
+  maxAppSessions           Int                      @default(1)
   departmentId             String?
   department               Department?              @relation(fields: [departmentId], references: [id])
   // Many-to-many memberships in departments (additional to primary departmentId)
@@ -93,6 +97,11 @@ model User {
   leaveDocuments           AttendanceLeaveDocument[] @relation("AttnLeaveDocUser")
   createdAt                DateTime                 @default(now())
   updatedAt                DateTime                 @updatedAt
+}
+
+enum Gender {
+  FEMALE
+  MALE
 }
 
 enum Role {
@@ -437,6 +446,22 @@ model AiChatSettings {
   updatedAt DateTime @updatedAt
 }
 
+// Writing assistant (work log): who may use it and which model answers. Singleton row.
+model AiAssistantSettings {
+  id            String   @id @default("singleton")
+  enabled       Boolean  @default(false)
+  providerId    String? // null = the active OmniRoute provider
+  model         String? // null = picked automatically from the gateway's list
+  allUsers      Boolean  @default(false)
+  userIds       String[] @default([])
+  departmentIds String[] @default([])
+  improveText   Boolean  @default(true) // «بهتر بنویس» next to text fields
+  reportChat    Boolean  @default(true) // question-and-answer that drafts the day's report and entries
+  maxTokens     Int      @default(4096) // longest answer
+  instructions  String? // the organisation's own writing rules, added to every request
+  updatedAt     DateTime @updatedAt
+}
+
 // User memory: facts the AI should remember across conversations
 model UserMemory {
   id        String   @id @default(cuid())
@@ -760,6 +785,7 @@ model AttendanceDay {
   nightMinutes           Int              @default(0)
   leaveMinutes           Int              @default(0) // approved annual leave for the day (hourly or full)
   sickLeaveMinutes       Int              @default(0) // approved sick leave for the day (hourly or full) — separate balance pool from leaveMinutes
+  excusedMinutes         Int              @default(0) // shortfall forgiven by an EarlyExitRule: neither تعجیل, nor deficit, nor leave
   autoConvertedLeave     Boolean          @default(false) // leaveMinutes/status here came from automatic deficit→hourly or absence→daily conversion, not an approved request
   hourlyLeaveFrom        DateTime? // approved hourly leave window (start) — shown in daily work; never replaces the punches
   hourlyLeaveTo          DateTime? // approved hourly leave window (end)
@@ -964,6 +990,22 @@ model ScheduleOverride {
   @@index([startDate, endDate])
 }
 
+// Permission to leave earlier on some weekdays without it counting as تعجیل or leave (e.g. women, Wednesdays, 1:30).
+// Relative to whatever schedule the day already has, so it works on top of groups and ScheduleOverride.
+model EarlyExitRule {
+  id          String    @id @default(cuid())
+  title       String
+  minutes     Int
+  gender      Gender? // null = everyone
+  scheduleIds String[]  @default([]) // affected groups; empty = all groups
+  weekdays    Int[]     @default([]) // JS getDay() 0..6; empty = every working day
+  startDate   DateTime // first work date (inclusive)
+  endDate     DateTime? // last work date (inclusive); null = no end
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
 model LeaveRequest {
   id           String            @id @default(cuid())
   userId       String
@@ -1053,6 +1095,7 @@ model Session {
   os             String?
   platform       String?
   authMethod     String    @default("password")
+  clientType     String    @default("WEB") // APP = installed app (PWA) | MOBILE = phone browser | WEB = desktop browser
   rememberMe     Boolean   @default(false)
   isRevoked      Boolean   @default(false)
   revokedAt      DateTime?
@@ -1071,9 +1114,32 @@ model AuthSettings {
   rememberMeTtlSec      Int      @default(2592000)
   idleTimeoutSec        Int      @default(0)
   maxSessionLifetimeSec Int      @default(0)
+  appTtlSec             Int      @default(15552000) // installed app: 180 days, renewed each day it is opened
+  mobileTtlSec          Int      @default(2592000) // phone browser: 30 days
+  defaultMaxSessions    Int      @default(1) // browser limit given to new users
+  defaultMaxAppSessions Int      @default(1) // installed-app limit given to new users
+  // Sign-in from outside `trustedRanges` also needs a one-time code (Bale)
+  otpOutsideEnabled     Boolean  @default(false)
+  trustedRanges         String[] @default(["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"])
+  gatewayIps            String[] @default([]) // our own gateways: seeing one as the client means the real address is unknown, so it is never trusted
   globalTokenVersion    Int      @default(1)
   updatedAt             DateTime @updatedAt
   updatedById           String?
+}
+
+// Password accepted from outside the trusted networks; the one-time code is still to be entered.
+model LoginChallenge {
+  id         String   @id @default(cuid())
+  userId     String
+  codeHash   String
+  codeExpAt  DateTime // the current code
+  expiresAt  DateTime // the whole challenge
+  attempts   Int      @default(0)
+  sends      Int      @default(1)
+  rememberMe Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 // Security audit log — login, logout, password change, session revoke, settings change.

@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import * as moment from 'moment-jalaali';
+import { Gender } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { RecomputeService } from '../engine/recompute.service';
 
@@ -158,6 +159,59 @@ export class SchedulesService {
     if (!existing) throw new NotFoundException('بازه یافت نشد');
     await this.prisma.scheduleOverride.delete({ where: { id } });
     this.recompute.recomputeAllUsersForDays(this.matchingDays(existing.startDate, existing.endDate, existing.weekdays)).catch(() => undefined);
+    return { ok: true };
+  }
+
+  // ── Permitted early exit (EarlyExitRule) ───────────────────────────────
+  async listEarlyExit() {
+    const [rules, women, men, unset] = await Promise.all([
+      this.prisma.earlyExitRule.findMany({ orderBy: { createdAt: 'desc' } }),
+      this.prisma.user.count({ where: { disabled: false, gender: 'FEMALE' } }),
+      this.prisma.user.count({ where: { disabled: false, gender: 'MALE' } }),
+      this.prisma.user.count({ where: { disabled: false, gender: null } }),
+    ]);
+    // A rule for one gender skips everyone whose gender is not filled in: the page warns about them.
+    return { rules, people: { women, men, unset } };
+  }
+
+  private earlyExitData(dto: any) {
+    const title = String(dto?.title || '').trim().slice(0, 120);
+    const minutes = Math.round(+dto?.minutes);
+    if (!title) throw new BadRequestException('عنوان قانون را وارد کنید');
+    if (!Number.isFinite(minutes) || minutes < 5 || minutes > 300) throw new BadRequestException('مدت خروج زودتر باید بین ۵ تا ۳۰۰ دقیقه باشد');
+    if (!dto.startDate) throw new BadRequestException('تاریخ شروع قانون را انتخاب کنید');
+    const startDate = parseFlexDate(dto.startDate);
+    const endDate = dto.endDate ? parseFlexDate(dto.endDate) : null;
+    if (isNaN(startDate.getTime()) || (endDate && isNaN(endDate.getTime()))) throw new BadRequestException('تاریخ نامعتبر است');
+    if (endDate && endDate < startDate) throw new BadRequestException('تاریخ پایان باید بعد از شروع باشد');
+    return {
+      title, minutes, startDate, endDate,
+      gender: dto.gender === 'FEMALE' || dto.gender === 'MALE' ? (dto.gender as Gender) : null,
+      weekdays: Array.isArray(dto.weekdays) ? [...new Set<number>(dto.weekdays.map((d: any) => +d))].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) : [],
+      scheduleIds: Array.isArray(dto.scheduleIds) ? dto.scheduleIds.filter((x: any) => typeof x === 'string' && x) : [],
+      active: dto.active !== false,
+    };
+  }
+
+  async createEarlyExit(dto: any) {
+    const rule = await this.prisma.earlyExitRule.create({ data: this.earlyExitData(dto) });
+    this.recompute.recomputeForEarlyExit([rule]).catch(() => undefined);
+    return rule;
+  }
+
+  async updateEarlyExit(id: string, dto: any) {
+    const existing = await this.prisma.earlyExitRule.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('قانون یافت نشد');
+    const rule = await this.prisma.earlyExitRule.update({ where: { id }, data: this.earlyExitData(dto) });
+    this.recompute.recomputeForEarlyExit([existing, rule]).catch(() => undefined);
+    return rule;
+  }
+
+  async removeEarlyExit(id: string) {
+    const existing = await this.prisma.earlyExitRule.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('قانون یافت نشد');
+    await this.prisma.earlyExitRule.delete({ where: { id } });
+    this.recompute.recomputeForEarlyExit([existing]).catch(() => undefined);
     return { ok: true };
   }
 

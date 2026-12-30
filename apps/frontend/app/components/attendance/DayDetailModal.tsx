@@ -197,6 +197,9 @@ export default function DayDetailModal({ open, onClose, detail, allowOverride, o
                 <Info label="تعطیل‌کاری" value={fmtMin(row.holidayOvertimeMinutes)} help={FIELD_HELP.holidayOvertime} />
                 <Info label="تاخیر" value={fmtMin(row.delayMinutes)} help={FIELD_HELP.delay} />
                 <Info label="تعجیل" value={fmtMin(row.earlyLeaveMinutes)} help={FIELD_HELP.earlyLeave} />
+                {row.excusedMinutes > 0 && (
+                  <Info label="خروج زودتر مجاز" value={fmtMin(row.excusedMinutes)} cls="text-brand-700 dark:text-brand-400" help="طبق قانون خروج زودتر؛ نه تعجیل حساب می‌شود، نه کسری و نه مرخصی." />
+                )}
                 <Info label="کسری" value={fmtMin(row.deficitMinutes)} cls={row.deficitMinutes ? "text-orange-600" : undefined} help={FIELD_HELP.deficit} />
                 <Info label="شب‌کاری" value={fmtMin(row.nightMinutes)} help={FIELD_HELP.night} />
                 {row.leaveMinutes > 0 && (

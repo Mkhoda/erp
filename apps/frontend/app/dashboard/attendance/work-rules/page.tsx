@@ -3,7 +3,7 @@ import React from "react";
 import { pageTitle } from "../../../../lib/branding";
 import {
   Save, Loader2, SlidersHorizontal, CalendarDays, Timer, Plus, Trash2, Users,
-  CalendarRange, LayoutGrid, List, Settings, Activity, X,
+  CalendarRange, LayoutGrid, List, Settings, Activity, X, DoorOpen,
 } from "lucide-react";
 import Modal from "../../../components/ui/Modal";
 import TimeSelect from "../../../components/ui/TimeSelect";
@@ -12,6 +12,7 @@ import JalaliMonthNav from "../../../components/ui/JalaliMonthNav";
 import { jalaliToGregorian as jalaliToGregorianIso, parseIso } from "../../../components/ui/jalali-calendar";
 import AttendanceSettingsPage from "../settings/page";
 import SyncMonitorPage from "../sync/page";
+import EarlyExitTab from "./EarlyExitTab";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
 const inputCls = "w-full bg-theme-primary border border-theme rounded-lg px-3 py-2 text-theme-primary text-sm focus:outline-none focus:border-brand-500";
@@ -92,7 +93,7 @@ export default function WorkRulesPage() {
   const [form, setForm] = React.useState<any>(null);
   const [holidays, setHolidays] = React.useState<any[]>([]);
   const [overrides, setOverrides] = React.useState<any[]>([]);
-  const [tab, setTab] = React.useState<"calendar" | "settings" | "agenda">("calendar");
+  const [tab, setTab] = React.useState<"calendar" | "settings" | "early" | "agenda">("calendar");
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
   const [msg, setMsg] = React.useState<string | null>(null);
@@ -198,9 +199,9 @@ export default function WorkRulesPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 bg-theme-card border border-theme rounded-xl p-1 w-fit">
-        {([["calendar", "تقویم", CalendarRange], ["settings", "تنظیمات گروه", LayoutGrid], ["agenda", "فهرست استثناها", List]] as const).map(([k, lbl, Ic]) => (
-          <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm transition-colors ${tab === k ? "bg-brand-600 text-white" : "text-theme-muted hover:bg-theme-hover"}`}>
+      <div className="flex items-center gap-1 bg-theme-card border border-theme rounded-xl p-1 w-fit max-w-full overflow-x-auto">
+        {([["calendar", "تقویم", CalendarRange], ["settings", "تنظیمات گروه", LayoutGrid], ["early", "خروج زودتر", DoorOpen], ["agenda", "فهرست استثناها", List]] as const).map(([k, lbl, Ic]) => (
+          <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors ${tab === k ? "bg-brand-600 text-white" : "text-theme-muted hover:bg-theme-hover"}`}>
             <Ic className="w-4 h-4" /> {lbl}
           </button>
         ))}
@@ -377,6 +378,8 @@ export default function WorkRulesPage() {
       )}
 
       {/* ── Agenda tab ── */}
+      {tab === "early" && <EarlyExitTab groups={list} headers={h} />}
+
       {tab === "agenda" && (
         <AgendaTab group={group} holidays={holidays} overrides={overrides} groupName={groupName}
           onEdit={(kind, record) => setDayModal({ dateStr: isoToJStr(record.startDate), editKind: kind, editRecord: record, holiday: kind === "holiday" ? record : null, override: kind === "override" ? record : null })}

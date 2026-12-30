@@ -11,6 +11,7 @@ export interface RequirementDay {
   overtimeMinutes: number;
   leaveMinutes: number;
   sickLeaveMinutes: number;
+  excusedMinutes: number; // permitted early exit: not expected at work for these minutes
   autoConvertedLeave: boolean;
   isHolidayWork: boolean;
 }
@@ -56,7 +57,7 @@ export function buildRequirement(r: RequirementRules, today: Date): (d: Requirem
     if (ov?.isOff) return NONE;
     if (d.status === 'INCOMPLETE') return { ...NONE, unresolved: true };
 
-    const requiredMinutes = ov?.dailyMinutes ?? rule?.dailyMinutes ?? sched?.dailyMinutes ?? 500;
+    const requiredMinutes = Math.max(0, (ov?.dailyMinutes ?? rule?.dailyMinutes ?? sched?.dailyMinutes ?? 500) - d.excusedMinutes);
     const shortfallMinutes = Math.max(0, requiredMinutes - Math.max(0, d.workedMinutes - d.overtimeMinutes));
     const shortfallLeaveMinutes = Math.min(shortfallMinutes, d.leaveMinutes + d.sickLeaveMinutes);
     return { requiredMinutes, shortfallMinutes, shortfallLeaveMinutes, unresolved: false };
