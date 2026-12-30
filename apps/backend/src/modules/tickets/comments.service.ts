@@ -3,10 +3,11 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { TicketStatus, Role } from '@prisma/client';
 import { CreateCommentDto, UpdateCommentDto } from './dto/ticket.dto';
 import { TicketAccessService } from './ticket-access.service';
+import { PushService } from '../push/push.service';
 
 @Injectable()
 export class CommentsService {
-  constructor(private prisma: PrismaService, private access: TicketAccessService) {}
+  constructor(private prisma: PrismaService, private access: TicketAccessService, private push: PushService) {}
 
   async create(ticketId: string, dto: CreateCommentDto, authorId: string, authorRole: Role) {
     const ticket = await this.prisma.ticket.findUnique({
@@ -21,9 +22,11 @@ export class CommentsService {
     // Members of the department's ticket access list with "reply" permission act as staff on its tickets
     const grant = (await this.access.deptGrants(authorId)).get(ticket.departmentId);
     const isMemberReplier = !!grant?.canReply;
-    const isStaff = isRoleStaff || isMemberReplier;
+    // So does the colleague who took the ticket: their answer must move it along and reach the requester
+    const isHandler = ticket.assigneeId === authorId && !isRequester;
+    const isStaff = isRoleStaff || isMemberReplier || isHandler;
 
-    if (!isStaff && !isRequester && ticket.assigneeId !== authorId) throw new ForbiddenException('دسترسی ندارید');
+    if (!isStaff && !isRequester) throw new ForbiddenException('دسترسی ندارید');
 
     // Only staff can post internal notes
     if (dto.isInternal && !isStaff) throw new ForbiddenException('امکان ثبت یادداشت داخلی ندارید');
@@ -88,6 +91,7 @@ export class CommentsService {
         })),
         skipDuplicates: true,
       });
+      this.push.sendToUsers(notifyIds.filter((x) => x !== authorId), { title: `پاسخ جدید در تیکت #${ticket.number}`, body: dto.content.slice(0, 120), url: `/dashboard/tickets/${ticketId}`, tag: `ticket-${ticketId}` });
     }
 
     return comment;

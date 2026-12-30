@@ -19,7 +19,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import {
   CreateTicketDto, UpdateTicketDto, AssignTicketDto, TransferTicketDto,
   CreateCommentDto, UpdateCommentDto, CreateCategoryDto, UpdateCategoryDto,
-  UpsertDeptConfigDto, TicketFilterDto, UpdateTicketSettingsDto,
+  UpsertDeptConfigDto, TicketBoardDto, TicketFilterDto, UpdateTicketSettingsDto,
 } from './dto/ticket.dto';
 
 const uploadDir = join(process.cwd(), 'uploads', 'tickets');
@@ -65,11 +65,15 @@ export class TicketsController {
     return this.tickets.findAll({ ...q, requesterId: user.id }, { ...user, role: 'ADMIN' as any });
   }
 
+  // "My tickets" page: my desk, what I sent, my departments' queue.
+  @Get('board')
+  board(@Query() q: TicketBoardDto, @Request() req: any) { return this.tickets.board(q, req.user); }
+
   // Home-page card: tickets waiting for the current user + the open ones they submitted.
   @Get('inbox')
   inbox(@Request() req: any) { return this.tickets.inbox(req.user); }
 
-  // Sidebar badge: open tickets in the same scope as the ticket lists.
+  // Sidebar badge
   @Get('open-count')
   openCount(@Request() req: any) {
     return this.tickets.openCount(req.user);
@@ -118,6 +122,12 @@ export class TicketsController {
   update(@Param('id') id: string, @Body() dto: UpdateTicketDto, @Request() req: any) {
     return this.tickets.update(id, dto, req.user);
   }
+
+  @Patch(':id/claim')
+  claim(@Param('id') id: string, @Request() req: any) { return this.tickets.claim(id, req.user); }
+
+  @Patch(':id/release')
+  release(@Param('id') id: string, @Request() req: any) { return this.tickets.release(id, req.user); }
 
   @Patch(':id/assign')
   assign(@Param('id') id: string, @Body() dto: AssignTicketDto, @Request() req: any) {

@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsEnum, IsArray, IsInt, IsBoolean, Min, Max, IsNotEmpty, ValidateNested } from 'class-validator';
+import { IsString, IsIn, IsOptional, IsEnum, IsArray, IsInt, IsBoolean, Min, Max, IsNotEmpty, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { TicketStatus, TicketPriority } from '@prisma/client';
 
@@ -99,6 +99,13 @@ export class TicketFilterDto {
   @IsOptional() @Type(() => Boolean) @IsBoolean() isOverSla?: boolean;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
+}
+
+export class TicketBoardDto {
+  @IsIn(['inbox', 'mine', 'dept']) scope: 'inbox' | 'mine' | 'dept';
+  @IsOptional() @IsIn(['open', 'free', 'taken', 'waiting', 'done']) state?: 'open' | 'free' | 'taken' | 'waiting' | 'done';
+  @IsOptional() @IsString() search?: string;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
 }
 
 export class UpdateTicketSettingsDto {

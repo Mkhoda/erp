@@ -1,10 +1,10 @@
-import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException, ConflictException } from '@nestjs/common';
 import { PushService } from '../push/push.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { TicketStatus, TicketPriority, Role } from '@prisma/client';
 import { SlaService } from './sla.service';
-import { TicketAccessService } from './ticket-access.service';
-import { CreateTicketDto, UpdateTicketDto, AssignTicketDto, TransferTicketDto, TicketFilterDto } from './dto/ticket.dto';
+import { OPEN_STATUSES, TicketAccessService } from './ticket-access.service';
+import { CreateTicketDto, UpdateTicketDto, AssignTicketDto, TransferTicketDto, TicketBoardDto, TicketFilterDto } from './dto/ticket.dto';
 import { OTHER_CATEGORY_NAME } from './categories.service';
 import { promises as fsp } from 'fs';
 import { basename, join } from 'path';
@@ -18,8 +18,6 @@ const TICKET_INCLUDE = {
   _count: { select: { comments: true, attachments: true } },
   slaMetric: true,
 } as const;
-
-const OPEN_STATUSES: TicketStatus[] = ['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'WAITING_USER', 'USER_REPLIED', 'REOPENED'];
 
 const STATUS_FA: Record<TicketStatus, string> = {
   OPEN: 'باز',
@@ -52,7 +50,7 @@ export class TicketsService {
 
     // MANAGER can only see their department's tickets (plus departments that granted them access)
     if (requestUser.role === Role.MANAGER) {
-      const deptIds = await this.userDeptIds(requestUser.id);
+      const deptIds = await this.access.ownDeptIds(requestUser.id);
       where.departmentId = { in: [...new Set([...deptIds, ...grantedDeptIds])] };
     }
     // USER/EXPERT sees their own tickets, plus every ticket of departments that granted them access
@@ -67,11 +65,110 @@ export class TicketsService {
     return where;
   }
 
-  /** Tickets still being handled (not resolved, closed, cancelled or rejected) within the user's scope. */
-  async openCount(requestUser: { id: string; role: Role; departmentId?: string | null }) {
-    const where = await this.scopeWhere(requestUser);
-    where.status = { notIn: ['RESOLVED', 'CLOSED', 'CANCELLED', 'REJECTED'] };
-    return { count: await this.prisma.ticket.count({ where }) };
+  /** Sidebar badge: what waits for this person, i.e. their own desk plus the unassigned tickets they can take. */
+  async openCount(user: { id: string; role: Role }) {
+    const depts = await this.access.queueDeptIds(user);
+    const w = this.boardWhere(user.id, depts);
+    return { count: await this.prisma.ticket.count({ where: { OR: [w.inbox.open, w.dept.free!] } }) };
+  }
+
+  /** Filters of the "my tickets" page: what is on my desk, what I sent, and my departments' queue. */
+  private boardWhere(me: string, depts: string[] | null) {
+    const open = { status: { in: OPEN_STATUSES } };
+    const done = { status: { notIn: OPEN_STATUSES } };
+    const waiting = { requesterId: me, status: TicketStatus.WAITING_USER };
+    const dept = depts ? { departmentId: { in: depts } } : {};
+    return {
+      inbox: { open: { OR: [{ ...open, assigneeId: me }, waiting] }, waiting, done: { ...done, assigneeId: me } },
+      mine: { open: { ...open, requesterId: me }, waiting, done: { ...done, requesterId: me } },
+      dept: {
+        open: { ...open, ...dept }, free: { ...open, ...dept, assigneeId: null },
+        taken: { ...open, ...dept, AND: [{ assigneeId: { not: null } }, { assigneeId: { not: me } }] }, done: { ...done, ...dept },
+      },
+    } as Record<TicketBoardDto['scope'], Partial<Record<NonNullable<TicketBoardDto['state']>, any>>>;
+  }
+
+  /** One list of the "my tickets" page, with the numbers shown on its tabs and filters. */
+  async board(q: TicketBoardDto, user: { id: string; role: Role }) {
+    const depts = await this.access.queueDeptIds(user);
+    const all = this.boardWhere(user.id, depts);
+    const states = all[q.scope];
+    const state = q.state && states[q.state] ? q.state : 'open';
+    const search = q.search?.trim();
+    const where = search ? { AND: [states[state], this.searchWhere(search)] } : states[state];
+    const page = q.page ?? 1;
+    const limit = 25;
+    const count = (w: any) => this.prisma.ticket.count({ where: w });
+    const keys = Object.keys(states) as (keyof typeof states)[];
+    const [inbox, mine, free, stateCounts, total, rows] = await Promise.all([
+      count(all.inbox.open), count(all.mine.open), count(all.dept.free),
+      Promise.all(keys.map((k) => count(states[k]))),
+      count(where),
+      this.prisma.ticket.findMany({
+        where,
+        select: {
+          id: true, number: true, title: true, status: true, priority: true, isOverSla: true, createdAt: true, updatedAt: true,
+          assigneeId: true, requesterId: true,
+          category: { select: { name: true } }, department: { select: { name: true } },
+          requester: { select: { firstName: true, lastName: true } }, assignee: { select: { firstName: true, lastName: true } },
+          _count: { select: { comments: { where: { isDeleted: false, isInternal: false } } } },
+        },
+        orderBy: [{ isOverSla: 'desc' }, { updatedAt: 'desc' }, { id: 'asc' }],
+        skip: (page - 1) * limit, take: limit,
+      }),
+    ]);
+    return {
+      tabs: { inbox, mine, free, hasDept: !depts || depts.length > 0 },
+      states: Object.fromEntries(keys.map((k, i) => [k, stateCounts[i]])),
+      state, page, limit, total,
+      rows: rows.map((r) => ({ ...r, canClaim: !r.assigneeId && OPEN_STATUSES.includes(r.status) && q.scope === 'dept' })),
+    };
+  }
+
+  private searchWhere(search: string) {
+    // Persian digits too: numbers are shown that way on the page
+    const n = parseInt(search.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/\D/g, ''), 10);
+    const has = { contains: search, mode: 'insensitive' as const };
+    return {
+      OR: [
+        { description: has }, { title: has }, { category: { name: has } },
+        ...(n && n < 2 ** 31 ? [{ number: n }] : []),
+        ...['requester', 'assignee'].map((who) => ({ [who]: { OR: [{ firstName: has }, { lastName: has }] } })),
+      ],
+    };
+  }
+
+  /** "I'll take it": puts an unassigned ticket of the user's departments on their own desk. */
+  async claim(id: string, user: { id: string; role: Role }) {
+    const ticket = await this.prisma.ticket.findUnique({ where: { id } });
+    if (!ticket) throw new NotFoundException('تیکت پیدا نشد');
+    if (ticket.assigneeId === user.id) return { ok: true };
+    const access = await this.access.forTicket(ticket, user);
+    if (!access.canView) throw new ForbiddenException('دسترسی ندارید');
+    if (ticket.assigneeId) throw new ConflictException('همکار دیگری این تیکت را برداشته است');
+    if (!access.canClaim) throw new ForbiddenException('این تیکت را نمی‌توانید بردارید');
+    const fresh = ticket.status === TicketStatus.OPEN || ticket.status === TicketStatus.REOPENED;
+    // Conditional update: of two people pressing at the same time only one gets it.
+    const { count } = await this.prisma.ticket.updateMany({
+      where: { id, assigneeId: null, status: ticket.status },
+      data: { assigneeId: user.id, ...(fresh ? { status: TicketStatus.ASSIGNED } : {}) },
+    });
+    if (!count) throw new ConflictException('همکار دیگری این تیکت را برداشته است');
+    await this.prisma.ticketEvent.create({ data: { ticketId: id, actorId: user.id, type: 'ASSIGNED', meta: { from: null, to: user.id, self: true } } });
+    return { ok: true };
+  }
+
+  /** Puts a ticket on the user's desk back in the department's queue. */
+  async release(id: string, user: { id: string; role: Role }) {
+    const ticket = await this.prisma.ticket.findUnique({ where: { id } });
+    if (!ticket) throw new NotFoundException('تیکت پیدا نشد');
+    if (ticket.assigneeId !== user.id || !OPEN_STATUSES.includes(ticket.status)) throw new ForbiddenException('این تیکت در دست شما نیست');
+    const { count } = await this.prisma.ticket.updateMany({
+      where: { id, assigneeId: user.id },
+      data: { assigneeId: null, ...(ticket.status === TicketStatus.ASSIGNED ? { status: TicketStatus.OPEN } : {}) },
+    });
+    if (count) await this.prisma.ticketEvent.create({ data: { ticketId: id, actorId: user.id, type: 'RELEASED' } });
+    return { ok: true };
   }
 
   async findAll(filter: TicketFilterDto, requestUser: { id: string; role: Role; departmentId?: string | null }) {
@@ -115,12 +212,12 @@ export class TicketsService {
     return { total, page, limit, rows };
   }
 
-  // کارتابل: assigned to me, my own waiting for my reply, and — for those who handle a queue
-  // (managers: their departments, admins: all) — tickets nobody has picked up yet.
+  // کارتابل: assigned to me, my own waiting for my reply, and tickets of my departments (admins: all)
+  // nobody has picked up yet.
   async inbox(user: { id: string; role: Role }) {
     const open = { status: { in: OPEN_STATUSES } };
-    const queue: any = user.role === Role.ADMIN ? { assigneeId: null }
-      : user.role === Role.MANAGER ? { assigneeId: null, departmentId: { in: await this.userDeptIds(user.id) } } : null;
+    const depts = await this.access.queueDeptIds(user);
+    const queue: any = !depts ? { assigneeId: null } : depts.length ? { assigneeId: null, departmentId: { in: depts } } : null;
     const assigned: any = { ...open, assigneeId: user.id };
     const waiting: any = { requesterId: user.id, status: TicketStatus.WAITING_USER };
     const mine: any = { ...open, requesterId: user.id };
@@ -298,7 +395,8 @@ export class TicketsService {
   async update(id: string, dto: UpdateTicketDto, actor: { id: string; role: Role }) {
     const ticket = await this.prisma.ticket.findUnique({ where: { id } });
     if (!ticket) throw new NotFoundException();
-    this.assertCanManage(ticket, actor);
+    // Whoever has the ticket on their desk can move it along; assigning and transferring stay with managers.
+    if (ticket.assigneeId !== actor.id || dto.assigneeId !== undefined) this.assertCanManage(ticket, actor);
 
     const events: any[] = [];
     if (dto.status && dto.status !== ticket.status) {
@@ -443,17 +541,6 @@ export class TicketsService {
   }
 
   // ── Private helpers ──────────────────────────────────────────────
-
-  private async userDeptIds(userId: string): Promise<string[]> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { departmentId: true, userDepartments: { select: { departmentId: true } } },
-    });
-    if (!user) return [];
-    const ids = user.userDepartments.map(d => d.departmentId);
-    if (user.departmentId) ids.push(user.departmentId);
-    return [...new Set(ids)];
-  }
 
   private assertCanManage(ticket: any, user: { id: string; role: Role }) {
     if (user.role === Role.ADMIN || user.role === Role.MANAGER) return;
