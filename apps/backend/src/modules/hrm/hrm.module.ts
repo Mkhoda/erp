@@ -7,9 +7,10 @@ import { UsersService } from './users.service';
 import { DepartmentsService } from './departments.service';
 import { TimesheetsService } from './timesheets.service';
 import { AttendanceModule } from '../attendance/attendance.module';
+import { SessionsModule } from '../sessions/sessions.module';
 
 @Module({
-  imports: [AttendanceModule],
+  imports: [AttendanceModule, SessionsModule],
   controllers: [UsersController, DepartmentsController, TimesheetsController, HrmController],
   providers: [UsersService, DepartmentsService, TimesheetsService],
 })

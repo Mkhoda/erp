@@ -2,6 +2,7 @@ import { Injectable, ConflictException, BadRequestException } from '@nestjs/comm
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RecomputeService } from '../attendance/engine/recompute.service';
+import { SessionsService } from '../sessions/sessions.service';
 
 // Friendly Persian names for unique fields (used in duplicate-value errors).
 const FIELD_FA: Record<string, string> = {
@@ -15,6 +16,7 @@ export class UsersService {
   constructor(
     private prisma: PrismaService,
     private recompute: RecomputeService,
+    private sessions: SessionsService,
   ) {}
 
   // Resolve the department ids a manager belongs to, merging the legacy single
@@ -40,13 +42,59 @@ export class UsersService {
         ? { OR: [{ departmentId: { in: deptIds } }, { userDepartments: { some: { departmentId: { in: deptIds } } } }] }
         : { id: { in: [] } };
     }
-    return this.prisma.user.findMany({
-      where,
-      select: { id: true, email: true, phone: true, firstName: true, lastName: true, role: true, departmentId: true, department: true, disabled: true, maxSessions: true, attendanceCardNo: true, cooperationStartDate: true, userDepartments: { select: { departmentId: true, department: true } } },
+    const now = new Date();
+    const [users, sessions] = await Promise.all([
+      this.prisma.user.findMany({
+        where,
+        select: { id: true, email: true, phone: true, firstName: true, lastName: true, role: true, departmentId: true, department: true, disabled: true, maxSessions: true, maxAppSessions: true, birthDate: true, gender: true, createdAt: true, attendanceCardNo: true, cooperationStartDate: true, userDepartments: { select: { departmentId: true, department: true } } },
+      }),
+      this.prisma.session.groupBy({
+        by: ['userId', 'clientType'],
+        where: { isRevoked: false, expiresAt: { gt: now }, authMethod: { not: 'impersonation' } },
+        _count: true, _max: { lastSeenAt: true },
+      }),
+    ]);
+    // When each person was last here (from sessions that are still open) and where they are signed in.
+    const seen = new Map<string, { last: Date | null; app: number; browser: number }>();
+    for (const s of sessions) {
+      const e = seen.get(s.userId) ?? { last: null, app: 0, browser: 0 };
+      const at = s._max.lastSeenAt;
+      if (at && (!e.last || at > e.last)) e.last = at;
+      if (s.clientType === 'APP') e.app += s._count; else e.browser += s._count;
+      seen.set(s.userId, e);
+    }
+    return users.map((u) => {
+      const e = seen.get(u.id);
+      return { ...u, lastSeenAt: e?.last ?? null, appSessions: e?.app ?? 0, browserSessions: e?.browser ?? 0 };
     });
   }
+
+  // Fields the create and edit forms share. Dates are calendar days (UTC midnight).
+  private normalizeProfile(payload: any) {
+    const day = (v: any) => (v ? new Date(`${String(v).slice(0, 10)}T00:00:00.000Z`) : null);
+    if ('cooperationStartDate' in payload) payload.cooperationStartDate = day(payload.cooperationStartDate);
+    if ('birthDate' in payload) {
+      const d = day(payload.birthDate);
+      if (d && (isNaN(d.getTime()) || d.getUTCFullYear() < 1900 || d.getTime() > Date.now())) throw new BadRequestException('تاریخ تولد نامعتبر است');
+      payload.birthDate = d;
+    }
+    if ('gender' in payload) payload.gender = payload.gender === 'FEMALE' || payload.gender === 'MALE' ? payload.gender : null;
+    for (const k of ['maxSessions', 'maxAppSessions']) {
+      if (!(k in payload)) continue;
+      const n = Math.round(Number(payload[k]));
+      if (!Number.isFinite(n) || n < 0 || n > 50) throw new BadRequestException('سقف نشست باید عددی بین ۰ تا ۵۰ باشد');
+      payload[k] = n;
+    }
+  }
+
+  // Early-exit rules can depend on gender: redo the days they reach (in the background).
+  private async genderChanged(ids: string[]) {
+    const rules = await this.prisma.earlyExitRule.findMany({ where: { active: true, gender: { not: null } } });
+    if (rules.length && ids.length) this.recompute.recomputeForEarlyExit(rules, ids).catch(() => undefined);
+  }
+
   findOne(id: string) {
-    return this.prisma.user.findUnique({ where: { id }, select: { id: true, email: true, phone: true, firstName: true, lastName: true, role: true, departmentId: true, department: true, disabled: true, maxSessions: true, attendanceCardNo: true, cooperationStartDate: true, userDepartments: { select: { departmentId: true, department: true } } } });
+    return this.prisma.user.findUnique({ where: { id }, select: { id: true, email: true, phone: true, firstName: true, lastName: true, role: true, departmentId: true, department: true, disabled: true, maxAppSessions: true, birthDate: true, gender: true, maxSessions: true, attendanceCardNo: true, cooperationStartDate: true, userDepartments: { select: { departmentId: true, department: true } } } });
   }
   async create(data: any) {
     const payload = { ...data };
@@ -56,7 +104,12 @@ export class UsersService {
     // Normalize email — empty string becomes null
     if (!payload.email || payload.email.trim() === '') payload.email = null;
     else payload.email = payload.email.trim().toLowerCase();
-    if ('cooperationStartDate' in payload) payload.cooperationStartDate = payload.cooperationStartDate ? new Date(`${String(payload.cooperationStartDate).slice(0, 10)}T00:00:00.000Z`) : null;
+    this.normalizeProfile(payload);
+    if (payload.maxSessions === undefined || payload.maxAppSessions === undefined) {
+      const s = await this.prisma.authSettings.findUnique({ where: { id: 'singleton' }, select: { defaultMaxSessions: true, defaultMaxAppSessions: true } });
+      payload.maxSessions ??= s?.defaultMaxSessions ?? 1;
+      payload.maxAppSessions ??= s?.defaultMaxAppSessions ?? 1;
+    }
     // Normalize phone
     if (!payload.phone || payload.phone.trim() === '') payload.phone = null;
     // Normalize attendance card number — empty becomes null (column is @unique)
@@ -114,6 +167,7 @@ export class UsersService {
     // Preprocess rows: prepare payloads and hash passwords
     const payloads = await Promise.all(rows.map(async (row: any, idx: number) => {
       const payload: any = { ...row };
+      this.normalizeProfile(payload);
       if (currentUser && currentUser.role === 'MANAGER' && !payload.departmentId) {
         payload.departmentId = managerDeptIds[0];
       }
@@ -156,7 +210,8 @@ export class UsersService {
       if (!payload.email || payload.email.trim() === '') payload.email = null;
       else payload.email = payload.email.trim().toLowerCase();
     }
-    if ('cooperationStartDate' in payload) payload.cooperationStartDate = payload.cooperationStartDate ? new Date(`${String(payload.cooperationStartDate).slice(0, 10)}T00:00:00.000Z`) : null;
+    this.normalizeProfile(payload);
+    const before = 'gender' in payload ? await this.prisma.user.findUnique({ where: { id }, select: { gender: true } }) : null;
     // Normalize phone
     if ('phone' in payload && (!payload.phone || payload.phone.trim() === '')) {
       payload.phone = null;
@@ -193,6 +248,7 @@ export class UsersService {
     }
     // Auto-link + recompute attendance when a card number was set/changed.
     if ('attendanceCardNo' in payload && payload.attendanceCardNo) await this.linkAttendance(id);
+    if (before && before.gender !== payload.gender) await this.genderChanged([id]);
     return updated;
   }
   remove(id: string) { return this.prisma.user.delete({ where: { id } }); }
@@ -202,9 +258,12 @@ export class UsersService {
    *   addDepartment / moveDepartment / removeDepartment — membership changes (move = this one only, made primary)
    *   disable / enable — sign-in on/off
    *   setRole — system role
+   *   setGender — used by attendance rules that apply to one gender
+   *   setLimits — how many browser / installed-app sessions each may keep open
+   *   signOut — closes every open session
    *   purgeCards — see purgeCards()
    */
-  async bulk(actorId: string, dto: { ids: string[]; action: string; departmentId?: string; role?: string }) {
+  async bulk(actorId: string, dto: { ids: string[]; action: string; departmentId?: string; role?: string; gender?: string; maxSessions?: number; maxAppSessions?: number }) {
     const ids = Array.isArray(dto?.ids) ? [...new Set(dto.ids.filter(Boolean))] : [];
     if (!ids.length) throw new BadRequestException('هیچ کاربری انتخاب نشده است');
     const ROLES = ['ADMIN', 'MANAGER', 'EXPERT', 'USER', 'MANAGEMENT'];
@@ -247,6 +306,28 @@ export class UsersService {
         const target = ids.filter((id) => id !== actorId);
         const r = await this.prisma.user.updateMany({ where: { id: { in: target } }, data: { role: dto.role as any } });
         return { ok: true, count: r.count };
+      }
+      case 'setGender': {
+        const p: any = { gender: dto.gender };
+        this.normalizeProfile(p);
+        const changed = await this.prisma.user.findMany({ where: { id: { in: ids }, OR: [{ gender: null }, { gender: { not: p.gender } }] }, select: { id: true } });
+        await this.prisma.user.updateMany({ where: { id: { in: ids } }, data: { gender: p.gender } });
+        await this.genderChanged(changed.map((u) => u.id));
+        return { ok: true, count: ids.length };
+      }
+      case 'setLimits': {
+        const data: any = {};
+        if (dto.maxSessions != null) data.maxSessions = dto.maxSessions;
+        if (dto.maxAppSessions != null) data.maxAppSessions = dto.maxAppSessions;
+        if (!Object.keys(data).length) throw new BadRequestException('سقف نشست را وارد کنید');
+        this.normalizeProfile(data);
+        const r = await this.prisma.user.updateMany({ where: { id: { in: ids } }, data });
+        return { ok: true, count: r.count };
+      }
+      case 'signOut': {
+        const target = ids.filter((id) => id !== actorId);
+        for (const id of target) await this.sessions.revokeUserSessions(id);
+        return { ok: true, count: target.length };
       }
       case 'purgeCards':
         return this.purgeCards(actorId, ids.filter((id) => id !== actorId));

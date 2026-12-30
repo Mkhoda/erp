@@ -1,447 +1,290 @@
 "use client";
 import React from "react";
-import { List, LayoutGrid, Plus, Pencil, Users as UsersIcon, Upload, Phone, Ban, CheckCircle, KeyRound, Eye, EyeOff, UserX, CreditCard, Mail, ShieldCheck, Clock, Hash, FolderTree, ChevronDown, ChevronLeft, LogIn } from "lucide-react";
+import { Ban, Cake, CheckCircle, Download, FolderTree, LayoutGrid, List, LogIn, LogOut, Monitor, Pencil, Plus, Smartphone, Upload, Users as UsersIcon, X } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
 import SearchBar from "../../components/ui/SearchBar";
 import SkeletonTable, { SkeletonCards } from "../../components/ui/SkeletonTable";
-import { EmptyStateRow, EmptyStateBox } from "../../components/ui/EmptyState";
-import Modal from "../../components/ui/Modal";
+import { EmptyStateBox } from "../../components/ui/EmptyState";
 import { useConfirm } from "../../components/ui/ConfirmDialog";
 import { useToast } from "../../components/ui/Toast";
+import { PhoneFilters } from "../../components/mobile/PhoneParts";
 import { pageTitle } from "../../../lib/branding";
-import JalaliDatePicker from "../../components/ui/JalaliDatePicker";
+import { useIsPhone } from "../../../lib/phone-ui";
+import { storeToken } from "../../../lib/session";
+import { latinDigits, normalizeTo98 } from "../../../lib/phone";
+import { callApi, fa } from "../../components/settings/api";
+import BulkImportModal from "../../components/users/BulkImportModal";
+import RowMenu, { MenuItem } from "../../components/users/RowMenu";
+import UserForm from "../../components/users/UserForm";
+import { GENDERS, MISSING, MissingKey, ROLES, User, ageOf, birthdayIn, faDay, fullName, isOnline, isPlaceholder, lastSeen, showPhone, usersCsv } from "../../components/users/user-meta";
 
-type User = {
-  id: string;
-  maxSessions?: number;
-  email?: string | null;
-  phone?: string | null;
-  firstName: string;
-  lastName: string;
-  role: "ADMIN" | "MANAGER" | "USER" | "EXPERT" | "MANAGEMENT";
-  disabled?: boolean;
-  attendanceCardNo?: string | null;
-  cooperationStartDate?: string | null;
-  createdAt?: string;
-  userDepartments?: Array<{ departmentId: string; department?: { id: string; name: string } }>;
-};
-
-const API = process.env.NEXT_PUBLIC_API_URL || "/api";
-
-const ROLE_LABELS: Record<string, string> = { ADMIN: "مدیر ارشد", MANAGER: "مدیر", EXPERT: "کارشناس", USER: "کاربر", MANAGEMENT: "مدیریت" };
-const AVATAR_COLORS = ["from-brand-500 to-brand-600","from-purple-500 to-purple-600","from-green-500 to-green-600","from-amber-500 to-amber-600","from-pink-500 to-pink-600","from-teal-500 to-teal-600"];
-const avatarColor = (u: User) => AVATAR_COLORS[(u.firstName?.charCodeAt(0) || 0) % AVATAR_COLORS.length];
-
-function RoleBadge({ role }: { role: string }) {
-  const map: Record<string, string> = {
-    ADMIN:   "badge badge-danger",
-    MANAGER: "badge badge-purple",
-    EXPERT:  "badge badge-info",
-    USER:    "badge badge-neutral",
-  };
-  return <span className={map[role] || "badge badge-neutral"}>{ROLE_LABELS[role] || role}</span>;
-}
-
-function StatCard({ label, value, sub, color }: { label: string; value: number; sub?: string; color: string }) {
-  return (
-    <div className="flex items-center gap-4 bg-theme-card px-5 py-4 border border-theme rounded-2xl">
-      <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center`}>
-        <UsersIcon className="w-5 h-5 text-white" />
-      </div>
-      <div>
-        <div className="font-bold text-theme-primary text-2xl">{value.toLocaleString("fa-IR")}</div>
-        <div className="text-theme-muted text-xs">{label}</div>
-        {sub && <div className="mt-0.5 text-[11px] text-theme-muted">{sub}</div>}
-      </div>
-    </div>
-  );
-}
+type Group = "active" | "online" | "app" | "birthday" | "incomplete" | "placeholder" | "disabled";
+const needsData = (u: User) => Object.values(MISSING).some(m => m.test(u));
+const GROUPS: { key: Group; label: string; test: (u: User) => boolean; optional?: boolean }[] = [
+  { key: "active", label: "فعال", test: u => !u.disabled },
+  { key: "online", label: "آنلاین", test: u => !u.disabled && isOnline(u) },
+  { key: "app", label: "برنامه نصب‌شده", test: u => !u.disabled && !!u.appSessions },
+  { key: "birthday", label: "تولد تا یک هفته", test: u => !u.disabled && birthdayIn(u.birthDate) !== null },
+  { key: "incomplete", label: "اطلاعات ناقص", test: u => !u.disabled && needsData(u) },
+  { key: "disabled", label: "غیرفعال", test: u => !!u.disabled && !isPlaceholder(u), optional: true },
+  { key: "placeholder", label: "کارت‌های بی‌نام", test: isPlaceholder, optional: true },
+];
+const SORTS = {
+  name: ["نام", (a: User, b: User) => fullName(a).localeCompare(fullName(b), "fa")],
+  seen: ["آخرین بازدید", (a: User, b: User) => (b.lastSeenAt ?? "").localeCompare(a.lastSeenAt ?? "")],
+  newest: ["تازه‌ترین عضو", (a: User, b: User) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "")],
+  joined: ["سابقه همکاری", (a: User, b: User) => (a.cooperationStartDate ?? "9").localeCompare(b.cooperationStartDate ?? "9")],
+} as const;
+const BULK = {
+  addDepartment: "افزودن به دپارتمان", moveDepartment: "انتقال به دپارتمان (فقط همین)", removeDepartment: "حذف از دپارتمان", setRole: "تغییر نقش",
+  setGender: "ثبت جنسیت", setLimits: "سقف نشست‌ها", signOut: "خروج از همه دستگاه‌ها", enable: "فعال کردن", disable: "غیرفعال کردن", purgeCards: "حذف کامل از سامانه",
+} as const;
+type BulkAction = keyof typeof BULK;
 
 export default function UsersPage() {
   React.useEffect(() => { document.title = pageTitle("مدیریت کاربران"); }, []);
+  const toast = useToast();
+  const { confirm, Dialog } = useConfirm();
+  const phone = useIsPhone();
 
-  const toast  = useToast();
-  const { confirm, Dialog: ConfirmDlg } = useConfirm();
+  const [users, setUsers] = React.useState<User[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [failed, setFailed] = React.useState<string | null>(null);
+  const [departments, setDepartments] = React.useState<{ id: string; name: string }[]>([]);
+  const [schedules, setSchedules] = React.useState<{ id: string; name: string; isDefault: boolean }[]>([]);
+  const [me, setMe] = React.useState<{ id: string; role: string } | null>(null);
+  const [view, setView] = React.useState<"list" | "grid">("list");
+  const [query, setQuery] = React.useState("");
+  const [group, setGroup] = React.useState<Group>("active");
+  const [missing, setMissing] = React.useState<MissingKey | null>(null);
+  const [role, setRole] = React.useState("");
+  const [department, setDepartment] = React.useState("");
+  const [sort, setSort] = React.useState<keyof typeof SORTS>("name");
+  const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(25);
+  const [selected, setSelected] = React.useState<Set<string>>(new Set());
+  const [bulk, setBulk] = React.useState({ action: "" as BulkAction | "", departmentId: "", role: "USER", gender: "FEMALE", maxSessions: "", maxAppSessions: "" });
+  const [bulkBusy, setBulkBusy] = React.useState(false);
+  const [form, setForm] = React.useState<{ user: User | null } | null>(null);
+  const [importing, setImporting] = React.useState(false);
+  const isAdmin = me?.role === "ADMIN"; // only an admin may change people; others see the list
 
-  const [users, setUsers]                   = React.useState<User[]>([]);
-  const [departments, setDepartments]       = React.useState<Array<{ id: string; name: string }>>([]);
-  const [schedules, setSchedules]           = React.useState<Array<{ id: string; name: string; isDefault: boolean }>>([]);
-  const [view, setView]                     = React.useState<"list" | "grid">("list");
-  const [query, setQuery]                   = React.useState("");
-  const [roleFilter, setRoleFilter]         = React.useState("ALL");
-  const [departmentFilter, setDepartmentFilter] = React.useState("");
-  const [showDisabled, setShowDisabled]     = React.useState(false);
-  const [loading, setLoading]               = React.useState(true);
-  const [open, setOpen]                     = React.useState(false);
-  const [bulkOpen, setBulkOpen]             = React.useState(false);
-  // Row selection for bulk actions, and the "kind" quick filter.
-  const [selected, setSelected]             = React.useState<Set<string>>(new Set());
-  const [kindFilter, setKindFilter]         = React.useState("");
-  const [bulk, setBulk]                     = React.useState<{ action: string; departmentId: string; role: string }>({ action: "", departmentId: "", role: "USER" });
-  const [bulkBusy, setBulkBusy]             = React.useState(false);
-  const [me, setMe]                         = React.useState<{ id: string; role: string } | null>(null);
-  const [editing, setEditing]               = React.useState<any | null>(null);
-  const [deptSearch, setDeptSearch]         = React.useState("");
-  const [saving, setSaving]                 = React.useState(false);
-  const [showNewPwd, setShowNewPwd]         = React.useState(false);
-  const [showPwdField, setShowPwdField]     = React.useState(false);
-  const [page, setPage]                     = React.useState(1);
-  const [pageSize, setPageSize]             = React.useState(25);
-
-  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-  const h = () => ({ Authorization: `Bearer ${token}` });
-
-  async function load() {
-    try {
-      setLoading(true);
-      const res = await fetch(`${API}/users`, { headers: h() });
-      const data = await res.json();
-      setUsers(Array.isArray(data) ? data : []);
-    } catch { setUsers([]); } finally { setLoading(false); }
-  }
-
-  async function loadDeps() {
-    try {
-      const r = await fetch(`${API}/departments`, { headers: h() });
-      const data = await r.json();
-      setDepartments(Array.isArray(data) ? data : []);
-    } catch { setDepartments([]); }
-    try {
-      const r2 = await fetch(`${API}/attendance/schedules-lite`, { headers: h() });
-      const d2 = await r2.json();
-      setSchedules(Array.isArray(d2) ? d2 : []);
-    } catch { setSchedules([]); }
-  }
-
-  React.useEffect(() => { load(); loadDeps(); }, []);
-
-  // "کارت <n>" users are auto-created attendance-only placeholders (disabled), see provisionCardsAndRecompute.
-  const isPlaceholder = (u: User) => u.firstName === "کارت";
-  const filtered = users.filter(u => {
-    if (kindFilter === "placeholder") { if (!isPlaceholder(u)) return false; }
-    else if (!showDisabled && u.disabled) return false;
-    if (kindFilter === "noCard" && u.attendanceCardNo) return false;
-    if (kindFilter === "noDept" && u.userDepartments?.length) return false;
-    const name  = `${u.firstName || ""} ${u.lastName || ""}`.toLowerCase();
-    const matchQ    = name.includes(query.toLowerCase()) || (u.phone || "").includes(query) || (u.email || "").toLowerCase().includes(query.toLowerCase()) || (u.attendanceCardNo || "").includes(query);
-    const matchRole = roleFilter === "ALL" || u.role === roleFilter;
-    const matchDept = !departmentFilter || u.userDepartments?.some(x => x.departmentId === departmentFilter);
-    return matchQ && matchRole && matchDept;
-  });
-
-  // Paging (same "show count" + prev/next as the attendance records grid).
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const paged = filtered.slice((page - 1) * pageSize, page * pageSize);
-  React.useEffect(() => { setPage(1); setSelected(new Set()); }, [query, roleFilter, departmentFilter, showDisabled, pageSize, kindFilter]);
-  React.useEffect(() => {
-    fetch(`${API}/auth/me`, { headers: h() }).then(r => r.ok ? r.json() : null).then(d => d && setMe({ id: d.id, role: d.role })).catch(() => {});
-    // eslint-disable-next-line
+  const load = React.useCallback(async () => {
+    try { setUsers(await callApi<User[]>("/users")); setFailed(null); }
+    catch (e: any) { setFailed(e.message); } finally { setLoading(false); }
   }, []);
+  React.useEffect(() => {
+    load();
+    callApi("/departments").then(d => setDepartments(Array.isArray(d) ? d : [])).catch(() => {});
+    callApi("/attendance/schedules-lite").then(d => setSchedules(Array.isArray(d) ? d : [])).catch(() => {});
+    callApi("/auth/me").then(d => setMe({ id: d.id, role: d.role })).catch(() => {});
+    // Other pages link here to a list of people with something missing (/dashboard/users?missing=gender)
+    const m = new URLSearchParams(window.location.search).get("missing");
+    if (m && m in MISSING) { setGroup("incomplete"); setMissing(m as MissingKey); }
+  }, [load]);
 
-  const toggleSel = (id: string) => setSelected(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const allOnPage = paged.length > 0 && paged.every(u => selected.has(u.id));
-  const toggleAllOnPage = () => setSelected(s => { const n = new Set(s); paged.forEach(u => allOnPage ? n.delete(u.id) : n.add(u.id)); return n; });
+  const counts = React.useMemo(() => Object.fromEntries(GROUPS.map(g => [g.key, users.filter(g.test).length])) as Record<Group, number>, [users]);
+  const filtered = React.useMemo(() => {
+    const q = latinDigits(query).trim().toLowerCase();
+    const digits = q.replace(/\D/g, "");
+    const asPhone = /^0\d+$/.test(digits) ? (digits.length >= 11 ? normalizeTo98(digits) : `98${digits.slice(1)}`) : digits; // stored as 98912…, typed as 0912…
+    const test = GROUPS.find(g => g.key === group)!.test;
+    return users.filter(u =>
+      test(u) && (group !== "incomplete" || !missing || MISSING[missing].test(u)) && (!role || u.role === role) && (!department || u.userDepartments?.some(d => d.departmentId === department))
+      && (!q || fullName(u).toLowerCase().includes(q) || (u.email ?? "").toLowerCase().includes(q) || (u.attendanceCardNo ?? "").includes(q) || (!!digits && (u.phone ?? "").includes(asPhone))),
+    ).sort(SORTS[sort][1]);
+  }, [users, query, group, missing, role, department, sort]);
 
-  const BULK_LABEL: Record<string, string> = {
-    addDepartment: "افزودن به دپارتمان", moveDepartment: "انتقال به دپارتمان (فقط همین)", removeDepartment: "حذف از دپارتمان",
-    enable: "فعال‌سازی", disable: "غیرفعال‌سازی", setRole: "تغییر نقش", purgeCards: "حذف کامل از سامانه",
-  };
+  React.useEffect(() => { setPage(1); setSelected(new Set()); }, [query, group, missing, role, department, pageSize]);
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const current = Math.min(page, pages);
+  const shown = filtered.slice((current - 1) * pageSize, current * pageSize);
+  const allShown = shown.length > 0 && shown.every(u => selected.has(u.id));
+  const toggle = (id: string) => setSelected(s => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; });
+  const toggleShown = () => setSelected(s => { const n = new Set(s); shown.forEach(u => (allShown ? n.delete(u.id) : n.add(u.id))); return n; });
+
+  // ── actions ─────────────────────────────────────────────────────────────
+  async function run(work: () => Promise<unknown>, done: string) {
+    try { await work(); toast.success(done); await load(); } catch (e: any) { toast.error(e.message); }
+  }
+  async function toggleDisabled(u: User) {
+    const ok = u.disabled || await confirm("غیرفعال کردن کاربر", `«${fullName(u)}» دیگر نمی‌تواند وارد سامانه شود. سوابقش می‌ماند.`, "warning");
+    if (ok) run(() => callApi(`/users/${u.id}`, "PATCH", { disabled: !u.disabled }), u.disabled ? "کاربر فعال شد" : "کاربر غیرفعال شد");
+  }
+  async function signOut(u: User) {
+    if (await confirm("خروج از همه دستگاه‌ها", `همه نشست‌های «${fullName(u)}» بسته می‌شود و باید دوباره وارد شود.`, "warning")) run(() => callApi("/users/bulk-action", "POST", { ids: [u.id], action: "signOut" }), "از همه دستگاه‌ها خارج شد");
+  }
+  // The admin token is kept so the dashboard can switch back.
+  async function impersonate(u: User) {
+    if (!(await confirm("ورود به‌جای کاربر", `با حساب «${fullName(u)}» وارد می‌شوید (حداکثر یک ساعت). این ورود ثبت می‌شود.`, "warning"))) return;
+    try {
+      const d = await callApi(`/auth/impersonate/${u.id}`, "POST");
+      localStorage.setItem("impersonator", JSON.stringify({ token: localStorage.getItem("token"), name: fullName(u) }));
+      storeToken(d.access_token);
+      window.location.href = "/dashboard";
+    } catch (e: any) { toast.error(e.message); }
+  }
   async function runBulk() {
-    const ids = [...selected];
-    if (!bulk.action || !ids.length) return;
-    if (["addDepartment", "moveDepartment", "removeDepartment"].includes(bulk.action) && !bulk.departmentId) { toast.warning("دپارتمان را انتخاب کنید"); return; }
-    const purge = bulk.action === "purgeCards";
-    const ok = await confirm(BULK_LABEL[bulk.action], purge
-      ? `${ids.length.toLocaleString("fa-IR")} کاربر به‌همراه همه‌ی سوابق حضور و پانچ‌های کارتشان برای همیشه حذف می‌شوند و کارتشان دیگر در گزارش‌ها و همگام‌سازی نمی‌آید. این کار برگشت‌پذیر نیست. ادامه می‌دهید؟`
-      : `این عملیات روی ${ids.length.toLocaleString("fa-IR")} کاربر انتخاب‌شده انجام شود؟`, purge ? "danger" : "warning");
-    if (!ok) return;
+    const ids = [...selected], { action, ...values } = bulk;
+    if (!action || !ids.length) return;
+    if (action.endsWith("Department") && !values.departmentId) return toast.warning("دپارتمان را انتخاب کنید");
+    if (action === "setLimits" && values.maxSessions === "" && values.maxAppSessions === "") return toast.warning("دست‌کم یکی از دو سقف را وارد کنید");
+    const purge = action === "purgeCards", n = fa(ids.length);
+    if (!(await confirm(BULK[action], purge
+      ? `${n} کاربر همراه همه سوابق حضور و ثبت‌های کارتشان برای همیشه حذف می‌شوند و کارتشان دیگر در گزارش‌ها نمی‌آید. این کار برگشت ندارد.`
+      : `«${BULK[action]}» برای ${n} کاربر انتخاب‌شده انجام شود؟`, purge ? "danger" : "warning"))) return;
     setBulkBusy(true);
     try {
-      const res = await fetch(`${API}/users/bulk-action`, { method: "POST", headers: { "Content-Type": "application/json", ...h() }, body: JSON.stringify({ ids, ...bulk }) });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) { toast.error(d.message || "خطا در عملیات"); return; }
+      const limits = Object.fromEntries((["maxSessions", "maxAppSessions"] as const).filter(k => values[k] !== "").map(k => [k, Number(values[k])]));
+      const d = await callApi("/users/bulk-action", "POST", { ids, action, departmentId: values.departmentId, role: values.role, gender: values.gender, ...limits });
       if (purge) {
-        toast.success(`${(d.deleted || 0).toLocaleString("fa-IR")} کاربر حذف شد`);
-        if (d.failed?.length) toast.warning(`${d.failed.length.toLocaleString("fa-IR")} مورد حذف نشد: ${d.failed.slice(0, 3).map((f: any) => `${f.name} (${f.reason})`).join("، ")}`);
+        toast.success(`${fa(d.deleted || 0)} کاربر حذف شد`);
+        if (d.failed?.length) toast.warning(`${fa(d.failed.length)} مورد حذف نشد: ${d.failed.slice(0, 3).map((f: any) => `${f.name} (${f.reason})`).join("، ")}`);
       } else toast.success("انجام شد");
       setSelected(new Set()); setBulk(b => ({ ...b, action: "" }));
       await load();
-    } finally { setBulkBusy(false); }
+    } catch (e: any) { toast.error(e.message); } finally { setBulkBusy(false); }
+  }
+  function exportCsv() {
+    const list = selected.size ? filtered.filter(u => selected.has(u.id)) : filtered;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([usersCsv(list)], { type: "text/csv;charset=utf-8" }));
+    a.download = "users.csv"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast.success(`${fa(list.length)} کاربر در فایل ذخیره شد`);
   }
 
-  // ADMIN: sign in as this user. The admin token is kept so the dashboard can switch back.
-  async function impersonate(u: User) {
-    const ok = await confirm("ورود به‌جای کاربر", `با حساب «${u.firstName} ${u.lastName}» وارد می‌شوید (حداکثر یک ساعت). این ورود ثبت می‌شود. ادامه می‌دهید؟`, "warning");
-    if (!ok) return;
-    const res = await fetch(`${API}/auth/impersonate/${u.id}`, { method: "POST", headers: h() });
-    const d = await res.json().catch(() => ({}));
-    if (!res.ok || !d.access_token) { toast.error(d.message || "ورود ناموفق بود"); return; }
-    try { localStorage.setItem("impersonator", JSON.stringify({ token, name: `${u.firstName} ${u.lastName}` })); } catch { /* ignore */ }
-    localStorage.setItem("token", d.access_token);
-    document.cookie = `token=${d.access_token}; path=/; max-age=${d.expires_in || 3600}; SameSite=Lax`;
-    window.location.href = "/dashboard";
-  }
+  const menu = (u: User): MenuItem[] => !isAdmin ? [] : [
+    ...(phone ? [{ label: "ویرایش", icon: Pencil, onClick: () => setForm({ user: u }) }] : []),
+    ...(u.role !== "ADMIN" && !u.disabled && u.id !== me!.id ? [{ label: "ورود به‌جای این کاربر", icon: LogIn, onClick: () => impersonate(u) }] : []),
+    ...(u.id !== me!.id && (u.appSessions || u.browserSessions) ? [{ label: "خروج از همه دستگاه‌ها", icon: LogOut, onClick: () => signOut(u) }] : []),
+    ...(u.id !== me!.id ? [u.disabled ? { label: "فعال کردن", icon: CheckCircle, onClick: () => toggleDisabled(u) } : { label: "غیرفعال کردن", icon: Ban, onClick: () => toggleDisabled(u), danger: true }] : []),
+  ];
 
-  // Stats
-  const active    = users.filter(u => !u.disabled).length;
-  const disabled  = users.filter(u => u.disabled).length;
-  const admins    = users.filter(u => u.role === "ADMIN" || u.role === "MANAGER").length;
-  const withCard  = users.filter(u => u.attendanceCardNo).length;
-
-  const DEFAULT_RULE = { employeeType: "FULL_TIME", scheduleId: "", otAllowed: true, noTimeWindow: false, checkInEnd: "", checkOutStart: "", dailyMinutes: "", otMaxDaily: "", otMaxMonthly: "" };
-
-  function onAdd() {
-    setEditing({ firstName: "", lastName: "", phone: "", email: "", password: "", role: "USER", maxSessions: 1, departmentIds: [], rule: { ...DEFAULT_RULE } });
-    setShowPwdField(false); setShowNewPwd(false);
-    setOpen(true);
-  }
-
-  async function onEdit(u: User) {
-    setEditing({ ...u, departmentIds: (u.userDepartments || []).map(x => x.departmentId), newPassword: "", rule: { ...DEFAULT_RULE } });
-    setShowPwdField(false); setShowNewPwd(false);
-    setOpen(true);
-    try {
-      const r = await fetch(`${API}/attendance/user-rules/${u.id}`, { headers: h() });
-      if (r.ok) {
-        const rule = await r.json();
-        if (rule) setEditing((s: any) => s && s.id === u.id ? ({ ...s, rule: { ...DEFAULT_RULE, ...Object.fromEntries(Object.entries(rule).map(([k, v]) => [k, v ?? (DEFAULT_RULE as any)[k] ?? ""])) } }) : s);
-      }
-    } catch { /* ignore */ }
-  }
-
-  async function onToggleDisable(u: User) {
-    const action = u.disabled ? "فعال‌سازی" : "غیرفعال‌سازی";
-    const ok = await confirm(`${action} کاربر`, `آیا از ${action} کاربر "${u.firstName} ${u.lastName}" اطمینان دارید؟`);
-    if (!ok) return;
-    const res = await fetch(`${API}/users/${u.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", ...h() },
-      body: JSON.stringify({ disabled: !u.disabled }),
-    });
-    if (res.ok) { toast.success(u.disabled ? "کاربر فعال شد" : "کاربر غیرفعال شد"); await load(); }
-    else toast.error("خطا در عملیات");
-  }
-
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!editing) return;
-    const isNew = !editing.id;
-
-    if (isNew && !editing.phone?.trim()) { toast.warning("شماره موبایل برای کاربر جدید الزامی است"); return; }
-    if (isNew && !editing.password?.trim()) { toast.warning("رمز عبور برای کاربر جدید الزامی است"); return; }
-
-    setSaving(true);
-    try {
-      const payload: any = {
-        firstName: editing.firstName, lastName: editing.lastName,
-        phone: editing.phone || null, email: editing.email || null,
-        role: editing.role, attendanceCardNo: editing.attendanceCardNo || null,
-        cooperationStartDate: editing.cooperationStartDate ? String(editing.cooperationStartDate).slice(0, 10) : null,
-        maxSessions: Number(editing.maxSessions) || 1,
-        departmentIds: editing.departmentIds,
-      };
-      if (isNew) payload.password = editing.password;
-      if (!isNew && editing.newPassword?.trim()) payload.password = editing.newPassword;
-
-      const url = isNew ? `${API}/users` : `${API}/users/${editing.id}`;
-      const res = await fetch(url, { method: isNew ? "POST" : "PATCH", headers: { "Content-Type": "application/json", ...h() }, body: JSON.stringify(payload) });
-      if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.message || "خطا در ذخیره"); }
-
-      const saved = await res.json().catch(() => null);
-      const savedId = isNew ? saved?.id : editing.id;
-      if (savedId && editing.rule) {
-        try {
-          await fetch(`${API}/attendance/user-rules/${savedId}`, { method: "PUT", headers: { "Content-Type": "application/json", ...h() }, body: JSON.stringify(editing.rule) });
-        } catch { /* best-effort */ }
-      }
-      toast.success(isNew ? "کاربر اضافه شد" : "کاربر ویرایش شد");
-      setOpen(false); setEditing(null); await load();
-    } catch (err: any) { toast.error(err.message || "خطا در ذخیره کاربر"); }
-    finally { setSaving(false); }
-  }
-
-  const ViewToggle = (
-    <div className="flex bg-theme-secondary p-1 border border-theme rounded-xl">
-      {(["list", "grid"] as const).map(v => (
-        <button key={v} onClick={() => setView(v)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${view === v ? "bg-theme-card shadow text-theme-primary" : "text-theme-muted hover:text-theme-secondary"}`}>
-          {v === "list" ? <><List className="w-3.5 h-3.5" />فهرست</> : <><LayoutGrid className="w-3.5 h-3.5" />کارت</>}
-        </button>
-      ))}
-    </div>
-  );
+  const filterCount = [role, department, sort !== "name"].filter(Boolean).length;
+  const empty = failed
+    ? <EmptyStateBox icon={UsersIcon} title="فهرست کاربران خوانده نشد" description={failed} actionLabel="تلاش دوباره" onAction={load} />
+    : <EmptyStateBox icon={UsersIcon} title={group === "birthday" ? "تا یک هفته آینده تولدی نیست" : "کاربری با این مشخصات نیست"} description={query || role || department ? "جستجو یا فیلترها را عوض کنید" : undefined} />;
 
   return (
     <div className="space-y-4" dir="rtl">
-      {ConfirmDlg}
-
-      <PageHeader
-        title="مدیریت کاربران"
-        subtitle={loading ? undefined : `${users.length.toLocaleString("fa-IR")} کاربر${disabled ? ` · ${disabled.toLocaleString("fa-IR")} غیرفعال` : ""}`}
-        icon={UsersIcon}
-        iconColor="from-emerald-500 to-emerald-600"
-        extra={ViewToggle}
+      {Dialog}
+      <PageHeader title="مدیریت کاربران" subtitle={loading ? undefined : `${fa(counts.active)} کاربر فعال`} icon={UsersIcon}
+        extra={
+          <div className="flex p-1 rounded-xl border border-theme bg-theme-secondary max-md:hidden">
+            {([["list", "فهرست", List], ["grid", "کارت", LayoutGrid]] as const).map(([v, l, Icon]) => (
+              <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-medium ${view === v ? "bg-theme-card shadow text-theme-primary" : "text-theme-muted hover:text-theme-secondary"}`}><Icon className="w-3.5 h-3.5" />{l}</button>
+            ))}
+          </div>
+        }
         actions={[
-          { label: "دپارتمان‌ها", icon: FolderTree, onClick: () => { window.location.href = "/dashboard/departments"; }, variant: "secondary" },
-          { label: "وارد دسته‌ای", icon: Upload, onClick: () => setBulkOpen(true), variant: "secondary" },
-          { label: "افزودن کاربر", icon: Plus, onClick: onAdd },
-        ]}
-      />
+          ...(phone ? [] : [{ label: "دپارتمان‌ها", icon: FolderTree, onClick: () => { window.location.href = "/dashboard/departments"; }, variant: "secondary" as const }]),
+          { label: "خروجی اکسل", icon: Download, onClick: exportCsv, variant: "secondary", disabled: !filtered.length },
+          ...(isAdmin ? [...(phone ? [] : [{ label: "ورود از فایل", icon: Upload, onClick: () => setImporting(true), variant: "secondary" as const }]), { label: "افزودن کاربر", icon: Plus, onClick: () => setForm({ user: null }) }] : []),
+        ]} />
 
-      {/* Stats row */}
-      {!loading && (
-        <div className="gap-3 grid grid-cols-2 lg:grid-cols-4">
-          <StatCard label="کل کاربران" value={users.length} color="from-brand-500 to-brand-600" />
-          <StatCard label="کاربران فعال" value={active} sub={disabled > 0 ? `${disabled} غیرفعال` : undefined} color="from-emerald-500 to-emerald-600" />
-          <StatCard label="مدیران و سرپرستان" value={admins} color="from-purple-500 to-purple-600" />
-          <StatCard label="کارت حضور ثبت‌شده" value={withCard} sub={`${users.length - withCard} بدون کارت`} color="from-amber-500 to-amber-600" />
+      {/* Groups: each is a count and a filter in one */}
+      <div className="flex flex-wrap gap-2 max-md:flex-nowrap max-md:overflow-x-auto max-md:-mx-4 max-md:px-4 max-md:[scrollbar-width:none]" role="group" aria-label="دسته کاربران">
+        {GROUPS.filter(g => !g.optional || counts[g.key] > 0).map(g => (
+          <button key={g.key} type="button" aria-pressed={group === g.key} onClick={() => { setGroup(g.key); setMissing(null); }}
+            className={`shrink-0 flex items-center gap-2 h-11 px-4 rounded-xl border text-sm transition-colors ${group === g.key ? "border-brand-600 bg-brand-600 text-white" : "border-theme bg-theme-card text-theme-secondary hover:bg-theme-hover"}`}>
+            {g.key === "online" && <span className={`w-2 h-2 rounded-full ${group === g.key ? "bg-white" : "bg-emerald-500"}`} />}
+            {g.key === "birthday" && <Cake className="w-4 h-4" />}
+            {g.label}<strong className="tabular-nums">{loading ? "…" : fa(counts[g.key])}</strong>
+          </button>
+        ))}
+      </div>
+      {group === "incomplete" && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="چه چیزی کم است">
+          {(Object.keys(MISSING) as MissingKey[]).map(k => {
+            const n = users.filter(u => !u.disabled && MISSING[k].test(u)).length;
+            return n > 0 && <button key={k} type="button" aria-pressed={missing === k} onClick={() => setMissing(missing === k ? null : k)} className={`h-9 px-3.5 rounded-full border text-xs ${missing === k ? "border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-300 font-medium" : "border-theme text-theme-secondary hover:bg-theme-hover"}`}>{MISSING[k].label} ({fa(n)})</button>;
+          })}
         </div>
       )}
 
-      <SearchBar value={query} onChange={setQuery} placeholder="جستجو نام، موبایل، ایمیل، کد کارت..." count={filtered.length} countLabel="کاربر">
-        <select value={roleFilter} onChange={e => setRoleFilter(e.target.value)} className="text-sm select-theme">
-          <option value="ALL">همه نقش‌ها</option>
-          <option value="ADMIN">مدیر ارشد</option>
-          <option value="MANAGER">مدیر</option>
-<option value="MANAGEMENT">مدیریت</option>
-          <option value="EXPERT">کارشناس</option>
-          <option value="USER">کاربر</option>
-        </select>
-        <select value={departmentFilter} onChange={e => setDepartmentFilter(e.target.value)} className="text-sm select-theme">
-          <option value="">همه دپارتمان‌ها</option>
-          {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-        </select>
-        <select value={kindFilter} onChange={e => setKindFilter(e.target.value)} className="text-sm select-theme">
-          <option value="">همه کاربران</option>
-          <option value="placeholder">کارت‌های بی‌نام («کارت …»)</option>
-          <option value="noCard">بدون کارت حضور</option>
-          <option value="noDept">بدون دپارتمان</option>
-        </select>
-        <label className="flex items-center gap-1.5 text-theme-secondary text-sm whitespace-nowrap cursor-pointer">
-          <input type="checkbox" checked={showDisabled} onChange={e => setShowDisabled(e.target.checked)} className="rounded accent-brand-600" />
-          نمایش غیرفعال {disabled > 0 && <span className="text-[10px] badge badge-warning">{disabled}</span>}
-        </label>
+      <SearchBar value={query} onChange={setQuery} placeholder="نام، موبایل، ایمیل یا کد کارت" count={loading ? undefined : filtered.length} countLabel="کاربر">
+        <PhoneFilters active={filterCount}>
+          <select aria-label="نقش" value={role} onChange={e => setRole(e.target.value)} className="select-theme text-sm md:w-auto!"><option value="">همه نقش‌ها</option>{Object.entries(ROLES).map(([k, r]) => <option key={k} value={k}>{r.label}</option>)}</select>
+          <select aria-label="دپارتمان" value={department} onChange={e => setDepartment(e.target.value)} className="select-theme text-sm md:w-auto!"><option value="">همه دپارتمان‌ها</option>{departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
+          <select aria-label="ترتیب" value={sort} onChange={e => setSort(e.target.value as keyof typeof SORTS)} className="select-theme text-sm md:w-auto!">{Object.entries(SORTS).map(([k, [l]]) => <option key={k} value={k}>ترتیب: {l}</option>)}</select>
+        </PhoneFilters>
       </SearchBar>
 
-      {/* Bulk actions */}
       {selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 rounded-xl border border-brand-300 dark:border-brand-800 bg-brand-50/60 dark:bg-brand-950/30 text-sm">
-          <span className="font-medium text-brand-700 dark:text-brand-300">{selected.size.toLocaleString("fa-IR")} کاربر انتخاب شده</span>
-          <select value={bulk.action} onChange={e => setBulk(b => ({ ...b, action: e.target.value }))} className="text-sm select-theme w-auto">
-            <option value="">انتخاب عملیات…</option>
-            {Object.entries(BULK_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-          {["addDepartment", "moveDepartment", "removeDepartment"].includes(bulk.action) && (
-            <select value={bulk.departmentId} onChange={e => setBulk(b => ({ ...b, departmentId: e.target.value }))} className="text-sm select-theme w-auto">
-              <option value="">دپارتمان…</option>
-              {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </select>
-          )}
-          {bulk.action === "setRole" && (
-            <select value={bulk.role} onChange={e => setBulk(b => ({ ...b, role: e.target.value }))} className="text-sm select-theme w-auto">
-              {Object.entries(ROLE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
-          )}
-          <button onClick={runBulk} disabled={!bulk.action || bulkBusy}
-            className={`px-3 py-1.5 rounded-lg text-white text-xs disabled:opacity-50 ${bulk.action === "purgeCards" ? "bg-red-600 hover:bg-red-700" : "bg-brand-600 hover:bg-brand-700"}`}>
-            {bulkBusy ? "در حال انجام…" : "اجرا"}
-          </button>
-          <button onClick={() => setSelected(new Set())} className="text-xs text-theme-muted hover:text-theme-primary mr-auto">لغو انتخاب</button>
+        <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 px-4 py-3 rounded-xl border border-brand-500 bg-theme-card shadow-lg text-sm">
+          <span className="font-medium text-brand-700 dark:text-brand-400">{fa(selected.size)} نفر انتخاب شده</span>
+          <select aria-label="کار گروهی" value={bulk.action} onChange={e => setBulk(b => ({ ...b, action: e.target.value as BulkAction | "" }))} className="select-theme text-sm w-auto!"><option value="">چه کاری انجام شود؟</option>{Object.entries(BULK).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+          {bulk.action.endsWith("Department") && <select aria-label="دپارتمان مقصد" value={bulk.departmentId} onChange={e => setBulk(b => ({ ...b, departmentId: e.target.value }))} className="select-theme text-sm w-auto!"><option value="">دپارتمان</option>{departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select>}
+          {bulk.action === "setRole" && <select aria-label="نقش تازه" value={bulk.role} onChange={e => setBulk(b => ({ ...b, role: e.target.value }))} className="select-theme text-sm w-auto!">{Object.entries(ROLES).map(([k, r]) => <option key={k} value={k}>{r.label}</option>)}</select>}
+          {bulk.action === "setGender" && <select aria-label="جنسیت" value={bulk.gender} onChange={e => setBulk(b => ({ ...b, gender: e.target.value }))} className="select-theme text-sm w-auto!">{Object.entries(GENDERS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
+          {bulk.action === "setLimits" && (["maxSessions", "maxAppSessions"] as const).map(k => (
+            <label key={k} className="flex items-center gap-1.5 text-xs text-theme-secondary">{k === "maxSessions" ? "مرورگر" : "برنامه"}<input type="number" min={0} max={50} dir="ltr" value={bulk[k]} onChange={e => setBulk(b => ({ ...b, [k]: e.target.value }))} placeholder="بی‌تغییر" className="input-theme text-sm w-24!" /></label>
+          ))}
+          <button type="button" onClick={runBulk} disabled={!bulk.action || bulkBusy} className={`text-sm disabled:opacity-50 ${bulk.action === "purgeCards" ? "btn-theme-danger" : "btn-theme-primary"}`}>{bulkBusy ? "در حال انجام..." : "انجام بده"}</button>
+          <button type="button" onClick={() => setSelected(new Set())} className="flex items-center gap-1 mr-auto h-9 px-2 text-xs text-theme-muted hover:text-theme-primary"><X className="w-3.5 h-3.5" />لغو انتخاب</button>
         </div>
       )}
 
-      {/* ── LIST VIEW ── */}
-      {view === "list" ? (
+      {!loading && shown.length === 0 ? empty : phone ? (
+        <ul className="rounded-2xl border border-theme bg-theme-card divide-y overflow-hidden">
+          {loading ? <li className="p-4"><SkeletonCards count={3} /></li> : shown.map(u => (
+            <li key={u.id} className={`flex items-start gap-3 py-3 pr-4 pl-1 ${u.disabled ? "opacity-60" : ""}`}>
+              <Avatar u={u} />
+              <button type="button" disabled={!isAdmin} onClick={() => setForm({ user: u })} className="flex-1 min-w-0 text-right">
+                <span className="block text-[15px] font-medium text-theme-primary truncate">{fullName(u)}</span>
+                <span className="block mt-0.5 text-xs text-theme-muted truncate">{[u.userDepartments?.[0]?.department?.name, lastSeen(u)].filter(Boolean).join("، ")}</span>
+                <span className="flex flex-wrap gap-1 mt-1.5"><RoleBadge u={u} /><Badges u={u} /></span>
+              </button>
+              <RowMenu items={menu(u)} label={`کارهای بیشتر برای ${fullName(u)}`} />
+            </li>
+          ))}
+        </ul>
+      ) : view === "list" ? (
         <div className="table-theme-container">
           <div className="overflow-x-auto">
-            <table className="table-theme">
-              <thead>
-                <tr>
-                  <th className="w-10"><input type="checkbox" checked={allOnPage} onChange={toggleAllOnPage} title="انتخاب همه‌ی این صفحه" /></th>
-                  <th>کاربر</th>
-                  <th>تماس</th>
-                  <th>نقش</th>
-                  <th>دپارتمان</th>
-                  <th>کد کارت</th>
-                  <th>وضعیت</th>
-                  <th>اقدامات</th>
-                </tr>
-              </thead>
-              {loading ? (
-                <SkeletonTable cols={8} rows={6} />
-              ) : (
+            <table className="table-theme [&_:is(td,th)]:px-3!">
+              <thead><tr>
+                {isAdmin && <th className="w-10"><input type="checkbox" checked={allShown} onChange={toggleShown} aria-label="انتخاب همه این صفحه" className="w-4 h-4 accent-brand-600" /></th>}
+                <th style={{ textAlign: "right" }}>کاربر</th><th>نقش و دپارتمان</th><th>تماس</th><th>تولد</th><th>آخرین بازدید</th>{isAdmin && <th><span className="sr-only">کارها</span></th>}
+              </tr></thead>
+              {loading ? <SkeletonTable cols={7} rows={8} /> : (
                 <tbody>
-                  {filtered.length === 0 ? (
-                    <EmptyStateRow icon={UsersIcon} title="کاربری یافت نشد" description={query ? "عبارت جستجو را تغییر دهید" : undefined} actionLabel={!query ? "افزودن کاربر" : undefined} onAction={!query ? onAdd : undefined} colSpan={8} />
-                  ) : paged.map(u => (
-                    <tr key={u.id} className={`${u.disabled ? "opacity-55" : ""} ${selected.has(u.id) ? "bg-brand-50/60 dark:bg-brand-950/20" : ""}`}>
-                      <td><input type="checkbox" checked={selected.has(u.id)} onChange={() => toggleSel(u.id)} /></td>
-                      {/* Name + email */}
+                  {shown.map(u => (
+                    <tr key={u.id} className={selected.has(u.id) ? "bg-brand-500/5" : ""}>
+                      {isAdmin && <td className="text-center"><input type="checkbox" checked={selected.has(u.id)} onChange={() => toggle(u.id)} aria-label={`انتخاب ${fullName(u)}`} className="w-4 h-4 accent-brand-600" /></td>}
                       <td>
-                        <div className="flex items-center gap-3 text-justify">
-                          <div className={`w-9 h-9 rounded-full bg-gradient-to-br ${u.disabled ? "from-slate-400 to-slate-500" : avatarColor(u)} flex items-center justify-center text-white text-xs font-semibold shrink-0`}>
-                            {u.disabled ? <UserX className="w-3.5 h-3.5" /> : (u.firstName?.[0] || u.phone?.[0] || "U").toUpperCase()}
-                          </div>
+                        <div className={`flex items-center gap-3 ${u.disabled ? "opacity-60" : ""}`}>
+                          <Avatar u={u} />
                           <div className="min-w-0">
-                            <div className="font-medium text-theme-primary text-sm">{u.firstName} {u.lastName}</div>
-                            {u.email && (
-                              <div className="flex items-center gap-1 mt-0.5 text-theme-muted text-xs">
-                                <Mail className="w-3 h-3 shrink-0" />
-                                <span className="max-w-[160px] truncate" dir="ltr">{u.email}</span>
-                              </div>
-                            )}
+                            <div className="font-medium text-theme-primary whitespace-nowrap">{fullName(u)}</div>
+                            <div className="flex flex-wrap gap-1 mt-1 [&>.badge]:whitespace-nowrap"><Badges u={u} />{u.attendanceCardNo ? <span className="badge badge-neutral">کارت <bdi dir="ltr">{u.attendanceCardNo}</bdi></span> : <Missing>بدون کارت</Missing>}</div>
                           </div>
                         </div>
                       </td>
-                      {/* Phone */}
                       <td>
-                        <div className="flex justify-center items-center gap-1 text-theme-secondary text-sm" dir="ltr">
-                          {u.phone ? <><Phone className="w-3 h-3 text-theme-muted" />{u.phone}</> : <span className="text-theme-muted">—</span>}
+                        <div className="flex flex-wrap justify-center gap-1 min-w-[150px] max-w-[240px] mx-auto [&>.badge]:whitespace-nowrap">
+                          <RoleBadge u={u} />
+                          {u.userDepartments?.slice(0, 2).map(d => <span key={d.departmentId} className="badge badge-teal">{d.department?.name}</span>)}
+                          {(u.userDepartments?.length ?? 0) > 2 && <span className="badge badge-neutral" title={u.userDepartments!.slice(2).map(d => d.department?.name).join("، ")}>{fa(u.userDepartments!.length - 2)} دپارتمان دیگر</span>}
                         </div>
                       </td>
-                      <td><RoleBadge role={u.role} /></td>
-                      {/* Departments */}
-                      <td>
-                        <div className="flex flex-wrap justify-center gap-1">
-                          {u.userDepartments?.length
-                            ? u.userDepartments.slice(0, 2).map(x => <span key={x.departmentId} className="badge badge-teal">{x.department?.name || x.departmentId}</span>)
-                            : <span className="text-theme-muted text-sm">—</span>}
-                          {(u.userDepartments?.length || 0) > 2 && <span className="badge badge-neutral">+{u.userDepartments!.length - 2}</span>}
-                        </div>
+                      <td className="text-center">
+                        {u.phone ? <a href={`tel:+${u.phone.replace(/^\+/, "")}`} dir="ltr" className="block whitespace-nowrap tabular-nums text-theme-primary hover:text-brand-600">{showPhone(u.phone)}</a> : <Missing>موبایل ندارد</Missing>}
+                        {u.email && <span dir="ltr" title={u.email} className="block max-w-[170px] mx-auto truncate text-xs text-theme-muted">{u.email}</span>}
                       </td>
-                      {/* Card */}
-                      <td>
-                        {u.attendanceCardNo
-                          ? <span className="flex items-center gap-1 font-mono text-theme-secondary text-xs"><Hash className="w-3 h-3" />{u.attendanceCardNo}</span>
-                          : <span className="text-theme-muted text-xs">—</span>}
+                      <td className="text-center whitespace-nowrap">
+                        {u.birthDate ? <>{faDay(u.birthDate)}<span className="block text-xs text-theme-muted">{fa(ageOf(u.birthDate)!)} ساله</span></> : isAdmin ? <button type="button" onClick={() => setForm({ user: u })} className="text-xs text-brand-700 dark:text-brand-400 hover:underline">ثبت تاریخ تولد</button> : <Missing>ثبت نشده</Missing>}
                       </td>
-                      {/* Status */}
-                      <td>
-                        {u.disabled
-                          ? <span className="badge badge-warning"><Ban className="me-0.5 w-3 h-3" />غیرفعال</span>
-                          : <span className="badge badge-success"><CheckCircle className="me-0.5 w-3 h-3" />فعال</span>}
-                      </td>
-                      {/* Actions */}
-                      <td>
-                        <div className="flex justify-center gap-1.5">
-                          <button onClick={() => onEdit(u)} className="gap-1 px-2.5 py-1 text-xs btn-theme-secondary">
-                            <Pencil className="w-3 h-3" />ویرایش
-                          </button>
-                          <button
-                            onClick={() => onToggleDisable(u)}
-                            title={u.disabled ? "فعال‌سازی" : "غیرفعال‌سازی"}
-                            className={`text-xs py-1 px-2.5 rounded-lg border transition-all ${u.disabled
-                              ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100"
-                              : "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800 hover:bg-amber-100"}`}
-                          >
-                            {u.disabled ? <CheckCircle className="w-3 h-3" /> : <Ban className="w-3 h-3" />}
-                          </button>
-                          {me?.role === "ADMIN" && u.role !== "ADMIN" && !u.disabled && u.id !== me.id && (
-                            <button onClick={() => impersonate(u)} title="ورود به‌جای این کاربر" className="text-xs py-1 px-2.5 rounded-lg border border-theme text-theme-secondary hover:text-brand-600 hover:border-brand-400">
-                              <LogIn className="w-3 h-3" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
+                      <td><Seen u={u} /></td>
+                      {isAdmin && (
+                        <td>
+                          <div className="flex items-center justify-end gap-1">
+                            <button type="button" onClick={() => setForm({ user: u })} className="btn-theme-secondary text-xs whitespace-nowrap"><Pencil className="w-3.5 h-3.5 ml-1" />ویرایش</button>
+                            <RowMenu items={menu(u)} label={`کارهای بیشتر برای ${fullName(u)}`} />
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -450,455 +293,77 @@ export default function UsersPage() {
           </div>
         </div>
       ) : (
-        /* ── GRID VIEW ── */
-        <div className="gap-4 grid sm:grid-cols-2 lg:grid-cols-3">
-          {loading ? (
-            <SkeletonCards count={6} />
-          ) : filtered.length === 0 ? (
-            <EmptyStateBox icon={UsersIcon} title="کاربری یافت نشد" actionLabel={!query ? "افزودن کاربر" : undefined} onAction={!query ? onAdd : undefined} />
-          ) : paged.map(u => (
-            <div key={u.id} className={`card-theme ${u.disabled ? "opacity-60" : ""}`}>
-              <div className="card-theme-body">
-                {/* Avatar + name + role */}
-                <div className="flex justify-between items-start mb-4">
-                  <div className="flex items-center gap-3">
-                    <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${u.disabled ? "from-slate-400 to-slate-500" : avatarColor(u)} flex items-center justify-center text-white font-bold text-sm shrink-0`}>
-                      {u.disabled ? <UserX className="w-4 h-4" /> : (u.firstName?.[0] || "?").toUpperCase()}
-                    </div>
-                    <div>
-                      <div className="font-semibold text-theme-primary text-sm">{u.firstName} {u.lastName}</div>
-                      <RoleBadge role={u.role} />
-                    </div>
-                  </div>
-                  {u.disabled
-                    ? <span className="text-[10px] badge badge-warning">غیرفعال</span>
-                    : <span className="text-[10px] badge badge-success">فعال</span>}
+        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+          {loading ? <SkeletonCards count={6} /> : shown.map(u => (
+            <article key={u.id} className={`flex flex-col rounded-2xl border border-theme bg-theme-card p-4 ${u.disabled ? "opacity-70" : ""}`}>
+              <div className="flex items-start gap-3">
+                <Avatar u={u} />
+                <div className="flex-1 min-w-0">
+                  <h2 className="font-semibold text-theme-primary truncate">{fullName(u)}</h2>
+                  <div className="flex flex-wrap gap-1 mt-1.5"><RoleBadge u={u} /><Badges u={u} /></div>
                 </div>
-
-                {/* Info rows */}
-                <div className="space-y-2 mb-4 text-xs">
-                  {u.phone && (
-                    <div className="flex items-center gap-2 text-theme-secondary" dir="ltr">
-                      <Phone className="w-3.5 h-3.5 text-theme-muted shrink-0" />
-                      <span>{u.phone}</span>
-                    </div>
-                  )}
-                  {u.email && (
-                    <div className="flex items-center gap-2 text-theme-secondary">
-                      <Mail className="w-3.5 h-3.5 text-theme-muted shrink-0" />
-                      <span className="truncate" dir="ltr">{u.email}</span>
-                    </div>
-                  )}
-                  {u.cooperationStartDate && (
-                    <div className="flex items-center gap-2 text-theme-secondary text-xs">شروع همکاری: {new Date(u.cooperationStartDate).toLocaleDateString("fa-IR", { timeZone: "UTC" })}</div>
-                  )}
-                  {u.attendanceCardNo && (
-                    <div className="flex items-center gap-2 text-theme-secondary">
-                      <CreditCard className="w-3.5 h-3.5 text-theme-muted shrink-0" />
-                      <span dir="ltr" className="font-mono">کارت: {u.attendanceCardNo}</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Departments */}
-                {(u.userDepartments?.length || 0) > 0 && (
-                  <div className="flex flex-wrap gap-1 mb-4">
-                    {u.userDepartments!.slice(0, 3).map(x => <span key={x.departmentId} className="badge badge-teal">{x.department?.name}</span>)}
-                    {u.userDepartments!.length > 3 && <span className="badge badge-neutral">+{u.userDepartments!.length - 3}</span>}
-                  </div>
-                )}
-
-                {/* Actions */}
-                <div className="flex gap-2 pt-1 border-theme border-t">
-                  <button onClick={() => onEdit(u)} className="flex-1 justify-center gap-1 mt-3 py-1.5 text-xs btn-theme-secondary">
-                    <Pencil className="w-3 h-3" />ویرایش
-                  </button>
-                  <button
-                    onClick={() => onToggleDisable(u)}
-                    className={`mt-3 text-xs py-1.5 px-3 rounded-lg border transition-all ${u.disabled
-                      ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200"
-                      : "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200"}`}
-                  >
-                    {u.disabled ? <CheckCircle className="w-3 h-3" /> : <Ban className="w-3 h-3" />}
-                  </button>
-                </div>
+                <RowMenu items={menu(u)} label={`کارهای بیشتر برای ${fullName(u)}`} />
               </div>
-            </div>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 my-4 text-sm">
+                <dt className="text-theme-muted">موبایل</dt><dd className="text-theme-primary" >{u.phone ? <bdi dir="ltr" className="tabular-nums">{showPhone(u.phone)}</bdi> : <Missing>ندارد</Missing>}</dd>
+                <dt className="text-theme-muted">تولد</dt><dd className="text-theme-primary">{u.birthDate ? `${faDay(u.birthDate)} (${fa(ageOf(u.birthDate)!)} ساله)` : <Missing>ثبت نشده</Missing>}</dd>
+                <dt className="text-theme-muted">دپارتمان</dt><dd className="text-theme-primary">{u.userDepartments?.map(d => d.department?.name).join("، ") || <Missing>ندارد</Missing>}</dd>
+                {u.cooperationStartDate && <><dt className="text-theme-muted">شروع همکاری</dt><dd className="text-theme-primary">{faDay(u.cooperationStartDate)}</dd></>}
+              </dl>
+              <div className="flex items-center justify-between gap-2 mt-auto pt-3 border-t border-theme">
+                <Seen u={u} />
+                {isAdmin && <button type="button" onClick={() => setForm({ user: u })} className="btn-theme-secondary text-xs"><Pencil className="w-3.5 h-3.5 ml-1" />ویرایش</button>}
+              </div>
+            </article>
           ))}
         </div>
       )}
 
-      {/* Pagination */}
-      {!loading && filtered.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 text-sm">
-          <div className="flex items-center gap-2 text-theme-muted">
-            <span>نمایش</span>
-            <select value={pageSize} onChange={e => setPageSize(+e.target.value)} className="input-theme text-sm w-auto py-1">
-              {[25, 50, 100, 200].map(n => <option key={n} value={n}>{n.toLocaleString("fa-IR")}</option>)}
-            </select>
-            <span>از {filtered.length.toLocaleString("fa-IR")} کاربر</span>
-          </div>
+      {!loading && filtered.length > 25 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-1 text-sm">
+          <label className="flex items-center gap-2 text-theme-muted">در هر صفحه<select value={pageSize} onChange={e => setPageSize(+e.target.value)} className="select-theme text-sm w-auto!">{[25, 50, 100, 200].map(n => <option key={n} value={n}>{fa(n)}</option>)}</select></label>
           <div className="flex items-center gap-2">
-            <button disabled={page <= 1} onClick={() => setPage(p => Math.max(1, p - 1))} className="px-3 py-1 rounded-lg bg-theme-secondary border border-theme text-theme-primary disabled:opacity-40">قبلی</button>
-            <span className="text-theme-muted">صفحه {page.toLocaleString("fa-IR")} از {totalPages.toLocaleString("fa-IR")}</span>
-            <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)} className="px-3 py-1 rounded-lg bg-theme-secondary border border-theme text-theme-primary disabled:opacity-40">بعدی</button>
+            <button type="button" disabled={current <= 1} onClick={() => setPage(current - 1)} className="btn-theme-secondary text-sm disabled:opacity-40">قبلی</button>
+            <span className="text-theme-muted">صفحه {fa(current)} از {fa(pages)}</span>
+            <button type="button" disabled={current >= pages} onClick={() => setPage(current + 1)} className="btn-theme-secondary text-sm disabled:opacity-40">بعدی</button>
           </div>
         </div>
       )}
 
-      {/* Add/Edit Modal */}
-      <Modal
-        open={open}
-        onClose={() => { setOpen(false); setEditing(null); }}
-        title={editing?.id ? "ویرایش کاربر" : "افزودن کاربر جدید"}
-        size="lg"
-        footer={<>
-          <button type="button" onClick={() => { setOpen(false); setEditing(null); }} className="text-sm btn-theme-secondary">انصراف</button>
-          <button form="user-form" type="submit" disabled={saving} className="disabled:opacity-50 text-sm btn-theme-primary">{saving ? "در حال ذخیره..." : "ذخیره"}</button>
-        </>}
-      >
-        <form id="user-form" onSubmit={onSubmit} className="space-y-4">
-          <div className="gap-3 grid grid-cols-2">
-            <div>
-              <label className="block mb-1.5 font-medium text-theme-secondary text-xs">نام *</label>
-              <input required value={editing?.firstName || ""} onChange={e => setEditing((s: any) => ({ ...s, firstName: e.target.value }))} className="text-sm input-theme" placeholder="نام" />
-            </div>
-            <div>
-              <label className="block mb-1.5 font-medium text-theme-secondary text-xs">نام خانوادگی *</label>
-              <input required value={editing?.lastName || ""} onChange={e => setEditing((s: any) => ({ ...s, lastName: e.target.value }))} className="text-sm input-theme" placeholder="نام خانوادگی" />
-            </div>
-          </div>
-
-          <div className="gap-3 grid grid-cols-2">
-            <div>
-              <label className="block mb-1.5 font-medium text-theme-secondary text-xs">
-                شماره موبایل {!editing?.id && <span className="text-red-500">*</span>}
-              </label>
-              <div className="relative">
-                <Phone className="top-1/2 right-3 absolute w-4 h-4 text-theme-muted -translate-y-1/2" />
-                <input type="tel" dir="ltr" value={editing?.phone || ""} onChange={e => setEditing((s: any) => ({ ...s, phone: e.target.value }))} className="pr-10 text-sm input-theme" placeholder="09123456789" />
-              </div>
-            </div>
-            <div>
-              <label className="block mb-1.5 font-medium text-theme-secondary text-xs">ایمیل (اختیاری)</label>
-              <div className="relative">
-                <Mail className="top-1/2 right-3 absolute w-4 h-4 text-theme-muted -translate-y-1/2" />
-                <input type="email" dir="ltr" value={editing?.email || ""} onChange={e => setEditing((s: any) => ({ ...s, email: e.target.value }))} className="pr-10 text-sm input-theme" placeholder="email@example.com" />
-              </div>
-            </div>
-          </div>
-
-          <div className="gap-3 grid grid-cols-2">
-            <div>
-              <label className="block mb-1.5 font-medium text-theme-secondary text-xs">کد کارت حضور و غیاب</label>
-              <div className="relative">
-                <CreditCard className="top-1/2 right-3 absolute w-4 h-4 text-theme-muted -translate-y-1/2" />
-                <input type="text" dir="ltr" value={editing?.attendanceCardNo || ""} onChange={e => setEditing((s: any) => ({ ...s, attendanceCardNo: e.target.value }))} className="pr-10 text-sm input-theme" placeholder="مثلاً 1024" />
-              </div>
-            </div>
-            <div>
-              <label className="block mb-1.5 font-medium text-theme-secondary text-xs">تاریخ شروع همکاری</label>
-              <JalaliDatePicker className="text-sm input-theme" value={editing?.cooperationStartDate ? String(editing.cooperationStartDate).slice(0, 10) : ""} onChange={v => setEditing((s: any) => ({ ...s, cooperationStartDate: v || null }))} />
-            </div>
-            <div>
-              <label className="block mb-1.5 font-medium text-theme-secondary text-xs">نقش</label>
-              <div className="relative">
-                <ShieldCheck className="top-1/2 right-3 absolute w-4 h-4 text-theme-muted -translate-y-1/2" />
-                <select value={editing?.role || "USER"} onChange={e => setEditing((s: any) => ({ ...s, role: e.target.value }))} className="pr-10 text-sm select-theme">
-                  <option value="USER">کاربر</option>
-                  <option value="EXPERT">کارشناس</option>
-                  <option value="MANAGER">مدیر</option>
-<option value="MANAGEMENT">مدیریت</option>
-                  <option value="ADMIN">مدیر ارشد</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          {/* Session limit */}
-          <div className="gap-3 grid grid-cols-2">
-            <div>
-              <label className="block mb-1.5 font-medium text-theme-secondary text-xs flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5" />
-                حداکثر نشست همزمان
-              </label>
-              <input
-                type="number" min={0} max={20} dir="ltr"
-                value={editing?.maxSessions ?? 1}
-                onChange={e => setEditing((s: any) => ({ ...s, maxSessions: Math.max(0, parseInt(e.target.value) || 0) }))}
-                className="text-sm input-theme w-full"
-              />
-              <p className="mt-1 text-theme-muted text-xs">
-                {(editing?.maxSessions ?? 1) === 0 ? "نامحدود" : `هنگام ورود جدید، ${editing?.maxSessions ?? 1} نشست باقی می‌ماند`}
-              </p>
-            </div>
-          </div>
-
-          {/* Password */}
-          {!editing?.id ? (
-            <div>
-              <label className="block mb-1.5 font-medium text-theme-secondary text-xs">رمز عبور <span className="text-red-500">*</span></label>
-              <div className="relative">
-                <input type={showNewPwd ? "text" : "password"} value={editing?.password || ""} onChange={e => setEditing((s: any) => ({ ...s, password: e.target.value }))} required className="pl-10 text-sm input-theme" placeholder="حداقل ۶ کاراکتر" />
-                <button type="button" onClick={() => setShowNewPwd(v => !v)} className="top-1/2 left-3 absolute text-theme-muted hover:text-theme-secondary -translate-y-1/2">
-                  {showNewPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div>
-              {!showPwdField ? (
-                <button type="button" onClick={() => setShowPwdField(true)} className="flex items-center gap-2 text-brand-600 dark:text-brand-400 text-sm hover:underline">
-                  <KeyRound className="w-4 h-4" />تغییر رمز عبور
-                </button>
-              ) : (
-                <div>
-                  <label className="block mb-1.5 font-medium text-theme-secondary text-xs">رمز عبور جدید (خالی = بدون تغییر)</label>
-                  <div className="relative">
-                    <input type={showNewPwd ? "text" : "password"} value={editing?.newPassword || ""} onChange={e => setEditing((s: any) => ({ ...s, newPassword: e.target.value }))} className="pl-10 text-sm input-theme" placeholder="رمز جدید..." />
-                    <button type="button" onClick={() => setShowNewPwd(v => !v)} className="top-1/2 left-3 absolute text-theme-muted hover:text-theme-secondary -translate-y-1/2">
-                      {showNewPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                  <button type="button" onClick={() => { setShowPwdField(false); setEditing((s: any) => ({ ...s, newPassword: "" })); }} className="mt-1 text-theme-muted text-xs hover:underline">لغو تغییر رمز</button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Departments */}
-          <div>
-            <label className="block mb-1.5 font-medium text-theme-secondary text-xs">دپارتمان‌ها</label>
-            <div className="bg-theme-secondary p-3 border border-theme rounded-xl">
-              <div className="flex flex-wrap gap-1 mb-2 min-h-[24px]">
-                {(editing?.departmentIds || []).map((id: string) => {
-                  const d = departments.find(x => x.id === id);
-                  if (!d) return null;
-                  return (
-                    <span key={id} className="gap-1 badge badge-teal">
-                      {d.name}
-                      <button type="button" onClick={() => setEditing((s: any) => ({ ...s, departmentIds: s.departmentIds.filter((x: string) => x !== id) }))} className="hover:opacity-70">×</button>
-                    </span>
-                  );
-                })}
-              </div>
-              <input placeholder="جستجوی دپارتمان..." value={deptSearch} onChange={e => setDeptSearch(e.target.value)} className="mb-2 text-xs input-theme" />
-              <div className="border border-theme rounded-lg max-h-28 overflow-auto">
-                {departments.filter(d => d.name.includes(deptSearch)).map(d => (
-                  <label key={d.id} className="flex items-center gap-2 hover:bg-theme-hover px-3 py-1.5 text-xs transition-colors cursor-pointer">
-                    <input type="checkbox" checked={(editing?.departmentIds || []).includes(d.id)}
-                      onChange={() => setEditing((s: any) => {
-                        const arr = [...(s.departmentIds || [])];
-                        const idx = arr.indexOf(d.id);
-                        if (idx >= 0) arr.splice(idx, 1); else arr.push(d.id);
-                        return { ...s, departmentIds: arr };
-                      })} className="rounded text-brand-600" />
-                    <span className="text-theme-secondary">{d.name}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Attendance rule */}
-          <div className="pt-4 border-theme border-t">
-            <div className="flex items-center gap-2 mb-3">
-              <Clock className="w-4 h-4 text-brand-500" />
-              <span className="font-medium text-theme-primary text-sm">تنظیمات حضور و غیاب</span>
-            </div>
-            <div className="gap-3 grid grid-cols-1 sm:grid-cols-2">
-              <div>
-                <label className="block mb-1.5 text-theme-secondary text-xs">نوع کارمند</label>
-                <select value={editing?.rule?.employeeType || "FULL_TIME"} onChange={e => setEditing((s: any) => ({ ...s, rule: { ...s.rule, employeeType: e.target.value } }))} className="text-sm input-theme">
-                  <option value="FULL_TIME">تمام‌وقت (اضافه‌کار و تاخیر محاسبه می‌شود)</option>
-                  <option value="HOURLY">ساعتی (فقط ساعت حضور؛ بدون اضافه‌کار)</option>
-                </select>
-              </div>
-              {(editing?.rule?.employeeType || "FULL_TIME") === "FULL_TIME" && (
-                <div>
-                  <label className="block mb-1.5 text-theme-secondary text-xs">تاریخ تبدیل از ساعتی به تمام‌وقت</label>
-                  <JalaliDatePicker className="text-sm input-theme" value={editing?.rule?.fullTimeFrom ? String(editing.rule.fullTimeFrom).slice(0, 10) : ""} onChange={v => setEditing((s: any) => ({ ...s, rule: { ...s.rule, fullTimeFrom: v || null } }))} />
-                  <p className="mt-1 text-[11px] text-theme-muted">اگر پر شود، روزهای قبل از این تاریخ همچنان ساعتی محاسبه می‌شوند و از این تاریخ به بعد تمام‌وقت. خالی = از ابتدا تمام‌وقت.</p>
-                </div>
-              )}
-              <div>
-                <label className="block mb-1.5 text-theme-secondary text-xs">گروه / برنامه کاری</label>
-                <select value={editing?.rule?.scheduleId || ""} onChange={e => setEditing((s: any) => ({ ...s, rule: { ...s.rule, scheduleId: e.target.value } }))} className="text-sm input-theme">
-                  <option value="">پیش‌فرض سازمان</option>
-                  {schedules.filter(sc => !sc.isDefault).map(sc => <option key={sc.id} value={sc.id}>{sc.name}</option>)}
-                </select>
-              </div>
-              <div className="flex items-center gap-4 mt-6">
-                <label className="flex items-center gap-2 text-theme-primary text-sm">
-                  <input type="checkbox" checked={!!editing?.rule?.flexEnabled} onChange={e => setEditing((s: any) => ({ ...s, rule: { ...s.rule, flexEnabled: e.target.checked } }))} /> شناوری
-                </label>
-                <label className="flex items-center gap-2 text-theme-primary text-sm" title="ورود از همان ساعت واقعی حساب می‌شود (مثلاً ۶ صبح)، بدون تاخیر/تعجیل؛ اضافه‌کار فقط مازاد ساعت موظف">
-                  <input type="checkbox" checked={!!editing?.rule?.noTimeWindow} onChange={e => setEditing((s: any) => ({ ...s, rule: { ...s.rule, noTimeWindow: e.target.checked } }))} /> بدون محدودیت ساعت ورود/خروج
-                </label>
-                {editing?.rule?.employeeType !== "HOURLY" && (
-                  <label className="flex items-center gap-2 text-theme-primary text-sm">
-                    <input type="checkbox" checked={editing?.rule?.otAllowed !== false} onChange={e => setEditing((s: any) => ({ ...s, rule: { ...s.rule, otAllowed: e.target.checked } }))} /> اضافه‌کار مجاز
-                  </label>
-                )}
-              </div>
-              {editing?.rule?.flexEnabled && (
-                <div>
-                  <label className="block mb-1.5 text-theme-secondary text-xs">مهلت تکمیلی شناوری (دقیقه، اختیاری)</label>
-                  <input type="number" dir="ltr" value={editing?.rule?.graceMinutes ?? ""} onChange={e => setEditing((s: any) => ({ ...s, rule: { ...s.rule, graceMinutes: e.target.value } }))} className="text-sm input-theme" placeholder="پیش‌فرض گروه" />
-                </div>
-              )}
-              <div>
-                <label className="block mb-1.5 text-theme-secondary text-xs">پایان بازه ورود (اختیاری)</label>
-                <input type="time" dir="ltr" value={editing?.rule?.checkInEnd || ""} onChange={e => setEditing((s: any) => ({ ...s, rule: { ...s.rule, checkInEnd: e.target.value } }))} className="text-sm input-theme" />
-              </div>
-              <div>
-                <label className="block mb-1.5 text-theme-secondary text-xs">شروع بازه خروج (اختیاری)</label>
-                <input type="time" dir="ltr" value={editing?.rule?.checkOutStart || ""} onChange={e => setEditing((s: any) => ({ ...s, rule: { ...s.rule, checkOutStart: e.target.value } }))} className="text-sm input-theme" />
-              </div>
-              <div>
-                <label className="block mb-1.5 text-theme-secondary text-xs">ساعت کار مورد نیاز (دقیقه)</label>
-                <input type="number" dir="ltr" value={editing?.rule?.dailyMinutes ?? ""} onChange={e => setEditing((s: any) => ({ ...s, rule: { ...s.rule, dailyMinutes: e.target.value } }))} className="text-sm input-theme" placeholder="پیش‌فرض/گروه" />
-              </div>
-              {editing?.rule?.employeeType !== "HOURLY" && <>
-                <div>
-                  <label className="block mb-1.5 text-theme-secondary text-xs">حداکثر اضافه‌کار روزانه (دقیقه)</label>
-                  <input type="number" dir="ltr" value={editing?.rule?.otMaxDaily ?? ""} onChange={e => setEditing((s: any) => ({ ...s, rule: { ...s.rule, otMaxDaily: e.target.value } }))} className="text-sm input-theme" placeholder="پیش‌فرض سازمان" />
-                </div>
-                <div>
-                  <label className="block mb-1.5 text-theme-secondary text-xs">حداکثر اضافه‌کار ماهانه (دقیقه)</label>
-                  <input type="number" dir="ltr" value={editing?.rule?.otMaxMonthly ?? ""} onChange={e => setEditing((s: any) => ({ ...s, rule: { ...s.rule, otMaxMonthly: e.target.value } }))} className="text-sm input-theme" placeholder="پیش‌فرض سازمان" />
-                </div>
-              </>}
-            </div>
-            <p className="mt-2 text-[11px] text-theme-muted">فیلدهای خالی از مقدار پیش‌فرض «قوانین کارکرد» سازمان استفاده می‌کنند.</p>
-          </div>
-        </form>
-      </Modal>
-
-      {bulkOpen && (
-        <BulkImportModal departments={departments} onClose={() => setBulkOpen(false)} onImported={async () => { setBulkOpen(false); await load(); }} />
-      )}
-
+      {form && <UserForm user={form.user} departments={departments} schedules={schedules} onClose={() => setForm(null)} onSaved={() => { setForm(null); load(); }} />}
+      {importing && <BulkImportModal departments={departments} onClose={() => setImporting(false)} onImported={async () => { setImporting(false); await load(); }} />}
     </div>
   );
 }
 
-function BulkImportModal({ onClose, onImported, departments }: { onClose: () => void; onImported: () => void; departments: Array<{ id: string; name: string }> }) {
-  const toast = useToast();
-  const [text, setText]         = React.useState("");
-  const [preview, setPreview]   = React.useState<Array<Record<string, string>> | null>(null);
-  const [headers, setHeaders]   = React.useState<string[] | null>(null);
-  const [mapping, setMapping]   = React.useState<Record<string, string>>({});
-  const [fileName, setFileName] = React.useState<string | null>(null);
-  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+const Missing = ({ children }: { children: React.ReactNode }) => <span className="text-xs text-theme-muted">{children}</span>;
+const RoleBadge = ({ u }: { u: User }) => <span className={`badge ${ROLES[u.role]?.badge ?? "badge-neutral"}`}>{ROLES[u.role]?.label ?? u.role}</span>;
 
-  function parseCSV(src: string) {
-    const lines = src.split(/\r?\n/).filter(l => l.trim().length > 0);
-    if (!lines.length) return { headers: [], rows: [] };
-    const delim = lines[0].includes("\t") ? "\t" : ",";
-    const parseLine = (line: string) => {
-      const cols: string[] = []; let cur = ""; let inQ = false;
-      for (let i = 0; i < line.length; i++) {
-        const c = line[i];
-        if (c === '"') { if (inQ && line[i + 1] === '"') { cur += '"'; i++; } else inQ = !inQ; }
-        else if (c === delim && !inQ) { cols.push(cur); cur = ""; }
-        else cur += c;
-      }
-      cols.push(cur);
-      return cols.map(c => c.trim());
-    };
-    const h = parseLine(lines[0]);
-    const rows = lines.slice(1).map(line => { const c = parseLine(line); const o: Record<string, string> = {}; h.forEach((k, i) => { o[k] = c[i] ?? ""; }); return o; });
-    return { headers: h, rows };
-  }
-
-  function process(src: string) {
-    setText(src);
-    const { headers: h, rows } = parseCSV(src);
-    setHeaders(h); setPreview(rows);
-    if (h.length && !Object.keys(mapping).length) {
-      const map: Record<string, string> = {};
-      for (const hdr of h) {
-        const l = hdr.toLowerCase();
-        if (!map.phone      && (l.includes("phone")  || l.includes("تلفن") || l.includes("موبایل")))    map.phone = hdr;
-        if (!map.firstName  && (l.includes("first")  || l === "نام"))                                     map.firstName = hdr;
-        if (!map.lastName   && (l.includes("last")   || l.includes("خانوادگی")))                          map.lastName = hdr;
-        if (!map.role       && (l === "role"          || l.includes("نقش")))                               map.role = hdr;
-        if (!map.departmentId && (l.includes("department") || l.includes("دپارتمان")))                    map.departmentId = hdr;
-        if (!map.password   && l.includes("pass"))                                                         map.password = hdr;
-        if (!map.email      && l.includes("email"))                                                        map.email = hdr;
-      }
-      setMapping(map);
-    }
-  }
-
-  async function importNow() {
-    if (!preview?.length) { toast.warning("هیچ داده‌ای وجود ندارد"); return; }
-    const users = preview.map(r => ({
-      phone:        mapping.phone        ? r[mapping.phone]        : r.phone,
-      email:        mapping.email        ? r[mapping.email]        : r.email,
-      firstName:    mapping.firstName    ? r[mapping.firstName]    : r.firstName,
-      lastName:     mapping.lastName     ? r[mapping.lastName]     : r.lastName,
-      role:         mapping.role         ? r[mapping.role]         : "USER",
-      departmentId: mapping.departmentId ? r[mapping.departmentId] : r.departmentId,
-      password:     mapping.password     ? r[mapping.password]     : r.password,
-    }));
-    try {
-      const res = await fetch(`${API}/users/bulk`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ users }) });
-      if (!res.ok) throw new Error(await res.text());
-      const data = await res.json();
-      toast.success(`وارد شده: ${data.imported} | خطاها: ${data.errors?.length || 0}`);
-      onImported();
-    } catch (err: any) { toast.error("خطا: " + (err?.message || String(err))); }
-  }
-
+function Avatar({ u }: { u: User }) {
   return (
-    <Modal open onClose={onClose} title="وارد کردن دسته‌ای کاربران (CSV)" size="xl"
-      footer={<><button onClick={onClose} className="text-sm btn-theme-secondary">انصراف</button><button onClick={importNow} disabled={!preview?.length} className="gap-1.5 disabled:opacity-50 text-sm btn-theme-primary"><Upload className="w-4 h-4" />وارد کن</button></>}
-    >
-      <div className="space-y-4">
-        <div className="gap-4 grid grid-cols-2">
-          <div>
-            <label className="block mb-1.5 font-medium text-theme-secondary text-xs">آپلود فایل CSV</label>
-            <label className="flex flex-col justify-center items-center hover:bg-theme-hover p-6 border-2 border-theme border-dashed rounded-xl transition-colors cursor-pointer">
-              <Upload className="mb-2 w-6 h-6 text-theme-muted" />
-              <span className="text-theme-muted text-xs">{fileName || "کلیک کنید یا بکشید"}</span>
-              <input type="file" accept=".csv,text/csv" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (!f) return; setFileName(f.name); f.text().then(process); }} />
-            </label>
-          </div>
-          <div>
-            <label className="block mb-1.5 font-medium text-theme-secondary text-xs">یا متن CSV پیست کنید</label>
-            <textarea rows={8} value={text} onChange={e => process(e.target.value)} className="font-mono text-xs resize-none input-theme" placeholder="firstName,lastName,phone,role" dir="ltr" />
-          </div>
-        </div>
-        {headers && headers.length > 0 && (
-          <div className="bg-theme-secondary p-4 border border-theme rounded-xl">
-            <div className="mb-2 font-medium text-theme-primary text-xs">نقشه‌بندی ستون‌ها</div>
-            <div className="gap-2 grid grid-cols-2">
-              {["phone","firstName","lastName","role","departmentId","password","email"].map(field => (
-                <label key={field} className="flex items-center gap-2 text-xs">
-                  <span className="w-24 text-theme-secondary text-right">{field}</span>
-                  <select className="flex-1 py-1 text-xs select-theme" value={mapping[field] || ""} onChange={e => setMapping(m => ({ ...m, [field]: e.target.value }))}>
-                    <option value="">-- انتخاب --</option>
-                    {headers.map(h => <option key={h} value={h}>{h}</option>)}
-                  </select>
-                </label>
-              ))}
-            </div>
-          </div>
-        )}
-        {preview && preview.length > 0 && (
-          <div>
-            <div className="mb-1.5 font-medium text-theme-secondary text-xs">پیش‌نمایش ({preview.length} ردیف)</div>
-            <div className="table-theme-container max-h-40 overflow-auto">
-              <table className="table-theme text-xs">
-                <thead><tr>{Object.keys(preview[0]).slice(0, 6).map(h => <th key={h}>{h}</th>)}</tr></thead>
-                <tbody>{preview.slice(0, 8).map((r, i) => <tr key={i}>{Object.values(r).slice(0, 6).map((v, j) => <td key={j}>{v}</td>)}</tr>)}</tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </div>
-    </Modal>
+    <span className="relative flex items-center justify-center w-10 h-10 rounded-full bg-brand-500/15 text-brand-700 dark:text-brand-400 text-sm font-semibold shrink-0">
+      {u.firstName?.[0] || u.lastName?.[0] || "؟"}
+      {!u.disabled && isOnline(u) && <span className="absolute bottom-0 left-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-800" />}
+    </span>
+  );
+}
+
+/** What stands out about this person right now. */
+function Badges({ u }: { u: User }) {
+  const days = birthdayIn(u.birthDate);
+  return <>
+    {u.disabled && <span className="badge badge-danger">غیرفعال</span>}
+    {!u.disabled && days !== null && <span className="badge badge-warning"><Cake className="w-3 h-3 ml-0.5" />{days === 0 ? "امروز تولدش است" : days === 1 ? "فردا تولدش است" : `تولد ${fa(days)} روز دیگر`}</span>}
+    {u.gender && <span className="badge badge-neutral">{GENDERS[u.gender]}</span>}
+  </>;
+}
+
+function Seen({ u }: { u: User }) {
+  return (
+    <div className="flex items-center justify-center gap-2 text-xs whitespace-nowrap">
+      <span className={isOnline(u) ? "text-emerald-700 dark:text-emerald-400 font-medium" : "text-theme-muted"}>{lastSeen(u)}</span>
+      {!!u.appSessions && <span title={`برنامه نصب‌شده: ${fa(u.appSessions)} نشست`} className="flex items-center gap-0.5 text-brand-700 dark:text-brand-400"><Smartphone className="w-3.5 h-3.5" />{u.appSessions > 1 && fa(u.appSessions)}</span>}
+      {!!u.browserSessions && <span title={`مرورگر: ${fa(u.browserSessions)} نشست`} className="flex items-center gap-0.5 text-theme-secondary"><Monitor className="w-3.5 h-3.5" />{u.browserSessions > 1 && fa(u.browserSessions)}</span>}
+    </div>
   );
 }
