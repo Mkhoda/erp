@@ -11,7 +11,7 @@ export const DEFAULT_URLS: Record<string, string> = {
 };
 const SAFE_MODE_PROMPT = 'You are a helpful, safe, and professional assistant. Respond in the same language as the user. Avoid harmful content.';
 // Providers whose chat endpoint speaks the OpenAI streaming (SSE) dialect
-const STREAMING_TYPES = new Set(['openrouter', 'openai', 'groq', 'deepseek', 'omni', 'custom', 'ollama']);
+export const STREAMING_TYPES = new Set(['openrouter', 'openai', 'groq', 'deepseek', 'omni', 'custom', 'ollama']);
 const MODELS_TTL_MS = 6 * 3600_000;
 const FIRST_TOKEN_TIMEOUT_MS = 90_000;
 const IDLE_TIMEOUT_MS = 120_000;

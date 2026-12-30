@@ -2,7 +2,7 @@
 import React from "react";
 import {
   ListTodo, ChevronRight, ChevronLeft, Loader2, Plus, Pencil, Trash2, Clock, CheckCircle2, Circle,
-  AlertTriangle, Lock, Save, FolderCog, Repeat, CalendarClock, X, ListChecks, Flag, RotateCcw, ArrowUp, ArrowDown, ListX,
+  AlertTriangle, Lock, Save, FolderCog, Repeat, CalendarClock, X, ListChecks, Sparkles, Flag, RotateCcw, ArrowUp, ArrowDown, ListX,
 } from "lucide-react";
 import { pageTitle } from "../../../../lib/branding";
 import { readError } from "../../../../lib/http";
@@ -10,6 +10,8 @@ import JalaliDayNav from "../../../components/ui/JalaliDayNav";
 import Modal from "../../../components/ui/Modal";
 import { useToast } from "../../../components/ui/Toast";
 import { useConfirm } from "../../../components/ui/ConfirmDialog";
+import ImproveText, { useAssistant } from "../../../components/assistant/ImproveText";
+import ReportChat from "../../../components/assistant/ReportChat";
 import { J_MONTHS, STATUS_FA, STATE_META, toFa, faNum, fmtMin, faTime, faDateTime, faDate } from "../../../components/work-log/meta";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
@@ -43,6 +45,8 @@ export default function MyWorkLogPage() {
   const [editEntry, setEditEntry] = React.useState<any>(null);
   const [taskModal, setTaskModal] = React.useState<any>(null);
   const [catModal, setCatModal] = React.useState(false);
+  const assistant = useAssistant();
+  const [chatOpen, setChatOpen] = React.useState(false);
   // Edit mode: add global tasks to my list / finish (تموم شد) tasks I no longer have.
   const [editMode, setEditMode] = React.useState(false);
   const [catForm, setCatForm] = React.useState<{ id?: string; name: string; color: string }>({ name: "", color: "#3b82f6" });
@@ -189,6 +193,9 @@ export default function MyWorkLogPage() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {assistant.reportChat && editable && (
+            <button onClick={() => setChatOpen(true)} className="btn-theme-primary text-sm"><Sparkles className="w-4 h-4 ml-1.5" /> پر کردن روز با دستیار</button>
+          )}
           <JalaliDayNav value={date} onChange={go} max={b?.today} today={b?.today} />
         </div>
       </div>
@@ -329,6 +336,7 @@ export default function MyWorkLogPage() {
                             <input type="number" min={0} max={59} dir="ltr" placeholder="دقیقه" value={logForm.m} onChange={e => setLogForm(s => ({ ...s, m: e.target.value }))} className="input-theme text-sm w-20" />
                             <input placeholder="شرح کار (اختیاری)" value={logForm.note} onChange={e => setLogForm(s => ({ ...s, note: e.target.value }))} className="input-theme text-sm flex-1 min-w-40" />
                             <button onClick={() => addEntry(t.id)} disabled={logSaving} className="btn-theme-primary text-xs py-1.5 disabled:opacity-50">{logSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "ثبت"}</button>
+                            {assistant.improveText && <ImproveText value={logForm.note} kind="note" onUse={note => setLogForm(s => ({ ...s, note }))} className="w-full" />}
                             {remaining != null && <span className="text-[11px] text-theme-muted w-full">حداکثر قابل ثبت برای این روز: <span dir="ltr">{fmtMin(remaining)}</span></span>}
                           </div>
                         )}
@@ -360,6 +368,7 @@ export default function MyWorkLogPage() {
                             <input value={editEntry.note} onChange={ev => setEditEntry((s: any) => ({ ...s, note: ev.target.value }))} className="input-theme text-sm flex-1 min-w-32" />
                             <button onClick={saveEntryEdit} className="p-1.5 rounded text-green-600 hover:bg-green-500/10"><Save className="w-4 h-4" /></button>
                             <button onClick={() => setEditEntry(null)} className="p-1.5 rounded text-theme-muted"><X className="w-4 h-4" /></button>
+                            {assistant.improveText && <ImproveText value={editEntry.note} kind="note" onUse={note => setEditEntry((s: any) => ({ ...s, note }))} className="w-full" />}
                           </div>
                         ) : (
                           <div className="flex items-start gap-2">
@@ -397,6 +406,7 @@ export default function MyWorkLogPage() {
                 <textarea rows={7} value={report} onChange={e => setReport(e.target.value)} disabled={!(b.report ? editableExisting : editable)}
                   placeholder={editable ? "امروز چه کارهایی انجام دادید؟ (الزامی برای هر روز)" : "گزارشی ثبت نشده"}
                   className="input-theme text-sm resize-y disabled:opacity-70" />
+                {assistant.improveText && (b.report ? editableExisting : editable) && <ImproveText key={date} value={report} kind="report" onUse={setReport} />}
                 {(b.report ? editableExisting : editable) && (
                   <div className="flex justify-end">
                     <button onClick={saveReport} disabled={savingReport} className="btn-theme-primary text-sm flex items-center gap-1 disabled:opacity-50">
@@ -410,12 +420,15 @@ export default function MyWorkLogPage() {
         </>
       )}
 
+      <ReportChat open={chatOpen} onClose={() => setChatOpen(false)} board={b} remaining={remaining} onSaved={() => load(date)} />
+
       {/* Task create/edit */}
       <Modal open={!!taskModal} onClose={() => setTaskModal(null)} title={taskModal?.id ? "ویرایش وظیفه" : "وظیفه جدید"} size="md"
         footer={<><button onClick={() => setTaskModal(null)} className="btn-theme-secondary text-sm">انصراف</button><button onClick={saveTask} className="btn-theme-primary text-sm">ذخیره</button></>}>
         {taskModal && (
           <div className="space-y-3">
-            <div><label className="block mb-1 text-sm text-theme-secondary">عنوان *</label><input value={taskModal.title} onChange={e => setTaskModal((s: any) => ({ ...s, title: e.target.value }))} className="input-theme text-sm" /></div>
+            <div><label className="block mb-1 text-sm text-theme-secondary">عنوان *</label><input value={taskModal.title} onChange={e => setTaskModal((s: any) => ({ ...s, title: e.target.value }))} className="input-theme text-sm" />
+              {assistant.improveText && <ImproveText value={taskModal.title} kind="task" onUse={title => setTaskModal((s: any) => ({ ...s, title }))} />}</div>
             <div><label className="block mb-1 text-sm text-theme-secondary">توضیحات</label><textarea rows={3} value={taskModal.description || ""} onChange={e => setTaskModal((s: any) => ({ ...s, description: e.target.value }))} className="input-theme text-sm resize-none" /></div>
             <div className="grid grid-cols-2 gap-3">
               <div>

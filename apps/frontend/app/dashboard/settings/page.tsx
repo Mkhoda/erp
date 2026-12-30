@@ -4,7 +4,7 @@ import {
   SlidersHorizontal, Globe, Smartphone, Database,
   Save, MessageSquare, Eye, EyeOff, AlertCircle,
   Loader2, Shield, Clock, RefreshCw, Info, Send,
-  CheckCircle, XCircle, Tag, GitCommit, Maximize2, CheckCircle2, History, Gamepad2, Rocket, Wifi,
+  CheckCircle, XCircle, Tag, GitCommit, Maximize2, CheckCircle2, History, Gamepad2, Rocket, Wifi, Sparkles,
 } from "lucide-react";
 import { useToast } from "../../components/ui/Toast";
 import { useConfirm } from "../../components/ui/ConfirmDialog";
@@ -12,6 +12,7 @@ import { readError } from "../../../lib/http";
 import Modal from "../../components/ui/Modal";
 import SessionSettings from "../../components/settings/SessionSettings";
 import NetworkSettings from "../../components/settings/NetworkSettings";
+import AssistantSettings from "../../components/settings/AssistantSettings";
 import { DEFAULT_SYSTEM_NAME, pageTitle, refreshSystemName } from "../../../lib/branding";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
@@ -682,6 +683,7 @@ export default function SettingsPage() {
     { id: "bale",      label: "پیامک OTP",     icon: MessageSquare },
     { id: "security",  label: "نشست‌ها",        icon: Shield },
     { id: "network",   label: "شبکه و ورود",    icon: Wifi },
+    { id: "assistant", label: "دستیار هوشمند",  icon: Sparkles },
     { id: "messaging", label: "پیام‌رسانی",     icon: MessageSquare },
     { id: "games",     label: "بازی‌ها",        icon: Gamepad2 },
     { id: "general",   label: "عمومی",          icon: Globe },
@@ -717,6 +719,7 @@ export default function SettingsPage() {
           {tab === "bale"      && <BaleTab />}
           {tab === "security"  && <SessionSettings />}
           {tab === "network"   && <NetworkSettings />}
+          {tab === "assistant" && <AssistantSettings />}
           {tab === "messaging" && <MessagingTab />}
           {tab === "games" && <GamesTab />}
 

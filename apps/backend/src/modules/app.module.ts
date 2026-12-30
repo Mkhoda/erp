@@ -23,6 +23,7 @@ import { TicketsModule } from './tickets/tickets.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PushModule } from './push/push.module';
 import { WorkLogModule } from './work-log/work-log.module';
+import { AiAssistantModule } from './ai-assistant/ai-assistant.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { PerformanceModule } from './performance/performance.module';
 import { GamesModule } from './games/games.module';
@@ -59,6 +60,7 @@ import { LoggingInterceptor } from '../common/logging.interceptor';
     NotificationsModule,
     PushModule,
     WorkLogModule,
+    AiAssistantModule,
     AnalyticsModule,
     PerformanceModule,
     GamesModule,
