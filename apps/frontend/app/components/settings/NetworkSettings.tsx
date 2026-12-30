@@ -54,6 +54,8 @@ export default function NetworkSettings() {
 
   const me = toInt(net.yourIp);
   const covers = (list: Range[]) => me != null && list.some(r => { const b = bounds(r.text); return !!b && me >= b[0] && me <= b[1]; });
+  // Every sign-in arriving from one address means a gateway hides the real ones, so inside and outside look the same.
+  const only = net.recentIps.length === 1 && net.recentIps[0].count >= 20 ? net.recentIps[0] : null;
   const dirty = otp !== net.otpOutsideEnabled || JSON.stringify(ranges.map(r => r.text)) !== JSON.stringify(net.ranges.map(r => r.text)) || JSON.stringify(gateways) !== JSON.stringify(net.gatewayIps);
 
   function parse(raw: string): Range | string {
@@ -81,6 +83,19 @@ export default function NetworkSettings() {
   return (
     <div>
       {Dialog}
+      {only && (
+        <div role="alert" className="flex items-start gap-3 mb-6 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm leading-7 text-amber-800 dark:text-amber-300">
+          <AlertTriangle className="w-5 h-5 mt-1 shrink-0" />
+          <div>
+            <p className="font-semibold">سامانه داخل و بیرون سازمان را از هم تشخیص نمی‌دهد</p>
+            <p>
+              هر {fa(only.count)} ورود دو هفته اخیر با آی‌پی <Code>{only.ip}</Code> دیده شده است؛ این آدرس درگاه است، نه کاربر.{" "}
+              {only.trusted ? "چون در رنج‌های داخلی است، از کسی کد بله خواسته نمی‌شود، حتی از بیرون." : "برای همین از همه کد بله خواسته می‌شود، حتی داخل سازمان."}{" "}
+              درگاه باید آی‌پی واقعی کاربر را در هدر <Code>X-Forwarded-For</Code> بفرستد.
+            </p>
+          </div>
+        </div>
+      )}
       <SettingsBlock title="آی‌پی شما" hint="اگر داخل سازمان هستید باید آی‌پی همین دستگاه را ببینید. اگر از بیرون وصل هستید باید آی‌پی اینترنتی خودتان را ببینید، نه یک آی‌پی داخلی.">
         <div className="flex flex-wrap items-center gap-3">
           <span className={`flex items-center justify-center w-11 h-11 rounded-2xl ${net.trusted ? "bg-brand-500/15 text-brand-700 dark:text-brand-400" : "bg-amber-500/15 text-amber-700 dark:text-amber-400"}`}><Wifi className="w-5 h-5" /></span>
