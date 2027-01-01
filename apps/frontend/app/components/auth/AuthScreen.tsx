@@ -85,8 +85,11 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Mo
       .then((r) => {
         // The cookie can be gone while the token is still good (Safari drops script cookies after a week)
         if (r.ok) { storeToken(token); window.location.replace(safeRedirect(new URLSearchParams(window.location.search).get("redirect"))); return; }
-        localStorage.removeItem("token");
-        document.cookie = "token=; path=/; max-age=0";
+        // Only a refusal ends the sign-in: during a deploy the server answers 5xx for a moment
+        if (r.status === 401 || r.status === 403) {
+          localStorage.removeItem("token");
+          document.cookie = "token=; path=/; max-age=0";
+        }
         setReady(true);
       })
       .catch(() => setReady(true));

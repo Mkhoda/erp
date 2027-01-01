@@ -4,6 +4,7 @@ import React from "react";
 import { DEFAULT_SYSTEM_NAME } from "../lib/branding";
 import { ToastProvider } from "./components/ui/Toast";
 import GlobalErrorReporter from "./components/GlobalErrorReporter";
+import UpdatePrompt from "./components/UpdatePrompt";
 
 export const viewport: Viewport = {
   themeColor: [
@@ -82,6 +83,7 @@ export default function RootLayout({
         {/* One toast host for the whole app: errors anywhere (incl. error boundaries) show here */}
         <ToastProvider>
           <GlobalErrorReporter />
+          <UpdatePrompt />
           {children}
         </ToastProvider>
       </body>

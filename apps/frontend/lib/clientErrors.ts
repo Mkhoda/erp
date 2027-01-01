@@ -1,4 +1,5 @@
 import { emitToast } from "../app/components/ui/Toast";
+import { offerUpdateIfDeployed } from "./appUpdate";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "/api";
 const DEDUPE_MS = 5000;
@@ -48,22 +49,15 @@ export function handleClientError(err: unknown, source: string, digest?: string)
   } catch { /* ignore */ }
 }
 
-/** Chunk files from an older build are gone after a deploy: a reload fetches the new ones. */
+/** Chunk files from an older build are gone after a deploy: updating loads the new ones. */
 const CHUNK_ERROR_RE = /ChunkLoadError|Loading (CSS )?chunk [\w.-]+ failed|Failed to fetch dynamically imported module|Importing a module script failed/i;
 export function isChunkLoadError(err: unknown): boolean {
   return CHUNK_ERROR_RE.test(describeError(err).message);
 }
 
-/** Auto-reload at most once per 30s so a permanently broken chunk cannot cause a reload loop. */
-export function reloadForNewBuild(): boolean {
-  try {
-    const last = Number(sessionStorage.getItem("chunk-reload-at") || 0);
-    if (Date.now() - last < 30_000) return false;
-    sessionStorage.setItem("chunk-reload-at", String(Date.now()));
-  } catch { /* storage unavailable: still reload once */ }
-  emitToast("نسخهٔ جدید برنامه بارگذاری می‌شود…", "info");
-  setTimeout(() => window.location.reload(), 1200);
-  return true;
+/** After a deploy the person is offered the update; otherwise (e.g. a network drop) it is an ordinary error. */
+export async function handleChunkError(err: unknown, source: string): Promise<void> {
+  if (!(await offerUpdateIfDeployed())) handleClientError(err, source);
 }
 
 /** The worker is needed for a real install on older browsers, not only for push, so every visitor gets it. */

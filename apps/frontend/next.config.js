@@ -1,3 +1,15 @@
+const { execSync } = require('child_process');
+
+// Identifies this build for the "new version" prompt (lib/appUpdate.ts). Kept in the environment so that every
+// build worker, which loads this file again, gets the same value.
+if (!process.env.APP_BUILD_ID) {
+  try {
+    process.env.APP_BUILD_ID = execSync('git rev-parse HEAD', { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch {
+    process.env.APP_BUILD_ID = String(Date.now()); // no git here (e.g. the Docker build)
+  }
+}
+
 const isProd = process.env.NODE_ENV === 'production';
 
 // Content-Security-Policy.
@@ -26,6 +38,7 @@ const csp = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  env: { APP_BUILD_ID: process.env.APP_BUILD_ID },
 
   images: {
     remotePatterns: [

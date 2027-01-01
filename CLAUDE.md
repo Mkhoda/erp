@@ -262,6 +262,9 @@ if (token) {
 } else { setReady(true); }
 ```
 
+### New-version prompt
+`APP_BUILD_ID` (git commit, set in `next.config.js`) is compiled into the pages and into `/app-version`. `UpdatePrompt` (root layout) compares them on open, on return to the app and every 5 minutes, and reloads only after the user agrees. Never reload for a new build on your own; missing chunks go through `handleChunkError`. `public/sw.js` must not cache pages.
+
 ### Theme Classes
 Use these, never raw Tailwind colors for themed elements:
 - Backgrounds: `bg-theme-primary`, `bg-theme-card`, `bg-theme-secondary`, `bg-theme-hover`

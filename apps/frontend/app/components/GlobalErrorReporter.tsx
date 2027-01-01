@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { handleClientError, isChunkLoadError, purgeLegacyServiceWorkers, registerAppWorker, reloadForNewBuild } from "../../lib/clientErrors";
+import { handleChunkError, handleClientError, isChunkLoadError, purgeLegacyServiceWorkers, registerAppWorker } from "../../lib/clientErrors";
 
 /**
  * Mounted once in the root layout. Catches errors that no error boundary sees
@@ -13,18 +13,14 @@ export default function GlobalErrorReporter() {
     const onError = (e: ErrorEvent) => {
       // Harmless browser noise, not an application failure
       if (/ResizeObserver loop/i.test(e.message)) return;
-      if (isChunkLoadError(e.error ?? e.message)) {
-        if (reloadForNewBuild()) return;
-      }
+      if (isChunkLoadError(e.error ?? e.message)) { handleChunkError(e.error ?? e.message, "window"); return; }
       handleClientError(e.error ?? e.message, "window");
     };
 
     const onRejection = (e: PromiseRejectionEvent) => {
       const reason = e.reason;
       if (reason?.name === "AbortError") return; // user-cancelled request
-      if (isChunkLoadError(reason)) {
-        if (reloadForNewBuild()) return;
-      }
+      if (isChunkLoadError(reason)) { handleChunkError(reason, "promise"); return; }
       handleClientError(reason, "promise");
     };
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { handleClientError, isChunkLoadError, reloadForNewBuild } from '../lib/clientErrors';
+import { handleChunkError, handleClientError, isChunkLoadError } from '../lib/clientErrors';
 
 const RETRY_KEY = 'render-error-retries';
 const MAX_AUTO_RETRIES = 2;
@@ -22,7 +22,8 @@ export default function Error({
   const [giveUp, setGiveUp] = useState(false);
 
   useEffect(() => {
-    if (isChunkLoadError(error) && reloadForNewBuild()) return;
+    // Rendering again cannot bring a missing script back; the button below reloads the page instead.
+    if (isChunkLoadError(error)) { handleChunkError(error, 'render'); setGiveUp(true); return; }
     handleClientError(error, 'render', error.digest);
 
     let attempts: number[] = [];
@@ -43,7 +44,7 @@ export default function Error({
       <div className="flex items-center gap-4 bg-theme-card border border-theme rounded-xl px-5 py-4 text-sm text-theme-secondary">
         <span>این بخش بارگذاری نشد.</span>
         <button
-          onClick={() => { try { sessionStorage.removeItem(RETRY_KEY); } catch { /* ignore */ } reset(); }}
+          onClick={() => { if (isChunkLoadError(error)) { window.location.reload(); return; } try { sessionStorage.removeItem(RETRY_KEY); } catch { /* ignore */ } reset(); }}
           className="btn-theme-primary px-4 py-2 text-xs"
         >
           تلاش مجدد
