@@ -1,7 +1,22 @@
-// Web Push service worker: shows notifications unless an open page confirms the person already sees the news
+// App service worker. Push: shows notifications unless an open page confirms the person already sees the news
 // there (lib/push.ts, answerPushChecks), and focuses/opens the right page on click.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+
+// Older Chromium browsers only offer a real install to a site whose worker handles page loads. Pages always come
+// from the network (nothing is cached, so no stale builds); this only replaces the browser's own offline error.
+const OFFLINE_PAGE = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ارزش</title>
+<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0F2A12;color:#fff;font-family:Tahoma,sans-serif;text-align:center}button{font:inherit;padding:10px 28px;border:0;border-radius:12px;background:#fff;color:#0F2A12}</style></head>
+<body><div>اتصال به سامانه برقرار نشد. اینترنت خود را بررسی کنید.</div><button onclick="location.reload()">تلاش دوباره</button></body></html>`;
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.mode !== 'navigate' || request.destination !== 'document' || request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || /^\/(api|uploads)\//.test(url.pathname)) return;
+  event.respondWith(fetch(request).catch(() =>
+    new Response(OFFLINE_PAGE, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
+});
 
 // iOS/Safari cancels the subscription when a push shows no notification, so there it is always shown.
 const MUST_SHOW = /iPhone|iPad|Macintosh/.test(self.navigator.userAgent) && !/Chrome|Firefox/.test(self.navigator.userAgent);

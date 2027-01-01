@@ -66,9 +66,14 @@ export function reloadForNewBuild(): boolean {
   return true;
 }
 
+/** The worker is needed for a real install on older browsers, not only for push, so every visitor gets it. */
+export async function registerAppWorker(): Promise<void> {
+  try { await navigator.serviceWorker?.register("/sw.js"); } catch { /* unsupported or blocked */ }
+}
+
 /**
  * Browsers that installed the old next-pwa worker keep it running and serve stale pages and scripts.
- * Remove old workers and their caches. /sw.js stays: it is the push worker now, and unregistering it
+ * Remove old workers and their caches. /sw.js stays: it is the app and push worker now, and unregistering it
  * destroys the device's push subscription. A browser that still runs the old worker from that same
  * address gets the new file through update().
  */

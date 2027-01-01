@@ -3,7 +3,7 @@ import React from "react";
 import { Download, EllipsisVertical, MonitorDown, Share, Smartphone, SquarePlus } from "lucide-react";
 import Modal from "./ui/Modal";
 import { useToast } from "./ui/Toast";
-import { installGuide, InstallGuide, useInstall } from "../../lib/install";
+import { installGuide, InstallGuide, useInstall, verifyAndroidInstall } from "../../lib/install";
 
 const Key = ({ children }: { children: React.ReactNode }) => <bdi className="font-medium text-theme-primary">{children}</bdi>;
 const Ic = ({ icon: I }: { icon: React.ElementType }) => <I className="inline w-4 h-4 mx-0.5 text-brand-600 dark:text-brand-400" />;
@@ -38,8 +38,26 @@ const STEPS: Record<InstallGuide, { title: string; steps: React.ReactNode[] }> =
     title: "نصب روی اندروید",
     steps: [
       <>منوی مرورگر <Ic icon={EllipsisVertical} /> را باز کنید.</>,
-      <><Key>Install app</Key> یا <Key>Add to Home screen</Key> (افزودن به صفحه اصلی) را بزنید و تأیید کنید.</>,
+      <><Key>Install app</Key> (نصب برنامه) یا <Key>Add to Home screen</Key> (افزودن به صفحه اصلی) را بزنید.</>,
+      <>اگر پرسید، <Key>Install</Key> (نصب) را انتخاب کنید، نه <Key>Create shortcut</Key> (ایجاد میان‌بر). میان‌بر فقط یک نشانک با نشان کروم است.</>,
       <>اگر این گزینه نیست، شاید برنامه از قبل نصب است؛ آیکن «ارزش» را بین برنامه‌ها ببینید.</>,
+    ],
+  },
+  insecure: {
+    title: "از نشانی اصلی نصب کنید",
+    steps: [
+      <>این صفحه با نشانی ناامن (بدون https) باز شده و مرورگر از اینجا فقط میان‌بر می‌سازد.</>,
+      <>سامانه را از <a href="https://sja.arzeshinstitute.ir" className="font-medium text-brand-700 dark:text-brand-400 underline"><bdi dir="ltr">https://sja.arzeshinstitute.ir</bdi></a> باز کنید.</>,
+      <>آنجا دوباره «نصب برنامه» را بزنید.</>,
+    ],
+  },
+  "shortcut-only": {
+    title: "نصب کامل تأیید نشد",
+    steps: [
+      <>اگر آیکن «ارزش» نشان کروم دارد، فقط میان‌بر ساخته شده است. کروم برای نصب کامل باید به سرور گوگل وصل شود و معمولاً همین اتصال برقرار نشده است.</>,
+      <>آیکن نشان‌دار را از صفحه اصلی حذف کنید.</>,
+      <>کروم و <Key>Google Play services</Key> را به‌روز کنید و مطمئن شوید گوشی به سرویس‌های گوگل دسترسی دارد؛ شاید لازم باشد شبکه را عوض کنید.</>,
+      <>این صفحه را در کروم تازه کنید و دوباره «نصب برنامه» را بزنید.</>,
     ],
   },
   "desktop-chromium": {
@@ -65,23 +83,30 @@ export default function InstallApp({ className = "" }: { className?: string }) {
   const { installed, install } = useInstall();
   const toast = useToast();
   const [guide, setGuide] = React.useState<InstallGuide | null>(null);
-  if (installed) return null;
+  const [checking, setChecking] = React.useState(false);
+  if (installed && !guide && !checking) return null;
   const g = guide ? STEPS[guide] : null;
 
   async function click() {
     const r = await install();
     if (r === "guide") setGuide(installGuide());
-    else if (r === "accepted") toast.success("برنامه نصب شد؛ آن را از آیکنش باز کنید");
+    else if (r === "accepted") {
+      setChecking(true);
+      const real = await verifyAndroidInstall();
+      setChecking(false);
+      if (real === false) setGuide("shortcut-only");
+      else toast.success("برنامه نصب شد؛ آن را از آیکنش باز کنید");
+    }
   }
 
   return (
     <>
-      <button type="button" onClick={click}
+      <button type="button" onClick={click} disabled={checking}
         className={`flex items-center gap-3 w-full rounded-2xl border border-theme bg-theme-card px-4 py-3 text-right transition-colors hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${className}`}>
         <span className="flex items-center justify-center w-10 h-10 rounded-xl bg-brand-500/15 text-brand-700 dark:text-brand-400 shrink-0"><Smartphone className="w-5 h-5" /></span>
         <span className="flex-1 min-w-0">
-          <span className="block text-sm font-medium text-theme-primary">نصب برنامه</span>
-          <span className="block mt-0.5 text-xs text-theme-muted">ورود ماندگار و اعلان پیام‌ها روی همین دستگاه</span>
+          <span className="block text-sm font-medium text-theme-primary">{checking ? "در حال نصب…" : "نصب برنامه"}</span>
+          <span className="block mt-0.5 text-xs text-theme-muted">{checking ? "ممکن است تا یک دقیقه طول بکشد" : "ورود ماندگار و اعلان پیام‌ها روی همین دستگاه"}</span>
         </span>
         <Download className="w-4 h-4 text-theme-muted shrink-0" />
       </button>

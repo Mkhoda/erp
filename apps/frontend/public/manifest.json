@@ -14,6 +14,9 @@
   "dir": "rtl",
   "lang": "fa-IR",
   "prefer_related_applications": false,
+  "related_applications": [
+    { "platform": "webapp", "url": "https://sja.arzeshinstitute.ir/manifest.json" }
+  ],
   "icons": [
     { "src": "/icons/icon-16.png", "sizes": "16x16", "type": "image/png" },
     { "src": "/icons/icon-32.png", "sizes": "32x32", "type": "image/png" },

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { handleClientError, isChunkLoadError, purgeLegacyServiceWorkers, reloadForNewBuild } from "../../lib/clientErrors";
+import { handleClientError, isChunkLoadError, purgeLegacyServiceWorkers, registerAppWorker, reloadForNewBuild } from "../../lib/clientErrors";
 
 /**
  * Mounted once in the root layout. Catches errors that no error boundary sees
@@ -8,7 +8,7 @@ import { handleClientError, isChunkLoadError, purgeLegacyServiceWorkers, reloadF
  */
 export default function GlobalErrorReporter() {
   useEffect(() => {
-    purgeLegacyServiceWorkers();
+    purgeLegacyServiceWorkers().then(registerAppWorker);
 
     const onError = (e: ErrorEvent) => {
       // Harmless browser noise, not an application failure
